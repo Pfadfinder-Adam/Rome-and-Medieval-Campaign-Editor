@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use RMCE (Rome and Medieval Campaign Editor) or build on it, please credit it as below."
+title: "RMCE (Rome and Medieval Campaign Editor)"
+type: software
+authors:
+  - alias: "Pfadfinder (Adam)"
+repository-code: "https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor"
+url: "https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder"
+license-url: "https://polyformproject.org/licenses/perimeter/1.0.1"
+keywords:
+  - "Rome: Total War"
+  - "Medieval II: Total War"
+  - modding
+  - campaign editor
