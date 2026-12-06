@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a bug or suggest an idea from the editor
+    url: https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki/Reporting-a-bug
+    about: The editor's Report button sends the logs with your report. Use it for bugs and ideas about the editor.
