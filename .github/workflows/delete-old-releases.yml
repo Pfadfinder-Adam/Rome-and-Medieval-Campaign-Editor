@@ -1,0 +1,35 @@
+name: delete-old-releases
+run-name: delete-old-releases
+
+# One time, started by hand: deletes every release up to and including 0.35.4 and its tag. 0.35.5 and newer stay.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = only list what would be deleted"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          gh release list -R "$REPO" --limit 500 --json tagName --jq '.[].tagName' > tags.txt
+          while read -r tag; do
+            v=${tag#v}
+            case "$v" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "skip $tag"; continue;; esac
+            if [ "$(printf '%s\n%s\n' "$v" 0.35.4 | sort -V | tail -1)" = 0.35.4 ]; then
+              echo "delete $tag"
+              [ "$DRY" = true ] || gh release delete "$tag" -R "$REPO" --yes --cleanup-tag
+            fi
+          done < tags.txt
