@@ -48,7 +48,18 @@ Any mod of these games loads - a big one like HLR or a small one that only chang
 | **Rules and scripts** | every campaign setting with its meaning; ready Plugins; your own scripts made of blocks |
 | **Safety** | your own mod folder, preview, backups with Restore, Undo / Redo, Check mod files |
 
-## 🤝 Help
+## 🛠 Source code
+
+This repository holds the editor's full source code.
+
+| Folder | What is in it |
+|---|---|
+| `rust/` | the editor's core: reading, checking and writing the games' files |
+| `window/` | the editor's window |
+| `assets/` | icons, sounds, themes, UI languages, built-in Plugins |
+| `tests/` | test data and expected results |
+| `docs/` | the guide (wiki) and pictures |
+| `old/` | the source of the last version of the old editor (0.35.5), for reference |
 
 Every bit of help counts: a bug report, an idea, a translation check, a fix. Don't be shy - let's make RMCE better
 together. Want to help with a fix or a feature? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
@@ -98,7 +109,7 @@ number of the newest release; both can be turned off in Settings. Details: [PRIV
 Copyright (C) 2026 Pfadfinder (Adam) - [Pfadfinder-Adam](https://github.com/Pfadfinder-Adam), the author of
 RMCE (Rome and Medieval Campaign Editor).
 
-All code in this repository is licensed under the
+All code in this repository, `old/` included, is licensed under the
 [PolyForm Perimeter License 1.0.1](https://polyformproject.org/licenses/perimeter/1.0.1). You may read, build, change
 and use it; you may not use it to make a competing product. Keep the Required Notice lines of [LICENSE](LICENSE) in
 every copy: credit to the author is required. A project built on RMCE's code or modelled on its behaviour credits it
