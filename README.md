@@ -59,7 +59,7 @@ This repository holds the editor's full source code.
 | `assets/` | icons, sounds, themes, UI languages, built-in Plugins |
 | `tests/` | test data and expected results |
 | `docs/` | the guide (wiki) and pictures |
-| `old/` | the source of the last version of the old editor (0.35.5), for reference |
+| `old/` | the old editor in Python (0.35.5): you may keep developing it here |
 
 Every bit of help counts: a bug report, an idea, a translation check, a fix. Don't be shy - let's make RMCE better
 together. Want to help with a fix or a feature? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.

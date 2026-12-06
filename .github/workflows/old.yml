@@ -1,0 +1,129 @@
+name: old
+run-name: old ${{ inputs.mode }}
+
+# The old editor in Python (old/), started by hand.
+# mode build: tests, then the Windows exe and the Linux program as files of the run.
+# mode release: puts the files of a finished build run (run_id) on the release v<version> (made if it is not there).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "build or release"
+        required: true
+        default: build
+        type: choice
+        options: [build, release]
+      version:
+        description: "release: the version without the v, like 0.35.6"
+        required: false
+      run_id:
+        description: "release: the number of the build run whose files go out"
+        required: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: old
+
+jobs:
+  test:
+    if: inputs.mode == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.15.20 numpy
+      - run: ruff check --output-format github
+      - run: python -m unittest discover -s tests
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install nuitka==4.3.1 pillow certifi numpy moderngl zstandard
+      - name: build the exe (Nuitka)
+        run: python build_exe.py
+      - name: no Python source in the exe
+        shell: pwsh
+        run: |
+          $src = Get-ChildItem -Recurse -Path dist\*.dist -Include *.py,*.pyc,*.pyo
+          if ($src) { $src.FullName; exit 1 }
+      - name: self-check of the exe
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $p = Start-Process -FilePath dist\RTW-M2TW-Campaign-Editor.exe -ArgumentList "selfcheck","selfcheck.txt" -Wait -PassThru
+          if (Test-Path selfcheck.txt) { Get-Content selfcheck.txt } else { "no report: the exe did not start" }
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: old/dist/RTW-M2TW-Campaign-Editor.exe
+
+  linux:
+    needs: test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q patchelf xvfb
+      - run: pip install nuitka==4.3.1 pillow certifi numpy moderngl zstandard
+      - name: build the Linux program (Nuitka)
+        run: python build_exe.py
+      - name: no Python source in the program
+        run: |
+          if find dist -path '*.dist/*' \( -name '*.py' -o -name '*.pyc' -o -name '*.pyo' \) | grep .; then exit 1; fi
+      - name: self-check of the program
+        timeout-minutes: 5
+        run: |
+          xvfb-run -a dist/RTW-M2TW-Campaign-Editor selfcheck selfcheck.txt; code=$?
+          cat selfcheck.txt 2>/dev/null || echo "no report: the program did not start"
+          exit $code
+      - run: tar -czf RTW-M2TW-Campaign-Editor-linux.tar.gz -C dist RTW-M2TW-Campaign-Editor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: old/RTW-M2TW-Campaign-Editor-linux.tar.gz
+
+  release:
+    if: inputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "version like 0.35.6"; exit 1;; esac
+          case "$RUN_ID" in ''|*[!0-9]*) echo "run_id: the number of a build run"; exit 1;; esac
+          gh run download "$RUN_ID" -R "$REPO" -D files
+          ls -l files/*/*
+          set -- files/windows/RTW-M2TW-Campaign-Editor.exe files/linux/RTW-M2TW-Campaign-Editor-linux.tar.gz
+          if gh release view "v$VERSION" -R "$REPO" > /dev/null 2>&1; then
+            # the release is there: its files and notes are replaced, its date and tag stay
+            gh release upload "v$VERSION" -R "$REPO" --clobber "$@"
+            gh release edit "v$VERSION" -R "$REPO" --notes-file RELEASE.md
+          else
+            gh release create "v$VERSION" -R "$REPO" --target "$GITHUB_SHA" --title "$VERSION" \
+              --notes-file RELEASE.md "$@"
+          fi

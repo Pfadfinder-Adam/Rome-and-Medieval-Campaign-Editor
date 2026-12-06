@@ -21,3 +21,16 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
 4. Your nick goes into [CREDITS.md](CREDITS.md). Tell us in the pull request if you want another name, or none.
 5. By sending a pull request you allow the author of RMCE to use, change and publish your change under the license
    of RMCE, now and later.
+
+## The old editor in Python (`old/`)
+
+`old/` holds the source of the old editor (0.35.5), written in Python. It is not frozen: you may keep developing it
+here. Send your changes as pull requests to this repository, the same way as above.
+
+## Forks
+
+A fork is your own sandbox: try things there, then send what you found back here as a pull request. The license does
+not allow releasing a fork as an editor of its own (it would compete with RMCE).
+If you want a version of your own (for example the Python editor with your changes), send it as a pull request: it
+comes out as a signed release on this repository's Releases page. Download RMCE only from that page, never from other
+places.
