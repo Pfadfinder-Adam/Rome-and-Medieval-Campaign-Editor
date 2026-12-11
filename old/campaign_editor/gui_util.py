@@ -1734,13 +1734,9 @@ def ask_choice(parent, title, text, choices, default=0, cancel=None, danger=None
     w.bind("<Escape>", lambda e: pick(cancel))
     w.protocol("WM_DELETE_WINDOW", lambda: pick(cancel))
     w.update_idletasks()
-    try:
-        px, py = parent.winfo_rootx(), parent.winfo_rooty()
-        pw, ph = parent.winfo_width(), parent.winfo_height()
-        w.geometry("+%d+%d" % (px + max(0, (pw - w.winfo_reqwidth()) // 2),
-                               py + max(0, (ph - w.winfo_reqheight()) // 3)))
-    except tk.TclError:
-        pass
+    from .gui_kit import centre_on_screen       # in the screen's middle, like every window (the user)
+    w._centred = True
+    centre_on_screen(w)
     try:
         w.grab_set()
     except tk.TclError:
