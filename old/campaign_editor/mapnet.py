@@ -274,7 +274,7 @@ def faction_colours(mod):
             cur = t[1].rstrip(",")
             out[cur] = [(200, 200, 200), (60, 60, 60)]
         elif cur and t[:1] in (["primary_colour"], ["secondary_colour"]):
-            m = re.search(r"red\s*(\d+)\s*,\s*green\s*(\d+)\s*,\s*blue\s*(\d+)", line)
+            m = re.search(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s*(\d+)", line)
             if m:
                 out[cur][0 if t[0] == "primary_colour" else 1] = tuple(int(v) for v in m.groups())
     return {k: tuple(v) for k, v in out.items()}

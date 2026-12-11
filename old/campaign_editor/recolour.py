@@ -20,7 +20,7 @@ import re
 
 from .textio import tokens
 
-RE_RGB = re.compile(r"red\s+(\d+)\s*,\s*green\s+(\d+)\s*,\s*blue\s+(\d+)", re.I)
+RE_RGB = re.compile(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s+(\d+)", re.I)
 SAT_MIN = 0.28          # below: grey, white, skin - not a faction colour
 SAT_REL = 0.5           # a part must be at least this share as saturated as the source colour
 VAL_MIN = 0.10          # below: shadow

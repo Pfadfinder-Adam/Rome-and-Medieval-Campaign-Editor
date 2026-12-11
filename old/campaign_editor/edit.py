@@ -15,7 +15,7 @@ from .start import _has_army, army_cap, _units, unit_name
 from .strat import first_names, RE_XY, Character, Settlement, Strat, character_line, entry_type, unit_line, village_block
 from .textio import tokens
 
-RE_RGB = re.compile(r"red\s*(\d+)\s*,\s*green\s*(\d+)\s*,\s*blue\s*(\d+)")
+RE_RGB = re.compile(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s*(\d+)")
 RE_KEY = re.compile(r"^(\s*\{)([A-Za-z0-9_]+)(\}.*)$")
 
 
