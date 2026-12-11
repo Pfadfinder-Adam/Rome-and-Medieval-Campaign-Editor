@@ -970,6 +970,8 @@ def check_text(mod, kind, text, chain=None, levels=()):
             for c, a, b in building_blocks(f):
                 chains[c] = [lv["name"] for lv in chain_tree(f, a, b)["levels"]]
         for m in RE_PRESENT.finditer(s):
+            if re.search(r"\bnot\s+$", s[:m.start()]):
+                continue                    # 'not building_present X' of a building the mod lacks is always met
             if m.group(1) not in chains:
                 out.append((True, "no building chain '%s'" % m.group(1)))
             elif m.group(2) and "_min_level" in m.group(0) and m.group(2) not in chains[m.group(1)]:

@@ -91,6 +91,25 @@ class FixesTest(unittest.TestCase):
         check_mod(ModData(self.root), "test", found=found)
         self.assertFalse([p for p in found if "ownership line" in p])
 
+    # ---- C5: 'not building_present X' with X absent is always met ----
+    def test_not_building_present_of_a_missing_building_is_no_problem(self):
+        from campaign_editor.check import building_tree_problems
+        edb = ("building y\n{\n    levels a\n    {\n        a city requires factions { all, } and not "
+               "building_present nowhere and not building_present_min_level gone level_x\n        {\n        }\n"
+               "    }\n}\n")
+        write(os.path.join(self.root, "data", "export_descr_buildings.txt"), edb)
+        self.assertEqual(building_tree_problems(ModData(self.root)), [])
+        write(os.path.join(self.root, "data", "export_descr_buildings.txt"), edb.replace("and not building_present "
+                                                                                          "nowhere", "and building_present nowhere"))
+        got = building_tree_problems(ModData(self.root))
+        self.assertEqual(len(got), 1)
+        self.assertIn("the building 'nowhere'", got[0])
+        from campaign_editor.editors import check_text                  # the line editor says the same
+        mod = ModData(self.root)
+        self.assertEqual(check_text(mod, "building", "a city requires factions { all, } and not building_present "
+                                                     "nowhere"), [])
+        self.assertTrue(check_text(mod, "building", "a city requires factions { all, } and building_present nowhere"))
+
 
 if __name__ == "__main__":
     unittest.main()
