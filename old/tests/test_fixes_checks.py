@@ -68,6 +68,16 @@ class FixesTest(unittest.TestCase):
         self.assertEqual(pikes("M2EX.exe"), [])
         self.assertTrue(pikes(None))                                     # the original exe stops on it
 
+    def test_ammo_and_range_0_pass_under_the_engines(self):
+        from campaign_editor.units import edu_problems
+        edu = ["type a", "dictionary a", "category infantry", "class missile", "soldier a, 20, 0, 1",
+               "stat_pri 5, 3, arrow, 0, 0, missile, archery, piercing, none, 25, 1", "ownership alpha"]
+        missile = lambda kind, engine: [p for p in edu_problems(edu, [("alpha", "eastern")], kind, engine)  # noqa: E731
+                                        if "Missile" in p]
+        self.assertEqual(missile("rome", "REX.exe"), [])                 # clamped to 1 first
+        self.assertEqual(missile("medieval2", "M2EX.exe"), [])
+        self.assertEqual(len(missile("rome", None)), 2)                  # the original exe: ammo 2, range 20 m
+
 
 if __name__ == "__main__":
     unittest.main()
