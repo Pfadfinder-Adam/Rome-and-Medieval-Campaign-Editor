@@ -227,9 +227,10 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         core_known = known_buildings(mod)
     except Exception:
         core_known = {}
+    strat_lines = strat_f.texts()                   # once: a big map has hundreds of towns
     for fb in s.factions:
         for st in fb.settlements:
-            lines = [l.rstrip("\r\n") for l in strat_f.texts()[st.start:st.end]]
+            lines = [l.rstrip("\r\n") for l in strat_lines[st.start:st.end]]
             why = pop_problem(population_of(lines), settlement_info(lines)[0], settlement_kind(lines) == "castle",
                               mod)
             if why and not logged("%s (%s): %s" % (st.region, fb.name, why), "the population set to the level's own"):
@@ -245,7 +246,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     from .family import children_order_problems, read as read_family, records_too_old
     for fb in s.factions:                           # children oldest first, as the games want them
         try:
-            wrong = children_order_problems(read_family(strat_f, fb.name))
+            wrong = children_order_problems(read_family(strat_f, fb.name, s))
         except Exception:
             continue
         for father, younger, older in wrong[:3]:
@@ -255,7 +256,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     ages = child_ages(mod)
     for fb in s.factions:                           # records the game leaves out of the family tree
         try:
-            gone = dropped_records(read_family(strat_f, fb.name), ages)
+            gone = dropped_records(read_family(strat_f, fb.name, s), ages)
         except Exception:
             continue
         for name, why in gone[:5]:
@@ -291,7 +292,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         if most_allowed is not None:
             for fb in s.factions:
                 try:
-                    tree = FM.read(strat_f, fb.name)["tree"]
+                    tree = FM.read(strat_f, fb.name, s)["tree"]
                 except Exception:
                     continue
                 for father, wife, kids in tree:

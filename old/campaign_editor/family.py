@@ -101,10 +101,11 @@ def _parse_relative(line):
     return [parts[0], "" if wife.lower() == "none" else wife, parts[2:]]
 
 
-def read(f, faction):
+def read(f, faction, s=None):
     """{'people': [Person], 'tree': [[father, wife, [children]]], 'relative_lines': [i],
-    'record_lines': [i], 'medieval': bool} for the faction's block of a loaded descr_strat."""
-    s = Strat(f)
+    'record_lines': [i], 'medieval': bool} for the faction's block of a loaded descr_strat. s: the file's index
+    (Strat(f)) when the caller has one for the file as it is now (Check reads every faction's family)."""
+    s = Strat(f) if s is None else s
     fb = s.faction(faction)
     if fb is None:
         raise ValueError("%s has no faction block in descr_strat.txt" % faction)

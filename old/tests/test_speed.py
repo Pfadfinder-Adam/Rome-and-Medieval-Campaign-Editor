@@ -121,6 +121,48 @@ class SpeedTest(unittest.TestCase):
         self.assertEqual(f.texts(), [f.text(i) for i in range(len(f.raw))])
         self.assertEqual(f.texts()[-1], "last\r")
 
+    def test_family_read_on_a_given_index(self):
+        """Check hands its one index of descr_strat to every faction's family: the same family as read alone."""
+        from campaign_editor import family as FM
+        from campaign_editor.strat import Strat
+        f = self._strat_file()
+        s = Strat(f)
+
+        def plain(fam):
+            return {k: [vars(p) for p in v] if k == "people" else v for k, v in fam.items()}
+        for fb in s.factions:
+            self.assertEqual(plain(FM.read(f, fb.name)), plain(FM.read(f, fb.name, s)))
+
+    def test_skeleton_table_kept_while_the_file_stays(self):
+        """descr_skeleton.txt is read once while its text stays the same (Check asked it once per skeleton); a
+        changed file is read again; a child's own lines take its parent's places by name in any letter case."""
+        from campaign_editor import animations as AN
+        from campaign_editor.moddata import ModData
+        p = os.path.join(self.root, "data", "descr_skeleton.txt")
+        text = ("type base\nanim stand data/a/stand.cas\nanim Run data/a/run.cas\nanim run data/a/run2.cas\n"
+                "type Kid ; a child\nparent BASE\nanim RUN data/b/run.cas\nanim swim data/b/swim.cas\n")
+        with open(p, "w") as fh:
+            fh.write(text)
+        mod = ModData(os.path.join(self.root, "data"))
+        want = [("stand", "data/a/stand.cas"), ("RUN", "data/b/run.cas"), ("swim", "data/b/swim.cas")]
+        self.assertEqual(AN.skeleton_anims(mod, "Kid"), want)
+        self.assertEqual(AN.skeleton_anims(mod, "kid"), want)
+        AN.skeleton_anims(mod, "Kid").append(("x", "y"))          # a caller's list is its own
+        self.assertEqual(AN._skeleton_table(mod, "descr_skeleton.txt")["Kid"], want)
+        with open(p, "w") as fh:
+            fh.write(text.replace("data/b/swim.cas", "data/c/swim.cas"))
+        self.assertEqual(AN.skeleton_anims(mod, "Kid")[-1], ("swim", "data/c/swim.cas"))
+        self.assertEqual(AN.skeletons(mod)["kid"][-1], ("swim", "data/c/swim.cas"))
+
+    def test_check_report_unchanged_on_the_tiny_mod(self):
+        from campaign_editor.check import check_mod
+        from campaign_editor.moddata import ModData
+        mod = ModData(os.path.join(self.root, "data"))
+        a = [l for l in check_mod(mod, "test").splitlines() if not l.startswith("(")]
+        b = [l for l in check_mod(ModData(mod.data), "test").splitlines() if not l.startswith("(")]
+        self.assertEqual(a, b)
+        self.assertTrue(any(l.startswith("FACTIONS:") for l in a))
+
 
 if __name__ == "__main__":
     unittest.main()
