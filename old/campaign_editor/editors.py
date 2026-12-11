@@ -1158,10 +1158,20 @@ def rename_dictionary(plan, old, new):
                 plan.copy(src, os.path.join(mod.data, "ui", sub, fac, pattern % new))
 
 
+# the chains the engine looks up by name when it reads export_descr_buildings.txt: without one it stops at loading
+# ('Building descriptions must include 'port' building strand' - the buildings reader of each game)
+ENGINE_CHAINS = {"rome": ("core_building", "defenses", "port_buildings"),
+                 "medieval2": ("core_building", "core_castle_building", "port", "castle_port")}
+
+
 def rename_chain(plan, old, new):
     """A building chain renamed: the towns' buildings in every campaign's descr_strat
-    and the requirements naming it (building_present...) follow."""
+    and the requirements naming it (building_present...) follow. A chain the engine needs by its name is refused."""
     mod = plan.mod
+    from .limits import game_kind
+    if old != new and old in ENGINE_CHAINS.get(game_kind(mod), ()):
+        raise ValueError("the building chain '%s' keeps its name - the game looks for it by name and stops at loading "
+                         "without it ('Building descriptions must include '%s' building strand')" % (old, old))
     e = plan.edit(mod.file("edb"))
     if any(b[0] == new for b in building_blocks(mod.load(mod.file("edb")))):   # the file as it is on disk
         raise ValueError("a building chain '%s' exists already" % new)

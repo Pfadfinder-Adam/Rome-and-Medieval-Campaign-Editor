@@ -91,6 +91,25 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
         finally:
             app.destroy()
 
+    def test_engine_chain_keeps_its_name(self):
+        """Buildings: the 'building' name of core_building / port (Medieval II) or defenses / port_buildings (Rome)
+        changed was written, and the game stopped at loading ('Building descriptions must include 'port' building
+        strand'). Refused now in plain words; any other chain is renamed as before."""
+        from campaign_editor import editors as E
+        write(os.path.join(self.data, "export_descr_buildings.txt"), EDB_POOL + EDB_POOL.replace("barracks", "port"))
+        mod = ModData(self.root)
+        for name in ("core_building", "port_buildings", "defenses"):          # the minimod is Rome
+            with self.assertRaises(ValueError) as e:
+                E.rename_chain(Plan(mod, "b", "b"), name, "zz")
+            self.assertIn("stops at loading", str(e.exception))
+        E.rename_chain(Plan(mod, "b", "b"), "port", "zz_port")                # a Rome mod's chain like any other
+        E.rename_chain(Plan(mod, "b", "b"), "barracks", "zz_barracks")
+        write(os.path.join(self.data, "descr_religions.txt"), "religions\n{\n    catholic\n}\n")   # Medieval II
+        mod = ModData(self.root)
+        for name in ("core_castle_building", "port", "castle_port"):
+            with self.assertRaises(ValueError):
+                E.rename_chain(Plan(mod, "b", "b"), name, "zz")
+
 
 if __name__ == "__main__":
     unittest.main()
