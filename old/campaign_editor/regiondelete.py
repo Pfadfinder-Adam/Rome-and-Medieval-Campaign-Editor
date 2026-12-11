@@ -777,7 +777,14 @@ def wasteland_town(plan, campaign, region, xy, name, owner="slave", label=None):
 
 
 def _names_known(plan, campaign, name, label=None, missing="the name shows as its key"):
-    """The name in the campaign's lookup and its label in the names text (each added only when missing)."""
+    """The name in the campaign's lookup and its label in the names text (each added only when missing) - and in
+    those of every campaign reading the same descr_regions.txt (the game looks up every region's and town's name
+    in the campaign's own names text)."""
+    for c in sharing(plan.mod, campaign):
+        _names_known_one(plan, c, name, label, missing)
+
+
+def _names_known_one(plan, campaign, name, label=None, missing="the name shows as its key"):
     mod = plan.mod
     lk = mod.campaign_file(campaign, "descr_regions_and_settlement_name_lookup.txt")
     if lk:

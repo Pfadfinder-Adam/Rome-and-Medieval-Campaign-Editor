@@ -167,6 +167,24 @@ class OwnMapOfAnotherCampaign(unittest.TestCase):
         with open(mine) as fh:
             self.assertIn("height 4", fh.read())
 
+    def test_a_new_region_is_named_in_the_other_campaigns_names_text(self):
+        """New region...: the other campaign reads the same descr_regions.txt, so the game looks the new region's
+        and town's names up in its names text too ('Couldn't find region name ... in stringtable')."""
+        from campaign_editor import regionedit as RE
+        names = os.path.join(self.data, "text", "other_regions_and_settlement_names.txt")
+        write(names, "\u00ac\n{A_R}\t\tAlpha region\n", utf16=True)
+        mod = ModData(self.data)
+        plan = Plan(mod, "regions", "test", {})
+        RE.apply_regions(plan, "test", {(3, 3): "N_R", (3, 2): "N_R"}, [
+            {"name": "N_R", "settlement": "Ntown", "city": (3, 3), "port": None, "owner": "alpha", "creator": "",
+             "rebels": "", "label": "New Land"}])
+        plan.apply()
+        with open(names, "rb") as fh:
+            text = fh.read().decode("utf-16")
+        self.assertIn("{N_R}", text)
+        self.assertIn("New Land", text)
+        self.assertIn("{Ntown}", text)
+
 
 if __name__ == "__main__":
     unittest.main()
