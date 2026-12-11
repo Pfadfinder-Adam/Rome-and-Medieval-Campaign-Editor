@@ -235,6 +235,12 @@ def _texts(plan, now, campaign):
         plan.warn(None, "the adjective '%s' is not written: no string of this faction in the mod's text files shows one "
                         "to change ({EMT_%s_SPY} 'X Spy', or labels such as {EMT_%s_CITY} 'X City' sharing a first "
                         "word)" % (o["adjective"], plan.new.upper(), plan.new.upper()))
+    if o.get("short_name") and not now.get("short_name"):
+        # Rome keeps a short name ({ST_...}) only for its own factions: a faction of the mod has none the game reads
+        # (Edit faction showed the box empty, and a name typed there went with 'nothing to change')
+        plan.warn(None, "the short name '%s' is not written: the game keeps a short name ({ST_...} in text/shared.txt) "
+                        "only for Rome's own factions - it shows none for %s; its full name is used"
+                  % (o["short_name"], plan.new))
     for k, words in (("leader_title", "leader's"), ("heir_title", "heir's")):
         if o.get(k) and k not in now:
             plan.warn(None, "the %s title '%s' is not written: this mod's text files hold no {EMT_%s_...} string for "

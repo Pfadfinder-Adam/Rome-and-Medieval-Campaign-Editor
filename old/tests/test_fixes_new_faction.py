@@ -476,6 +476,15 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertEqual(plan.crash_problems(), [])
         self.assertTrue(plan.wall_notes())
 
+    def test_short_name_the_game_keeps_none_for_is_said(self):
+        """Edit Faction (Rome): the short name of a faction of the mod is empty - the game keeps one ({ST_...}) only
+        for Rome's own factions - and a short name typed there went with 'nothing to change', not a word why."""
+        from campaign_editor.edit import edit, read_faction
+        mod = ModData(self.root)
+        self.assertFalse(read_faction(mod, "test", "alpha").get("short_name"))
+        plan = edit(mod, "test", "alpha", {"short_name": "Alphia"})
+        self.assertTrue(any("short name 'Alphia' is not written" in w for _, w in plan.warnings), plan.report())
+
 
 if __name__ == "__main__":
     unittest.main()
