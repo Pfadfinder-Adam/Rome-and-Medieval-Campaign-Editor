@@ -1117,18 +1117,9 @@ class App(tk.Tk):
                                   cursor="hand2")
         self.b_count.pack(side="left", padx=(0, theme.BUTTON_GAP))
         # the menu bar as the new window has it: Mod, Check, Tools, Help, and the loaded mod's name after them
-        # drawn by the window itself (a row of menu buttons), not by Windows: Windows' own menu bar stays white in
-        # the dark look (the author's screenshot); this row takes the look's colours like every other widget
-        menubar = self.menubar = ttk.Frame(self)
-        first = self.pack_slaves()
-        menubar.pack(side="top", fill="x", before=first[0]) if first else menubar.pack(side="top", fill="x")
-
+        menubar = self.menubar = tk.Menu(self)
         def add_menu(label, entries):
-            mb = ttk.Menubutton(menubar, text=label, style="Bar.TMenubutton", underline=0)
-            mb.pack(side="left")
-            m = tk.Menu(mb, tearoff=False)
-            mb["menu"] = m
-            self.bind_all("<Alt-%s>" % label[0].lower(), lambda e, mb=mb: (mb.event_generate("<<Invoke>>"), "break")[1])
+            m = tk.Menu(menubar, tearoff=False)
             for e in entries:
                 if e is None:
                     m.add_separator()
@@ -1140,6 +1131,7 @@ class App(tk.Tk):
                 m.add_command(label=text, command=cmd, **kw)
             # a menu entry has no hover box: the status line says what it is while the mouse is on it
             m.bind("<<MenuSelect>>", lambda ev, m=m: self._menu_hint(m))
+            menubar.add_cascade(label=label, menu=m)
             return m
         add_menu("Mod", [
             ("New Mod...", self.new_mod),
@@ -1186,9 +1178,9 @@ class App(tk.Tk):
             ("License...", self.once("license", self.license_window)),
         ])
         self._github_item = help_menu.index("GitHub Page")
-        self._mod_label = ttk.Label(menubar, text="", foreground=theme.palette()["muted"])   # the loaded mod's name
-        self._mod_label.pack(side="left", padx=(24, 0))
-        theme.on_change(lambda: self._mod_label.configure(foreground=theme.palette()["muted"]))
+        menubar.add_command(label="", state="disabled")      # the loaded mod's name (_title_mod)
+        self._mod_item = menubar.index("end")
+        self.configure(menu=menubar)
         self.b_github = None
         # the game with the loaded mod: one press starts it, the arrow beside it picks the game and the mod
         self.play_more = ttk.Button(bar, text="\u25be", width=2, style="Play.TButton", cursor="hand2",
@@ -2817,7 +2809,7 @@ class App(tk.Tk):
             d = os.path.dirname(os.path.abspath(self.mod.data))
             name = os.path.basename(d) or self.mod.data
         try:
-            self._mod_label.configure(text=name)
+            self.menubar.entryconfigure(self._mod_item, label=("        " + name) if name else "")
         except (tk.TclError, AttributeError):
             pass
         self.title("%s %s%s" % (APP, VERSION, " - " + name if name else ""))

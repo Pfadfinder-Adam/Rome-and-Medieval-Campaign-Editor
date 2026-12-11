@@ -322,52 +322,11 @@ def _walk(w):
         _walk(c)
 
 
-def on_change(fn):
-    """fn() runs after every change of look: for what draws its own colours once (a canvas band) - else it keeps
-    the colours of the look it was drawn in (the dark look once showed a light band, the author's screenshot)."""
-    _state.setdefault("listeners", []).append(fn)
-
-
-def _changed():
-    keep = []
-    for fn in _state.get("listeners", []):
-        try:
-            fn()
-            keep.append(fn)
-        except tk.TclError:
-            pass                                 # its widget is gone: dropped
-    _state["listeners"] = keep
-
-
-def titlebar(w):
-    """The window's own title bar (drawn by Windows, not Tk) dark in the dark look, light in the light one:
-    Windows 10 20H1+ / 11 (DWMWA_USE_IMMERSIVE_DARK_MODE); elsewhere nothing happens."""
-    import sys
-    if sys.platform != "win32":
-        return
-    try:
-        import ctypes
-        hwnd = ctypes.windll.user32.GetParent(w.winfo_id()) or w.winfo_id()
-        on = ctypes.c_int(1 if _state["dark"] else 0)
-        for attr in (20, 19):                    # 19: the same switch on Windows 10 before 20H1
-            if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(on), ctypes.sizeof(on)) == 0:
-                break
-        # SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: redrawn now, not on next focus
-        ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x1 | 0x2 | 0x4 | 0x10 | 0x20)
-    except Exception:
-        pass
-
-
 def _mapped(e):
     w = e.widget
     if isinstance(w, str) or _state["root"] is None:
         return
     recolour(w)
-    try:
-        if w.winfo_toplevel() is w:              # a window (the main one or a dialog): its title bar too
-            titlebar(w)
-    except tk.TclError:
-        pass
 
 
 def _style(root):
@@ -402,14 +361,6 @@ def _style(root):
         st.configure(name, background=colour, foreground=ink)
         st.map(name, background=[("pressed", deep), ("active", deep)],
                foreground=[("disabled", "#555555" if words else "#dddddd")])
-    # the menu bar (Mod, Check, Tools, Help) drawn by the window itself: Windows draws its own menu bar always
-    # white, also in the dark look (the author: 'white elements not painted') - flat words, no arrow, no frame
-    st.layout("Bar.TMenubutton", [("Menubutton.padding", {"sticky": "nswe", "children": [
-        ("Menubutton.label", {"sticky": "nswe"})]})])
-    st.configure("Bar.TMenubutton", background=p["bg"], foreground=p["fg"], padding=(6, 1), relief="flat",
-                 borderwidth=0)
-    st.map("Bar.TMenubutton", background=[("pressed", p["accent"]), ("active", p["active"])],
-           foreground=[("disabled", p["muted"])])
     st.configure("TEntry", fieldbackground=p["field"], foreground=p["fg"])
     st.configure("TSpinbox", fieldbackground=p["field"], foreground=p["fg"], arrowcolor=p["fg"])
     st.configure("TCombobox", fieldbackground=p["field"], foreground=p["fg"], arrowcolor=p["fg"],
@@ -468,16 +419,6 @@ def apply(root, is_dark=None):
     except tk.TclError:
         pass
     _walk(root)
-    _titlebars(root)
-    _changed()
-
-
-def _titlebars(w):
-    """Every open window's title bar to the look now in force."""
-    titlebar(w)
-    for c in w.winfo_children():
-        if isinstance(c, tk.Toplevel):
-            titlebar(c)
 
 
 def _fonts(root, spec):
