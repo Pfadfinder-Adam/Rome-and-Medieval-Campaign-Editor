@@ -1,0 +1,73 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""End to end: the mod builder, new mod folders, the campaign script, events and add-ons write files the games read
+(tiny mods in a temp folder)."""
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def put(path, data=b""):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data if isinstance(data, bytes) else data.encode("latin-1"))
+
+
+def read(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="e2e_e_")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def tiny_mod(self, script):
+        camp = os.path.join(self.root, "data", "world", "maps", "campaign", "imperial_campaign")
+        put(os.path.join(self.root, "data", "descr_sm_factions.txt"), "faction slave\n")
+        put(os.path.join(camp, "descr_strat.txt"), "campaign imperial_campaign\n")
+        put(os.path.join(camp, "campaign_script.txt"), script)
+        from campaign_editor.moddata import ModData
+        return ModData(os.path.join(self.root, "data"))
+
+
+class NewModFolder(Base):
+    def test_medieval2_mod_cfg_reads_its_own_files_first(self):
+        """New mod folder on the plain Medieval II: its .cfg names the mod folder and file_first, so the game reads
+        the mod's loose files before the packed vanilla copies; the .bat starts it from the game's folder."""
+        from campaign_editor import newmod as NM
+        put(os.path.join(self.root, "medieval2.exe"))
+        put(os.path.join(self.root, "data", "descr_sm_factions.txt"), "faction slave\n")
+        data, stats = NM.create_mod(os.path.join(self.root, "data"), "E2E")
+        target = os.path.join(self.root, "mods", "E2E")
+        self.assertEqual(os.path.abspath(data), os.path.join(target, "data"))
+        cfg = read(os.path.join(target, "E2E.cfg")).decode("latin-1")
+        self.assertIn("[features]\r\nmod = mods/E2E\r\n", cfg)
+        self.assertIn("[io]\r\nfile_first = true\r\n", cfg)
+        bat = read(os.path.join(target, "Start_E2E.bat")).decode("latin-1")
+        self.assertIn('cd /d "%~dp0..\\.."', bat)
+        self.assertIn("medieval2.exe @mods\\E2E\\E2E.cfg", bat)
+
+    def test_rome_mod_bat_starts_the_mod(self):
+        """New mod folder on the plain Rome with REX: <game>/<name> with a .bat that starts REX with -mod:<name>
+        from the game's folder."""
+        from campaign_editor import newmod as NM
+        put(os.path.join(self.root, "REX.exe"))
+        put(os.path.join(self.root, "data", "descr_sm_factions.txt"), "faction slave\n")
+        data, _ = NM.create_mod(os.path.join(self.root, "data"), "E2E")
+        self.assertTrue(os.path.isdir(os.path.join(self.root, "E2E", "data", "text")))
+        bat = read(os.path.join(self.root, "E2E", "Start_E2E.bat")).decode("latin-1")
+        self.assertIn('cd /d "%~dp0.."', bat)
+        self.assertIn("REX.exe -nm -show_err -mod:E2E", bat)
+
+
+if __name__ == "__main__":
+    unittest.main()

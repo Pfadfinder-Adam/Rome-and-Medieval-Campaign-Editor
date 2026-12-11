@@ -141,8 +141,11 @@ def _cfg(base_dir, base_name, name):
                     text = f.read().decode("latin-1")
                 if rx.search(text):
                     return rx.sub("mods/" + name, text)
-    return ("[features]\r\nmod = mods/%s\r\n\r\n[log]\r\nto = mods/%s/system.log.txt\r\nlevel = * error\r\n"
-            % (name, name))
+    # [io] file_first: the mod's loose files are read before the game's packs (data/packs/*.pack hold every vanilla
+    # file) - without it medieval2.exe started with this .cfg keeps reading the packed copies of the files the mod
+    # changed; M2EX takes it as its default (io.file_first)
+    return ("[features]\r\nmod = mods/%s\r\n\r\n[io]\r\nfile_first = true\r\n\r\n[log]\r\n"
+            "to = mods/%s/system.log.txt\r\nlevel = * error\r\n" % (name, name))
 
 
 def _m2_start(game, base_dir, base_name, name):
