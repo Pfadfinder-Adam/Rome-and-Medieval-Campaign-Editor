@@ -10,6 +10,8 @@ import sys
 from campaign_editor.cli import main as cli_main
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()          # a process the deep Check started does its piece and nothing else
     if len(sys.argv) > 1:
         sys.exit(cli_main())
     try:

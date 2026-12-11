@@ -175,6 +175,25 @@ class SpeedTest(unittest.TestCase):
         f.set(6, "building y")
         self.assertEqual(E.building_blocks(f)[-1], ("y", 6, 8))
 
+    def test_rehearsal_on_several_cores_gives_the_one_core_result(self):
+        """The deep Check rehearses the factions side by side in processes of their own: the same failures in the
+        same order as one after another; with no process to be had it runs here, without a word."""
+        from unittest import mock
+        from campaign_editor import check as C, cores
+        from campaign_editor.build import build
+        from campaign_editor.moddata import ModData
+        data = os.path.join(self.root, "data")
+        build(ModData(data), "test", "alpha", "beta", {"start": {"regions": ["B_R"], "leader": {"name": "Boris"}}}
+              ).apply()                                           # two factions to rehearse
+        one = C.rehearse(data, "test", workers=1)
+        steps = []
+        self.assertEqual(C.rehearse(data, "test", step=steps.append, workers=2), one)
+        self.assertEqual(steps, ["rehearsing alpha (1/2)...", "rehearsing beta (2/2)..."])
+        with mock.patch.object(cores, "_in_processes", side_effect=OSError("no processes here")):
+            self.assertEqual(C.rehearse(data, "test", workers=2), one)
+        self.assertEqual(cores.run_all(pow, [(2, 3), (3, 2), (5, 1)], workers=2), [8, 9, 5])
+        self.assertEqual(cores.workers_for(1), 1)
+
     def test_check_report_unchanged_on_the_tiny_mod(self):
         from campaign_editor.check import check_mod
         from campaign_editor.moddata import ModData

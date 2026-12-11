@@ -1382,73 +1382,84 @@ def _data_file(mod, name):
     return mod.find(name)
 
 
-def rehearse(data, campaign, step=None):
+def rehearse(data, campaign, step=None, workers=None):
     """For every faction: an edit (take the nearest rebel town with a garrison,
     add an army, a spy and a fleet) and a new faction cloned from it - all in
-    memory - then the file checks. [(faction, what went wrong)]."""
-    from .build import build
-    from .edit import edit, read_faction
+    memory - then the file checks. [(faction, what went wrong)]. The factions are rehearsed side by side on the
+    computer's cores (workers: how many processes, None for one per core); the result is the same as one after
+    another."""
+    from .cores import run_all
     from .moddata import ModData
-    from .units import faction_units
     base = ModData(data)
     s0 = Strat(base.load(base.campaign_file(campaign, "descr_strat.txt")))
     owners, tiles = s0.owners(), base.city_tiles(campaign)
     rebels = [r for r, o in owners.items() if o == "slave" and tiles.get(r)]
     armies0 = {c.xy for fb in s0.factions for c in fb.characters if c.xy and _has_army(s0.lines[c.start:c.end])}
-    fails = []
     facs = [fb.name for fb in s0.factions if fb.name != "slave"]
-    for n, fac in enumerate(facs, 1):
+
+    def said(i):
         if step:
-            step("rehearsing %s (%d/%d)..." % (fac, n, len(facs)))
-        try:
-            mod = ModData(data)
-            now = read_faction(mod, campaign, fac)
-            if not now["regions"]:
-                continue
-            cap = tiles.get(now["regions"][0])
-            units = [u.type for u in faction_units(mod, fac)][:3]
-            ships = [u.type for u in faction_units(mod, fac, ships=True, mercs=True)][:2]
-            from .strat import faction_names
-            from .strat import first_names
-            pool_names = first_names(mod.name_pool(fac), "general") or ["X"]
-            used_names = set(faction_names(Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))), fac))
-            free = [n for n in pool_names if n not in used_names] or pool_names
-            first = free[0]
-            spare = (free[1:] + free)[:2]           # the rehearsal's spy and fleet: names of their own
-            take = sorted(rebels, key=lambda r: abs(tiles[r][0] - cap[0]) + abs(tiles[r][1] - cap[1]))[:1] if cap else []
-            land = sea = None
-            if cap:
-                for d in range(2, 12):
-                    for dx in range(-d, d + 1):
-                        for dy in (-d, d):
-                            xy = (cap[0] + dx, cap[1] + dy)
-                            if land is None and not mod.tile_problem(campaign, xy, "general", True,
-                                                                     armies0 | set(tiles.values())):
-                                land = xy
-                            if sea is None and ships and not mod.tile_problem(campaign, xy, "admiral", True, set()):
-                                sea = xy
-                    if land and (sea or not ships):
-                        break
-            chars = []
-            if land and units:
-                chars.append({"kind": "army", "name": first, "age": 30, "units": units, "xy": land})
-            if cap:
-                chars.append({"kind": "spy", "name": spare[0], "age": 25, "units": [], "xy": cap})
-            if sea:
-                chars.append({"kind": "fleet", "name": spare[1], "age": 30, "units": ships, "xy": sea})
-            plan = edit(mod, campaign, fac, {"take": take, "garrisons": {r: units[:2] for r in take if units},
-                                             "characters": chars})
-            _file_checks(plan, mod, campaign, fac, "edit", fails)
-            mod = ModData(data)
-            plan = build(mod, campaign, fac, "zzcheck", {
-                "display_name": "Check", "short_name": "Check", "adjective": "Check", "copy_art": False,
-                "raise_faction_limit": True,                  # in memory only: a full campaign still rehearses
-                "start": {"regions": now["regions"][:1] + take, "leader": {"name": first}}})
-            _file_checks(plan, mod, campaign, fac, "new faction", fails)
-        except ValueError as e:
-            fails.append((fac, "refused: %s" % e))
-        except Exception as e:
-            fails.append((fac, "%s: %s | %s" % (type(e).__name__, e, traceback.format_exc().splitlines()[-2].strip())))
+            step("rehearsing %s (%d/%d)..." % (facs[i], i + 1, len(facs)))
+    got = run_all(_rehearse_one, [(data, campaign, fac, rebels, tiles, armies0) for fac in facs], workers, said)
+    return [x for one in got for x in one]
+
+
+def _rehearse_one(data, campaign, fac, rebels, tiles, armies0):
+    """rehearse's work for one faction: its [(faction, what went wrong)] (run in a process of its own)."""
+    from .build import build
+    from .edit import edit, read_faction
+    from .moddata import ModData
+    from .units import faction_units
+    fails = []
+    try:
+        mod = ModData(data)
+        now = read_faction(mod, campaign, fac)
+        if not now["regions"]:
+            return fails
+        cap = tiles.get(now["regions"][0])
+        units = [u.type for u in faction_units(mod, fac)][:3]
+        ships = [u.type for u in faction_units(mod, fac, ships=True, mercs=True)][:2]
+        from .strat import faction_names
+        from .strat import first_names
+        pool_names = first_names(mod.name_pool(fac), "general") or ["X"]
+        used_names = set(faction_names(Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))), fac))
+        free = [n for n in pool_names if n not in used_names] or pool_names
+        first = free[0]
+        spare = (free[1:] + free)[:2]           # the rehearsal's spy and fleet: names of their own
+        take = sorted(rebels, key=lambda r: abs(tiles[r][0] - cap[0]) + abs(tiles[r][1] - cap[1]))[:1] if cap else []
+        land = sea = None
+        if cap:
+            for d in range(2, 12):
+                for dx in range(-d, d + 1):
+                    for dy in (-d, d):
+                        xy = (cap[0] + dx, cap[1] + dy)
+                        if land is None and not mod.tile_problem(campaign, xy, "general", True,
+                                                                 armies0 | set(tiles.values())):
+                            land = xy
+                        if sea is None and ships and not mod.tile_problem(campaign, xy, "admiral", True, set()):
+                            sea = xy
+                if land and (sea or not ships):
+                    break
+        chars = []
+        if land and units:
+            chars.append({"kind": "army", "name": first, "age": 30, "units": units, "xy": land})
+        if cap:
+            chars.append({"kind": "spy", "name": spare[0], "age": 25, "units": [], "xy": cap})
+        if sea:
+            chars.append({"kind": "fleet", "name": spare[1], "age": 30, "units": ships, "xy": sea})
+        plan = edit(mod, campaign, fac, {"take": take, "garrisons": {r: units[:2] for r in take if units},
+                                         "characters": chars})
+        _file_checks(plan, mod, campaign, fac, "edit", fails)
+        mod = ModData(data)
+        plan = build(mod, campaign, fac, "zzcheck", {
+            "display_name": "Check", "short_name": "Check", "adjective": "Check", "copy_art": False,
+            "raise_faction_limit": True,                  # in memory only: a full campaign still rehearses
+            "start": {"regions": now["regions"][:1] + take, "leader": {"name": first}}})
+        _file_checks(plan, mod, campaign, fac, "new faction", fails)
+    except ValueError as e:
+        fails.append((fac, "refused: %s" % e))
+    except Exception as e:
+        fails.append((fac, "%s: %s | %s" % (type(e).__name__, e, traceback.format_exc().splitlines()[-2].strip())))
     return fails
 
 
