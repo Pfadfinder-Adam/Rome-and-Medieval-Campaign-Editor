@@ -1431,11 +1431,11 @@ building smith
         except ImportError as e:
             self.skipTest("no tkinter: %s" % e)
         from types import SimpleNamespace
-        for work, editing, map_only, words in (("new", False, False, "Create Faction"),
-                                                ("religions", False, False, "Apply"),
-                                                ("addons", False, False, "Apply"),
-                                                ("new", False, True, "Apply"),
-                                                ("edit", True, False, "Apply")):
+        for work, editing, map_only, words in (("new", False, False, "Create faction"),
+                                                ("religions", False, False, "Apply changes"),
+                                                ("addons", False, False, "Apply changes"),
+                                                ("new", False, True, "Apply changes"),
+                                                ("edit", True, False, "Apply changes")):
             fake = SimpleNamespace(v_work=SimpleNamespace(get=lambda w=work: w), editing=lambda e=editing: e,
                                    map_only=lambda m=map_only: m)
             self.assertEqual(App.apply_words(fake), words, work)
@@ -6904,7 +6904,7 @@ building smith
         texts), each with its translation so far; a language file read, a broken one refused."""
         from campaign_editor import look as LK
         got = LK.words()
-        for w in ("Preview Changes", "Settings", "Words to translate..."):
+        for w in ("Apply changes", "Settings", "Words to translate..."):
             self.assertIn(w, got)
         t = LK.template({"Settings": "Ajustes"}, ["seen at run time"])
         self.assertEqual(t["words"]["Settings"], "Ajustes")
@@ -18484,7 +18484,7 @@ building smith
         self.assertEqual(ST.coverage_problems(), [])
         with open(os.path.join(os.path.dirname(campaign_editor.__file__), "gui.py"), encoding="utf-8") as fh:
             src = fh.read()                                   # read as text: the test job has no tkinter
-        tools = src[src.index('menu = tk.Menu(menubar'):src.index('menubar.add_cascade(label="Tools"')]
+        tools = src[src.index('tools = ttk.Menubutton'):src.index('menu_button(tools, menu)')]
         labels = _re.findall(r'add_command\(label="([^"]+)"', tools)
         labels += _re.findall(r'^TEST_MOD_LABEL = "([^"]+)"', src, _re.M)
         works = src[src.index("WORK_TITLES = {"):]

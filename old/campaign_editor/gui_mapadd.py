@@ -237,8 +237,8 @@ def add_at(app, kind, xy, preset=None, faction=None):
         app.map_view.set_tool(None)
         app.status.set("%s %s of %s at %d, %d%s - Preview, then %s." % (
             c["kind"], full, fac, xy[0], xy[1], (", a general (his bodyguard: %s)" % guard) if guard else "",
-            "Apply" if app.editing() or app.map_only() else
-            "Create Faction"))
+            "Apply changes" if app.editing() or app.map_only() else
+            "Create faction"))
         app._mark_work()
         app.show_map()
     bar = ttk.Frame(frm)
