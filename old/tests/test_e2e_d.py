@@ -134,6 +134,45 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
         E.delete_unit(plan, "rebel spear")                        # the last one of alpha's horde
         self.assertTrue(any("no horde unit left" in w for _, w in plan.warnings), plan.warnings)
 
+    def test_new_unit_and_building_get_texts_from_strings_bin(self):
+        """Units / Buildings > New (a copy) on a Medieval II mod whose names live only in the game's compiled
+        export_units.txt.strings.bin / export_buildings.txt.strings.bin (as the game ships them): the new unit's and
+        levels' names and descriptions were not written at all. They are now, into a .txt made from the .bin."""
+        import struct
+        from campaign_editor import editors as E
+
+        def strings_bin(entries):
+            out = struct.pack("<HHI", 2, 2048, len(entries))
+            for k, v in entries.items():
+                for t in (k, v):
+                    out += struct.pack("<H", len(t)) + t.encode("utf-16-le")
+            return out
+        text = os.path.join(self.data, "text")
+        for n in os.listdir(text):
+            if n.lower().startswith(("export_units", "export_buildings")):
+                os.remove(os.path.join(text, n))
+        with open(os.path.join(text, "export_units.txt.strings.bin"), "wb") as fh:
+            fh.write(strings_bin({"rebel_spear": "Spearmen", "rebel_spear_descr": "Long", "rebel_spear_descr_short":
+                                  "Short"}))
+        with open(os.path.join(text, "export_buildings.txt.strings.bin"), "wb") as fh:
+            fh.write(strings_bin({"militia_drill_square": "Drill Square", "militia_drill_square_desc": "D",
+                                  "barracks_name": "Barracks"}))
+        write(os.path.join(self.data, "export_descr_buildings.txt"), EDB_POOL)
+        mod = ModData(self.root)
+        plan = Plan(mod, "u", "u")
+        E.copy_unit(plan, "rebel spear", "rebel pike", "rebel_pike", texts={"name": "Pikemen"})
+        E.copy_building(plan, "barracks", "pike_barracks", {"militia_drill_square": "pike_square"})
+        plan.apply()
+        with open(os.path.join(text, "export_units.txt"), encoding="utf-16") as fh:
+            units = fh.read()
+        self.assertIn("{rebel_pike}\tPikemen", units)
+        self.assertIn("{rebel_pike_descr}\tLong", units)
+        self.assertIn("{rebel_spear}\tSpearmen", units)                  # the game's own kept
+        with open(os.path.join(text, "export_buildings.txt"), encoding="utf-16") as fh:
+            blds = fh.read()
+        for line in ("{pike_square}\tDrill Square", "{pike_square_desc}\tD", "{pike_barracks_name}\tBarracks"):
+            self.assertIn(line, blds)
+
 
 if __name__ == "__main__":
     unittest.main()

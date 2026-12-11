@@ -362,6 +362,18 @@ def _text_file(mod, name):
     return mod.text_file(name)
 
 
+def _bin_texts(mod, name):
+    """{key as spelled: text} of Medieval II's compiled <name>.strings.bin the game reads when there is no <name>
+    (its own data keeps only the .bin); {} when there is none."""
+    from .strtables import read_strings_bin
+    for folder in mod.text_dirs():
+        for n in os.listdir(folder):
+            if n.lower() == name.lower() + ".strings.bin":
+                with open(os.path.join(folder, n), "rb") as fh:
+                    return read_strings_bin(fh.read())
+    return {}
+
+
 def copy_text_entries(plan, path, renames):
     """In a string table: every entry whose key is one of renames (old -> new, keys
     without braces, any case) copied under the new key right after the old one's
@@ -507,19 +519,30 @@ def copy_unit(plan, src_type, new_type, new_dict, recruit=True, texts=None, owne
     at = src[2]
     f.insert(at, lines + [""])
     plan.note(f, "unit %s copied from %s (dictionary %s)" % (new_type, src_type, new_dict))
+    txt = _text_file(mod, "export_units.txt")
+    bin_texts = {}          # Medieval II's game keeps only export_units.txt.strings.bin: a .txt is made from it
     if old_dict:
-        copy_text_entries(plan, _text_file(mod, "export_units.txt"), {
-            old_dict: new_dict, old_dict + "_descr": new_dict + "_descr",
-            old_dict + "_descr_short": new_dict + "_descr_short"})
+        renames = {old_dict: new_dict, old_dict + "_descr": new_dict + "_descr",
+                   old_dict + "_descr_short": new_dict + "_descr_short"}
+        if txt:
+            copy_text_entries(plan, txt, renames)
+        else:
+            have = {k.lower(): v for k, v in _bin_texts(mod, "export_units.txt").items()}
+            bin_texts = {n: have[o.lower()] for o, n in renames.items() if o.lower() in have}
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
             for fac, _ in mod.listing("ui/" + sub):             # the mod's folders and the game's under it
                 srcp = mod.find("ui/%s/%s/%s" % (sub, fac, pattern % old_dict))       # the card in either
                 if srcp:
                     plan.copy(srcp, os.path.join(mod.data, "ui", sub, fac, pattern % new_dict))
-    if texts:
-        set_text_values(plan, _text_file(mod, "export_units.txt"), {
-            new_dict: texts.get("name"), new_dict + "_descr": texts.get("descr"),
-            new_dict + "_descr_short": texts.get("descr_short")})
+    given = {new_dict: (texts or {}).get("name"), new_dict + "_descr": (texts or {}).get("descr"),
+             new_dict + "_descr_short": (texts or {}).get("descr_short")}
+    if txt and texts:
+        set_text_values(plan, txt, given)
+    elif not txt:
+        bin_texts.update({k: v for k, v in given.items() if v is not None})
+        if bin_texts:
+            from .strtables import write_texts
+            write_texts(plan, "export_units.txt", bin_texts)
     if owners:                                      # the new owners' card folders get a copy too
         facs = dict(mod.factions())
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
@@ -653,24 +676,32 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
         new_chain, src_chain, ", ".join("%s -> %s" % kv for kv in level_names.items())))
     path = _text_file(mod, "export_buildings.txt")
     keys = {}
+    # Medieval II's game keeps only export_buildings.txt.strings.bin: its texts go into a .txt made from it, in
+    # one write at the end (bin_vals)
+    entries = None if path else _bin_texts(mod, "export_buildings.txt")
+    bin_vals = {}
+    for k in ([s.lstrip()[1:s.lstrip().index("}")] for s in mod.load(path).texts()
+               if s.lstrip().startswith("{") and "}" in s.lstrip()] if path else list(entries)):
+        for old, new in level_names.items():
+            if k.lower() == old.lower() or k.lower().startswith(old.lower() + "_"):
+                keys[k] = new + k[len(old):]
+        if k.lower() == src_chain.lower() + "_name":      # the chain's own name ({market_name}): the
+            keys[k] = new_chain + "_name"                    # game asks for it ('localised string ...')
     if path:
-        for s in mod.load(path).texts():
-            s = s.lstrip()
-            if s.startswith("{") and "}" in s:
-                k = s[1:s.index("}")]
-                for old, new in level_names.items():
-                    if k.lower() == old.lower() or k.lower().startswith(old.lower() + "_"):
-                        keys[k] = new + k[len(old):]
-                if k.lower() == src_chain.lower() + "_name":      # the chain's own name ({market_name}): the
-                    keys[k] = new_chain + "_name"                    # game asks for it ('localised string ...')
         copy_text_entries(plan, path, keys)
+    else:
+        bin_vals = {new: entries[k] for k, new in keys.items()}
     if new_chain + "_name" not in keys.values():
         # the source had none: the game still asks for it and shows 'Placeholder string' without (report
         # a report) - the first level's name, else the chain's own words
         first = next(iter(level_names.values()), None)
         shown = ((texts or {}).get(first) or {}).get("name") if first else None
-        from .strtables import write_texts
-        write_texts(plan, "export_buildings.txt", {new_chain + "_name": shown or new_chain.replace("_", " ").title()})
+        name = {new_chain + "_name": shown or new_chain.replace("_", " ").title()}
+        if path:
+            from .strtables import write_texts
+            write_texts(plan, "export_buildings.txt", name)
+        else:
+            bin_vals.update(name)
     # the pictures of every culture folder the mod or the game's data under it holds (a mod folder keeps only
     # what it changes); the copies go into the mod
     cultures = [c for c, _ in mod.listing("ui") if mod.dirs("ui/%s/buildings" % c)]
@@ -713,7 +744,7 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
         # a level's name and description, and every culture's / faction's own copy of them (<level>_<culture>,
         # <level>_<culture>_desc ...): the game shows the most specific one, so all say the new text
         tpath = _text_file(mod, "export_buildings.txt")
-        made = set(keys.values()) if path else set()
+        made = set(keys.values())
         vals = {}
         for lvl, t in texts.items():
             for k in {lvl} | {k for k in made if k.lower().startswith(lvl.lower() + "_")}:
@@ -726,7 +757,13 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
                     vals[k] = t.get("name")
             vals.setdefault(lvl + "_desc", t.get("desc"))
             vals.setdefault(lvl + "_desc_short", t.get("desc_short"))
-        set_text_values(plan, tpath, vals)
+        if tpath:
+            set_text_values(plan, tpath, vals)
+        else:
+            bin_vals.update({k: v for k, v in vals.items() if v is not None})
+    if bin_vals:
+        from .strtables import write_texts
+        write_texts(plan, "export_buildings.txt", bin_vals)
     # pictures {level: file} (the picture in the town) or {level: {'pic': file, 'constructed': file}}
     for lvl, given in (pictures or {}).items():
         pair = given if isinstance(given, dict) else {"pic": given}
