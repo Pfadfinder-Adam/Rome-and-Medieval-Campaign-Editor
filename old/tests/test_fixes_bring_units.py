@@ -170,6 +170,44 @@ class BringUnitsTest(unittest.TestCase):
         self.assertEqual(g.files, {"siege_engines/mangonel.modelReferencePoints": b"POINTS"})
 
 
+class BringBuildingsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_minimod(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def bring(self, src_edb, target_edb, chains):
+        from campaign_editor import packs
+        write(os.path.join(self.root, "data", "export_descr_buildings.txt"), src_edb)
+        target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, target)
+        shutil.copytree(self.root, os.path.join(target, "mod"))
+        write(os.path.join(target, "mod", "data", "export_descr_buildings.txt"), target_edb)
+        tmod = ModData(os.path.join(target, "mod"))
+        bman, bfiles = packs.collect_buildings(ModData(self.root), chains)
+        plan = Plan(tmod, "pack", "pack", {})
+        cn, ln = packs.building_names(tmod, bman)
+        packs.import_buildings(plan, bman, bfiles, ["alpha"], cn, ln)
+        return plan, "\n".join(plan.files[tmod.file("edb")].texts())
+
+    def test_a_brought_building_needing_a_level_this_mod_s_chain_lacks_needs_its_first_level(self):
+        """The brought observatory needs temple_pagan's pyramid, this mod's temple_pagan has high_temple only - the
+        game stops at an unknown level as it loads ('unrecognised building level'). It needs the chain's first level
+        here now, said."""
+        plan, text = self.bring(
+            "building temple_pagan\n{\n    levels pyramid high_temple\n    {\n        pyramid requires factions { alpha, }\n"
+            "        {\n        }\n        high_temple requires factions { alpha, }\n        {\n        }\n    }\n}\n"
+            "building observatory\n{\n    levels observatory\n    {\n        observatory requires factions { alpha, } "
+            " and building_present_min_level temple_pagan pyramid\n        {\n        }\n    }\n}\n",
+            "building temple_pagan\n{\n    levels high_temple\n    {\n        high_temple requires factions { alpha, }\n"
+            "        {\n        }\n    }\n}\n", ["observatory"])
+        self.assertIn("building_present_min_level temple_pagan high_temple", text)
+        self.assertNotIn("pyramid", text)
+        self.assertTrue(any("'pyramid' of temple_pagan" in w for _, w in plan.warnings))
+
+
 def _mdb_model(name, skel, first=False):
     from campaign_editor import modeldb as MDB
     m = MDB.from_dict({"name": name, "scale": "1", "lods": [["unit_models/x/%s.mesh" % name, "121"]],

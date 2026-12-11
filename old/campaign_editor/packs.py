@@ -2144,11 +2144,12 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
     f = plan.edit(mod.file("edb"))
     blocks = building_blocks(f)
     taken_chains = {b[0].lower() for b in blocks}
-    taken_levels = set()
+    taken_levels, levels_here = set(), {}
     for name, a, b in blocks:
         for fd in fields(f, a, b):
             if fd.key == "levels":
                 taken_levels.update(x.lower() for x in fd.value.split())
+                levels_here[name.lower()] = fd.value.split()
     for old, new in list(chain_names.items()) + list(level_names.items()):
         if not _re.match(r"^[A-Za-z0-9_]+$", new or ""):
             raise ValueError("'%s': letters, digits and _ only" % new)
@@ -2175,7 +2176,18 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
             return True
         return o in own or any(c == o and n in own for n, c in cult.items())
     unit_map = dict(unit_map or {})
-    dropped, gone, unowned = [], [], []
+    dropped, gone, unowned, lowered = [], [], [], []
+
+    def level_here(m):
+        # a requirement on a level of a chain this mod has under the same name but without that level: the game
+        # stops at it as it loads ('unrecognised building level') - the chain's first level here takes its place, said
+        chain, level = m.group(2), m.group(3)
+        have = levels_here.get(chain.lower())
+        if chain in chain_names or not have or level.lower() in (x.lower() for x in have):
+            return m.group(0)
+        if (chain, level, have[0]) not in lowered:
+            lowered.append((chain, level, have[0]))
+        return m.group(1) + have[0]
     conds = known_conditions(mod)
     at = blocks[-1][2] if blocks else len(f.raw)
     out = []
@@ -2208,6 +2220,7 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 else:
                     plan.warn(f, "%s: a line with several factions groups (REX) kept as it is - check it in the "
                                  "Buildings" % (head[0] if head else "?"))
+            text = _re.sub(r"(building_present_min_level\s+([A-Za-z0-9_]+)\s+)([A-Za-z0-9_]+)", level_here, text)
             text, out_ = fit_line(text, conds)
             gone += [c for c in out_ if c not in gone]
             if text is None:
@@ -2220,6 +2233,10 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
     f.insert(at, out)
     if gone:
         plan.warn(f, cut_words(gone, "buildings", "lines"))
+    for chain, level, first in lowered:
+        plan.warn(f, "a brought building needs the level '%s' of %s, which this mod's %s has not - it needs %s's "
+                     "first level '%s' now (the game stops at a level it does not know); change that requires line "
+                     "in Buildings if another fits better" % (level, chain, chain, chain, first))
     if unowned:
         plan.note(f, "recruit line(s) left out - %s may not own the unit (export_descr_unit.txt's ownership; give it "
                      "in Roster first): %s" % (", ".join(factions), ", ".join(unowned)))
