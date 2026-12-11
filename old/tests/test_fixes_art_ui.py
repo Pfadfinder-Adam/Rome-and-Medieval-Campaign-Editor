@@ -169,6 +169,31 @@ class ArtUiTest(unittest.TestCase):
             d2(w2(lambda t: None), None)
             d1(w1(lambda t: None), None)                        # the older one ends last: not shown
         self.assertEqual(shown, ["picture"])
+    def test_raze_button_inside_the_capture_scroll_with_the_games_text_size(self):
+        """Plugin Raze Settlement (Medieval II): the capture scroll is made for three buttons and the game gives it no
+        name a script can find, so growing it never worked and the Raze button stood on the frame's bottom edge.
+        The game's three buttons now make room for the 4th inside the frame each time the scroll opens. The label is
+        as big as the game's own words (Verdana 10 of the 1024 x 768 layout, stretched as the game stretches its
+        words), not a share of the button's height (it came out about half the size of the game's three)."""
+        import re
+        from campaign_editor import addons as A
+        text = A.by_key("raze_settlement").template()
+        code = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', re.sub(r"//[^\n]*", "", text))     # strings and comments out
+        self.assertEqual(code.count("{"), code.count("}"))
+        self.assertEqual(code.count("("), code.count(")"))
+        self.assertNotIn("raze_grow_scroll", code)
+        fit = code[code.index("function raze_fit_buttons"):]
+        fit = fit[:fit.index("\nfunction ")]
+        for name in ("loot_settlement_occupy_button", "loot_settlement_sack_button",
+                     "loot_settlement_extermintate_button"):
+            self.assertIn(name, text[text.index("function raze_fit_buttons"):])
+        self.assertIn("el.height = h2", fit)
+        self.assertIn("raze_fit_buttons()", code[code.index("function raze_fit_buttons") + 30:])
+        self.assertIn("local RAZE_BUTTON_EM = 10", text)
+        self.assertIn("RAZE_BUTTON_EM * vs[1]", code)
+        # the modder's settings of the plugin still read as before
+        got = A.read_settings(A.by_key("raze_settlement"), text)
+        self.assertIn("RAZE_BUTTON_LABEL", got)
 
 
 def _display():

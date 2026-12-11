@@ -224,24 +224,31 @@ local RAZE_BUTTON = true
 // (shared page TEXT_BUTTON_BG_*, all three as wide as the widest). Ours copies
 // that. Its words: the game writes its three in a plain Verdana-like face (not the
 // Times face tnr_med - a tester's screen showed ours in Times), so ours take M2EX's
-// own Verdana (script/core/fonts.nut, ::EX.fonts.body) at RAZE_BUTTON_TEXT of the
-// button's height; without it the first of these game fonts the game has
-// (sq ::raze_ui_fonts() lists them).
+// own Verdana (script/core/fonts.nut, ::EX.fonts.body) the size the game's own
+// words have: RAZE_BUTTON_EM units of the 1024 x 768 layout, stretched to the
+// screen as the game stretches its words (up by the height's factor, across by the
+// width's); without it the first of these game fonts the game has
+// (sq ::raze_ui_fonts() lists them). Not from our button's height: the game's
+// words keep their size when RAZE_FIT_BUTTONS makes its buttons lower (a tester
+// ours came out half the size of the game's three).
 local RAZE_BUTTON_LABEL = "Raze Settlement"
-local RAZE_BUTTON_TEXT = 0.22        // the game's: Verdana 10 on a 45-unit button (medieval2.exe; report #279)
+local RAZE_BUTTON_EM = 10            // the game's: verdana_sml, verdana.ttf 10 ppem (medieval2.exe, descr_font_db; report #279)
+local RAZE_BUTTON_TEXT = 0.22        // no screen size known: the em as a part of the game's 45-unit button
 local RAZE_BUTTON_FACES = ["verdana_sml", "font_14", "tnr_med"]
 local RAZE_BUTTON_INK = [0, 0, 0, 255]     // the game's three write in black
 // Words under the mouse, as the game's own three buttons have (theirs say the gold and the people; read in
 // medieval2.exe / RomeTW.exe) - "" = none.
 // {gold} {buildings} {people} = what this raze brings, filled for the town just taken
 local RAZE_BUTTON_TIP = "Raze: about {gold} florins - {buildings} buildings pulled down, up to {people} people driven out"
-// The scroll is made for three buttons: the 4th would stand on its bottom frame
-// (a tester's screen). It is made one button-step taller (its height written once
-// each time it opens); if the game keeps its size, the button stays under
-// Exterminate all the same (a tester's word: rather there than moved).
-local RAZE_GROW_SCROLL = true
+// The capture scroll is made for three buttons and cannot grow: the game makes it the whole screen's height
+// (read in the game's code) and gives it and its parchment frame no name a script can find. Without room
+// the 4th button stood on the frame's bottom edge (a tester's screen). On: the game's three
+// buttons are made a little lower and closer, so all four stand inside the frame in the room the three had (each
+// time the scroll opens). Off: the game's three are left as they are, the Raze button
+// under Exterminate.
+local RAZE_FIT_BUTTONS = true
 local raze_button_font = null        // M2EX's Verdana, else the face picked from RAZE_BUTTON_FACES
-local raze_grow = { asked = null, grown = null, frames = 0, said = false }   // the scroll's height (its own units)
+local raze_fitted = false            // the game's three buttons made room for the 4th in this opening
 local raze_force_region = null       // region the Raze button asked for
 local raze_button_canvas = null
 local raze_button_art = null          // { l, m, r, dl, dm, dr } text-button sprites
@@ -1124,11 +1131,7 @@ function raze_capture_scroll_open() {
     local open = raze_element_rect(raze_game_element("loot_settlement_extermintate_button")) != null
     if (!open) {
         raze_scroll_flag = false
-        if (raze_grow.grown == null || raze_grow.frames > 10) {
-            raze_grow = { asked = null, grown = null, frames = 0, said = false }   // the next opening asks again
-        } else {
-            raze_grow.said = false
-        }
+        raze_fitted = false                        // the game makes its three buttons anew at the next opening
     }
     return open
 }
@@ -1234,61 +1237,73 @@ function raze_button_face(ui) {
     return raze_button_font
 }
 
+// The engine's own layout -> screen factors [sx, sy] (W / 1024, H / 768); null when neither is known.
+function raze_virtual_scale(ui) {
+    try {
+        local v = ui.virtualScale()
+        if (v != null && v[0] > 0 && v[1] > 0) {
+            return [v[0].tofloat(), v[1].tofloat()]
+        }
+    } catch (err) {
+    }
+    try {
+        local s = ui.screenSize()
+        if (s != null && s[0] > 0 && s[1] > 0) {
+            return [s[0] / 1024.0, s[1] / 768.0]
+        }
+    } catch (err) {
+    }
+    return null
+}
+
 function raze_face_name(face) {
     return typeof face == "string" ? face : "M2EX's Verdana"
 }
 
-// The scroll one button-step taller, so the 4th button stands inside it: written once each time it opens (the
-// game may keep the element between openings - a scroll already as tall as we made it is left alone). Returns
-// true while the scroll is (or is about to be) tall enough, false once the game is seen to keep its own size.
-function raze_grow_scroll(el, step) {
-    if (!RAZE_GROW_SCROLL || el == null || step <= 0) {
-        return false
+// Room for the 4th button inside the parchment frame, once per opening (the game makes its three buttons anew
+// each time: under the frame's text, `margin` apart, the same
+// margin above the first and under the last, the frame ending there). The room the three take with their four
+// margins is shared by four buttons and five smaller margins: each button a little lower, the order and the width
+// the game's own. Written in the game's own units (UiElement y / height); the Raze button is drawn from where
+// Exterminate then stands, one step under it.
+function raze_fit_buttons() {
+    if (!RAZE_FIT_BUTTONS || raze_fitted) {
+        return
     }
-    local hh = null, sh = null
-    try {
-        hh = el.height
-        sh = el.screenHeight
-    } catch (err) {
-        return false
-    }
-    if (hh == null || sh == null || sh <= 0) {
-        return false
-    }
-    if (raze_grow.grown != null && hh == raze_grow.grown) {
-        if (!raze_grow.said) {
-            raze_grow.said = true
-            raze_log("the capture scroll is one button taller (height " + raze_grow.asked + " -> " + hh
-                + ") - the Raze button stands inside it")
+    raze_fitted = true                             // once, whatever happens: never a second squeeze of the same three
+    local els = [raze_game_element("loot_settlement_occupy_button"), raze_game_element("loot_settlement_sack_button"),
+                 raze_game_element("loot_settlement_extermintate_button")]
+    foreach (el in els) {
+        if (el == null) {
+            return raze_log("the capture scroll's buttons are not all there - the Raze button stays under Exterminate")
         }
-        return true
     }
-    if (raze_grow.asked != null) {                  // written, not (yet) taken: a few frames, then give up
-        raze_grow.frames += 1
-        if (raze_grow.frames > 10) {
-            if (!raze_grow.said) {
-                raze_grow.said = true
-                raze_log("the game kept the capture scroll's height (" + hh + ") - the Raze button stays under "
-                    + "Exterminate")
-            }
-            return false
-        }
-        return true
-    }
-    local add = (step * hh.tofloat() / sh + 0.5).tointeger()
     try {
-        el.height = hh + add
-        raze_grow.asked = hh
-        raze_grow.grown = hh + add
-        raze_grow.frames = 0
+        local h = els[0].height
+        local m = els[1].y - (els[0].y + h)
+        if (h <= 0 || m < 0 || els[1].height != h || els[2].height != h) {
+            return raze_log("the capture scroll's buttons are not laid out as the game does (height " + h + ", gap " + m
+                + ") - left as they are")
+        }
+        local room = 3 * h + 4 * m                 // from the first margin's top to the last margin's bottom
+        local top = els[0].y - m
+        local m2 = m / 2 > 2 ? m / 2 : 2
+        local h2 = (room - 5 * m2) / 4
+        if (h2 < h / 2) {
+            return raze_log("no room for a 4th button in the capture scroll (height " + h + ", gap " + m
+                + ") - the Raze button stays under Exterminate")
+        }
+        local y = top + m2
+        foreach (el in els) {
+            el.height = h2
+            el.y = y
+            y += h2 + m2
+        }
+        raze_log("the capture scroll's three buttons made room for Raze (height " + h + " -> " + h2 + ", gap " + m + " -> "
+            + m2 + ")")
     } catch (err) {
-        raze_log("the capture scroll's height cannot be written (" + err + ") - the Raze button stays under "
-            + "Exterminate")
-        raze_grow.asked = hh
-        raze_grow.frames = 99
-        return false
+        raze_log("the capture scroll's buttons cannot be moved (" + err + ") - the Raze button stays under Exterminate")
     }
-    return true
 }
 
 // What the Raze button does, on the frame after the click.
@@ -1378,8 +1393,12 @@ function raze_button_draw() {
     if (ui == null || !RAZE_BUTTON || !RAZE_ENABLED || raze_capture_denied) {
         return
     }
+    if (raze_element_rect(raze_game_element("loot_settlement_extermintate_button")) != null) {
+        raze_fit_buttons()                         // before the rects are read: they are where it put them
+    }
     local ext = raze_element_rect(raze_game_element("loot_settlement_extermintate_button"))
     if (ext == null) {
+        raze_fitted = false                        // shut: the next opening's three are new, made room for again
         if (raze_scroll_flag && !raze_button_logged) {
             raze_button_logged = true
             raze_log("capture scroll is open but its Exterminate button does not answer ui.element() - run sq ::raze_loot_probe()")
@@ -1437,11 +1456,6 @@ function raze_button_draw() {
         x = ext[0]
         y = ext[1] + h + h / 4
     }
-    // Under Exterminate the scroll ends (it is made for three): it is made one step taller. If the game keeps its
-    // size, the button stays under Exterminate all the same.
-    if (scroll != null && y > ext[1]) {
-        raze_grow_scroll(raze_game_element("loot_settlement_scroll"), y - ext[1])
-    }
     if (units != null) {                           // layout units -> screen px
         x = (x * units[0]).tointeger()
         w = (w * units[0]).tointeger()
@@ -1468,25 +1482,53 @@ function raze_button_draw() {
         ui.drawRect(x, y, w, h, 200, 190, 160, 255)
     }
 
-    // The label, centred, in a Verdana face as the game's own three and their dark ink; M2EX's Verdana sized
-    // to the button (and smaller if the words would reach its rolled ends).
+    // The label, centred, in a Verdana face as the game's own three and their dark ink. M2EX's Verdana as big as
+    // the game's words: RAZE_BUTTON_EM layout units up (x sy) and stretched across by sx / sy, as the game stretches
+    // its own (smaller only if the words would reach the button's rolled ends).
     local face = raze_button_face(ui)
-    local size = typeof face == "string" ? 0 : (h * RAZE_BUTTON_TEXT + 0.5).tointeger()
+    local vs = raze_virtual_scale(ui)
+    local size = 0
+    local wide = 1.0                                    // across / up, the game's stretch of its words
+    if (typeof face != "string") {
+        size = vs != null ? (RAZE_BUTTON_EM * vs[1] + 0.5).tointeger() : (h * RAZE_BUTTON_TEXT + 0.5).tointeger()
+        if (vs != null && vs[0] > vs[1]) {
+            wide = vs[0] / vs[1]
+        }
+    }
     local tw = [0, 0]
     try {
         tw = ui.textSize(RAZE_BUTTON_LABEL, face, size)
         local room = w - w / 5
-        if (size > 0 && tw[0] > room) {
-            size = (size * room.tofloat() / tw[0]).tointeger()
+        if (size > 0 && tw[0] * wide > room) {
+            size = (size * room.tofloat() / (tw[0] * wide)).tointeger()
             tw = ui.textSize(RAZE_BUTTON_LABEL, face, size)
         }
     } catch (err) {
     }
     local off = down ? 1 : 0
-    ui.pushFont(face, false, size, function() {        // the engine closes the scope, also on a throw
-        ui.layoutAt(x + (w - tw[0]) / 2 + off, y + (h - tw[1]) / 2 + off)
-        ui.textColoured(RAZE_BUTTON_LABEL, RAZE_BUTTON_INK[0], RAZE_BUTTON_INK[1], RAZE_BUTTON_INK[2], RAZE_BUTTON_INK[3])
-    })
+    local ly = y + (h - tw[1]) / 2 + off
+    local words = function(at) {
+        ui.pushFont(face, false, size, function() {        // the engine closes the scope, also on a throw
+            ui.layoutAt(at, ly)
+            ui.textColoured(RAZE_BUTTON_LABEL, RAZE_BUTTON_INK[0], RAZE_BUTTON_INK[1], RAZE_BUTTON_INK[2], RAZE_BUTTON_INK[3])
+        })
+    }
+    local state = { drawn = false }
+    if (wide > 1.0) {
+        // stretched across from the words' left edge (the pivot), not up; an engine whose pushTransform takes no
+        // scaleY throws before the body - then the words are drawn unstretched below
+        local sx = x + ((w - tw[0] * wide) / 2).tointeger() + off
+        try {
+            ui.pushTransform(sx, ly, wide, 0, 1.0, function() {
+                state.drawn = true
+                words(sx)
+            })
+        } catch (err) {
+        }
+    }
+    if (!state.drawn) {
+        words(x + (w - tw[0]) / 2 + off)
+    }
 
     if (hit != null) {
         if (RAZE_BUTTON_TIP != "") {
@@ -1665,6 +1707,7 @@ function raze_on_capture(e) {
         return
     }
     raze_last_capture = { region = region_id, faction = faction_name }
+    raze_fitted = false
     raze_log("player captured region " + region_id)
 }
 
