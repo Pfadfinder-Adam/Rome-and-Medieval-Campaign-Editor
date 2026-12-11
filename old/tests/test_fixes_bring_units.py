@@ -346,6 +346,51 @@ class ModeldbSkeletonTest(unittest.TestCase):
         self.assertEqual((lines, got), (["skeleton\tFS_Swordsman"], [("fs_s1_gladius", "FS_Swordsman")]))
 
 
+class ModeldbLayoutTest(unittest.TestCase):
+    def test_modeldb_keeps_its_layout(self):
+        """After a save by the editor battle_models.modeldb stood on one line, a file laid out by hand (a model per
+        line, a texture row per line) unreadable. The game parts the values by any spacing, so the layout is the
+        modder's: a file left as it was is written byte for byte, an unchanged model too, a new texture row gets the
+        line of its kind, a removed one takes its line with it."""
+        from campaign_editor import modeldb as MDB
+
+        def rows(facs):
+            return "".join("\r\n\t\t%d %s 31 unit_models/x/%s.texture 0  0 " % (len(f), f, f.ljust(9, "_"))
+                           for f in facs)
+        text = ("22 serialization::archive 3 0 0 0 0 2 0 0\r\n"
+                "7 knights 1 0 0 1 0 0 18 unit_models/x.mesh 121\r\n\t0 0 %d 0 0%s\r\n\t0\r\n\t0 0 0\r\n"
+                "\t-1 0 0 0 0 0 0 0 0\r\n"
+                "6 spears 1 1 18 unit_models/y.mesh 121\r\n\t2%s\r\n\t0\r\n\t0\r\n\t-1 0 0 0 0 0 0\r\n"
+                % (2, rows(["alpha", "slave"]), rows(["slave", "alpha"])))
+        db = MDB.ModelDB(text)
+        self.assertEqual(db.model("knights").factions(), ["alpha", "slave"])
+        self.assertEqual(db.model("spears").textures[1][1], "unit_models/x/alpha____.texture")
+        self.assertEqual(db.model("spears").textures[1][3], "")
+        self.assertEqual(db.dump(), text)                                     # read and written: byte for byte
+        db.add_faction("alpha", "gamma")
+        got = db.dump()
+        self.assertEqual(MDB.ModelDB(got).model("knights").factions(), ["alpha", "slave", "gamma"])
+        self.assertEqual(MDB.ModelDB(got).model("spears").factions(), ["slave", "alpha", "gamma"])
+        new = "\r\n\t\t5 gamma 31 unit_models/x/alpha____.texture 0  0 "
+        self.assertEqual(got, text.replace("\t0 0 2 0 0", "\t0 0 3 0 0").replace("\t2\r", "\t3\r").replace(
+            rows(["alpha", "slave"]), rows(["alpha", "slave"]) + new).replace(
+            rows(["slave", "alpha"]), rows(["slave", "alpha"]) + new))   # only the new rows' lines
+        db = MDB.ModelDB(got)
+        db.remove_faction("gamma")
+        self.assertEqual(db.dump(), text)                                     # the opposite: back as it was
+        db = MDB.ModelDB(text)
+        db.models.pop()                                                       # a model taken out: its lines go
+        self.assertEqual(db.dump(), text[:text.index("6 spears")].replace(" 2 0 0\r\n", " 1 0 0\r\n", 1))
+        # two numbers glued ('0-1': 0, then -1) stay glued; when the first one's neighbour changes, a space parts them
+        one = "22 serialization::archive 3 0 0 0 0 1 0 0 " + " ".join(MDB.ModelDB.dump_models([_mdb_model("k", "S", True)]))
+        self.assertIn(" 0 -1 ", one)
+        glued = MDB.ModelDB(one.replace(" 0 -1 ", " 0-1 ", 1))
+        self.assertEqual(glued.dump(), one.replace(" 0 -1 ", " 0-1 ", 1))
+        glued.models[0].mounts[0]["weapons2"] = ["w2"]
+        again = MDB.ModelDB(glued.dump()).models[0]
+        self.assertEqual((again.mounts[0]["weapons2"], again.torch[0]), (["w2"], "-1"))
+
+
 class DeleteUnitTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()

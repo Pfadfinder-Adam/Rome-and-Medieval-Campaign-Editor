@@ -712,14 +712,16 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(db.dump(), text)
         self.assertEqual(db.model("KNIGHTS").factions(), ["alpha", "slave"])
         # edited by hand (a tester's Total Vanilla Beyond: "modeldb: a number expected"): line breaks, tabs, two
-        # spaces between the values read as the game reads them; the file written back in the game's own form
+        # spaces between the values read as the game reads them; written back as the modder laid it out
         edited = text.replace(" 6 spears ", "\r\n6 spears  ").replace(" 3 0 0", "\t3\t0 0", 1) + "\r\n"
-        self.assertEqual(MDB.ModelDB(edited).dump(), text)
+        self.assertEqual(MDB.ModelDB(edited).dump(), edited)
+        self.assertEqual([MDB.to_dict(m) for m in MDB.ModelDB(edited).models], [MDB.to_dict(m) for m in db.models])
         # two numbers with no space between (report #180, Silmarillion: "modeldb: '0-1' is not a count"): the game
         # reads a number as a C++ stream does - '0-1' is 0, then -1; '1e-005' stays one number
         self.assertIn(" 0 -1 0 0 ", text)
-        glued = MDB.ModelDB(text.replace(" 0 -1 0 0 ", " 0-1 0 0 ", 1).replace(" 1.12 ", " 1.12e-005 ", 1))
-        self.assertEqual(glued.dump(), text.replace(" 1.12 ", " 1.12e-005 ", 1))
+        glued_text = text.replace(" 0 -1 0 0 ", " 0-1 0 0 ", 1).replace(" 1.12 ", " 1.12e-005 ", 1)
+        glued = MDB.ModelDB(glued_text)
+        self.assertEqual(glued.dump(), glued_text)                            # kept as the modder wrote it
         # a model added by hand after the count at the top was left as it was (a tester: "modeldb: 1585 characters
         # left after 872 models"): the game reads only the counted ones - read, said, kept byte for byte
         extra = text + " " + " ".join(MDB.ModelDB.dump_models([model("archers", ["alpha"])]))
