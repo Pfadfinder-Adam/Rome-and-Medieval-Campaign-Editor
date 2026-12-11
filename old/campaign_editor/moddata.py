@@ -563,6 +563,27 @@ class ModData:
             self._cache[key] = found or ["spy", "assassin", "diplomat"]
         return self._cache[key]
 
+    def character_factions(self, texts=None):
+        """{character type of descr_character.txt (lower case): the factions its 'faction' lines name (lower case)}
+        - a faction a type names no line for has none of it: the games cannot make one for it ('Descr link error:
+        character type is not valid for this faction'). {} without the file. texts: the file's lines as a write
+        leaves them (a new faction's blocks are added there first)."""
+        key = ("character_factions",)
+        if texts is not None or key not in self._cache:
+            out, cur = {}, None
+            p = self.file("character") if texts is None else None
+            for l in texts if texts is not None else self.load(p).texts() if p else []:
+                t = strip_comment(l).split(None, 1)
+                if len(t) == 2 and t[0] == "type":
+                    cur = " ".join(t[1].split()).lower()
+                    out.setdefault(cur, set())
+                elif len(t) == 2 and t[0] == "faction" and cur is not None:
+                    out[cur].update(w.strip().lower() for w in t[1].split(",") if w.strip())
+            if texts is not None:
+                return out
+            self._cache[key] = out
+        return self._cache[key]
+
     def _optional_map(self, campaign, name):
         key = ("map", campaign, name)
         if key not in self._cache:

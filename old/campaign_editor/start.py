@@ -815,6 +815,21 @@ def general_here(c, lines, owner):
     return bool(c.get("general")) and (owner != "slave" or medieval(lines))
 
 
+def kind_problem(mod, rtw_kind, faction, plan=None):
+    """Why faction cannot have a character of descr_strat type rtw_kind, or None: descr_character.txt gives that type
+    no line for it (Medieval II: only the rebels have heretics and witches, only the Pope inquisitors, the rebels no
+    princess, merchant or priest) - the game cannot make him ('Descr link error: character type is not valid for this
+    faction'). plan: descr_character.txt as the write leaves it (a new faction's blocks)."""
+    p = mod.file("character")
+    f = plan.files.get(p) if plan is not None and p else None
+    have = mod.character_factions(f.texts() if f is not None else None).get(" ".join(rtw_kind.split()).lower())
+    if have is None or faction.lower() in have:
+        return None
+    return "%s has no %s in descr_character.txt - the game cannot make one for it ('character type is not valid " \
+           "for this faction'); pick another kind, or give %s a '%s' block there first" % (
+               faction, rtw_kind, faction, rtw_kind)
+
+
 def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
     """Lines for descr_strat for start['characters'] / opts['characters']:
     [{'kind': army|spy|assassin|diplomat|fleet, 'name', 'age', 'units', 'xy'}].
@@ -834,6 +849,9 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
             continue
         if kind == "army" and general_here(c, f, owner):
             rtw_kind = "named character"
+        why = kind_problem(plan.mod, rtw_kind, owner, plan)
+        if why:
+            raise ValueError(why)
         name = (c.get("name") or "").strip()
         if not name:
             raise ValueError("%s %d needs a name" % (kind, n))

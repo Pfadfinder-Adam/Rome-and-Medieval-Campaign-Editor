@@ -142,6 +142,40 @@ class ArtTabTest(unittest.TestCase):
         rels = [p["rel"] for p in FA.faction_pictures(ModData(self.data), "test", "alpha")]
         self.assertIn("loading_screen/symbols/symbol128_alpha.tga", rels)
 
+class MapCharactersTest(unittest.TestCase):
+    def setUp(self):
+        from campaign_editor.minimod import CHARACTER, make, write
+        self.root = tempfile.mkdtemp()
+        self.data = make(self.root)
+        write(os.path.join(self.data, "descr_character.txt"), CHARACTER + "\ntype\t\theretic\nfaction\t\tslave\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_an_agent_type_the_faction_has_none_of_is_refused(self):
+        """Add army / fleet / agent on the map offered every agent type of the mod to every faction: Medieval II
+        England got a heretic, witch and inquisitor, the rebels a princess, merchant and priest - types
+        descr_character.txt gives them none of, so the game cannot make them ('Descr link error: character type
+        is not valid for this faction'). Refused with the reason; a type the file has no block for is not judged;
+        a faction the write adds to descr_character.txt counts."""
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        from campaign_editor.start import extra_characters, kind_problem
+        mod = ModData(self.data)
+        self.assertIn("alpha has no heretic", kind_problem(mod, "heretic", "alpha"))
+        self.assertIsNone(kind_problem(mod, "heretic", "slave"))
+        self.assertIsNone(kind_problem(mod, "named character", "alpha"))
+        self.assertIsNone(kind_problem(mod, "spy", "alpha"))                  # no 'type spy' block: not judged
+        plan = Plan(mod, "map", "map", {})
+        f = plan.edit(mod.campaign_file("test", "descr_strat.txt"))
+        with self.assertRaises(ValueError) as e:
+            extra_characters(plan, f, "test", [{"kind": "heretic", "name": "Aaron", "xy": (1, 1)}], {}, set(),
+                             owner="alpha")
+        self.assertIn("descr_character.txt", str(e.exception))
+        ch = plan.edit(mod.file("character"))
+        ch.raw.append(ch.make("faction\t\talpha"))
+        self.assertIsNone(kind_problem(mod, "heretic", "alpha", plan))
+
 
 if __name__ == "__main__":
     unittest.main()
