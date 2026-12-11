@@ -558,10 +558,11 @@ def set_event(plan, campaign, faction, date=None, region=None, remove=False):
     set_horde(plan, faction)
 
 
-def rising_regions(mod, campaign):
-    """The regions a faction that comes by an event may rise in: the ones the rebels hold at the start."""
+def rising_regions(mod, campaign, strat=None):
+    """The regions a faction that comes by an event may rise in: the ones the rebels hold at the start. strat: the
+    campaign's descr_strat.txt read already (read again it held the window on Load of a big mod)."""
     from .strat import Strat
-    owners = Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))).owners()
+    owners = (strat or Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt")))).owners()
     return sorted(r for r, o in owners.items() if o == "slave")
 
 

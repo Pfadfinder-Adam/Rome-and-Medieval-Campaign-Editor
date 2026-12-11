@@ -248,6 +248,57 @@ class ArtUiTest(unittest.TestCase):
         self.assertEqual([g.name for g in m.groups], ["plank"])
         self.assertEqual(m.positions, [(0.0, 1.0, 0.0), (1.0, 1.0, 0.0), (0.0, 2.0, 0.0)])   # from bone_a's place
         self.assertEqual(m.uvs[1], (10.0, 0.0))
+    def test_set_up_check_on_load_runs_off_the_window_thread(self):
+        """Load on a big mod: the set-up check (problems that stop the game from starting) ran on the window's
+        thread after Load and held the window ('not responding'). It runs beside it; the question comes when it is
+        done, and not at all when another mod was loaded meanwhile."""
+        import threading
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        try:
+            from campaign_editor import gui, gamefix
+        except Exception as e:                          # no tkinter / no Pillow's ImageTk
+            self.skipTest("no window code here: %s" % e)
+        later, asked, started, go = [], [], threading.Event(), threading.Event()
+
+        def slow(mod, on_load=False):
+            started.set()
+            go.wait(5)
+            return [{"id": "x"}]
+        mod = ModData(self.root)
+        app = NS(mod=mod, _fix_queued=True, after=lambda ms, f: later.append(f), _offer_found=asked.append)
+        with mock.patch.object(gamefix, "problems", slow):
+            gui.App.offer_fixes(app)                    # returns at once: the check is still running
+            self.assertTrue(started.wait(5))
+            self.assertEqual(asked, [])
+            go.set()
+            while later:
+                later.pop(0)()
+                if later:
+                    import time
+                    time.sleep(0.05)
+        self.assertEqual(asked, [[{"id": "x"}]])
+        # another mod loaded while it ran: no question about the old one
+        asked.clear()
+        app2 = NS(mod=mod, _fix_queued=True, after=lambda ms, f: later.append(f), _offer_found=asked.append)
+        with mock.patch.object(gamefix, "problems", lambda m, on_load=False: [{"id": "y"}]):
+            gui.App.offer_fixes(app2)
+            app2.mod = NS(data=os.path.join(self.root, "another", "data"))
+            import time
+            time.sleep(0.1)
+            while later:
+                later.pop(0)()
+        self.assertEqual(asked, [])
+
+    def test_rising_regions_take_the_campaign_read_already(self):
+        """Load reads descr_strat.txt once: the regions a later faction may rise in come from the same reading."""
+        from unittest import mock
+        from campaign_editor import emergence as EM
+        from campaign_editor.strat import Strat
+        mod = ModData(self.root)
+        s = Strat(mod.load(mod.campaign_file("test", "descr_strat.txt")))
+        with mock.patch("campaign_editor.strat.Strat", side_effect=AssertionError("read again")):
+            self.assertEqual(EM.rising_regions(mod, "test", s), ["B_R"])
 
 
 def _display():
