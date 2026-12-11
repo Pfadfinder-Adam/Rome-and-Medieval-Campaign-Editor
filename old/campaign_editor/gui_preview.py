@@ -109,14 +109,16 @@ class _Base(ttk.Frame):
         """3D buttons for the men and each officer, in the faction's look the window shows (a tester: brought HLR
         units had blue officers that no card showed - now seen before the write)."""
         from . import models as MO
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # REX / M2EX: the men's models of a soldiers list too
         if not slots:
             return
         ttk.Label(self.bar, text="in 3D (%s):" % faction if faction else "in 3D:").pack(side="left")
         n = 0
+        many = sum(1 for key, _, _ in slots if key == "soldiers") > 1
         for key, i, model in slots:
             n += key == "officer"
-            ttk.Button(self.bar, text="men" if key == "soldier" else "officer %d" % n,
+            text = "officer %d" % n if key == "officer" else "men %d" % (i + 1) if many else "men"
+            ttk.Button(self.bar, text=text,
                        command=lambda m=model: self._view_3d(m, faction)).pack(side="left", padx=2)
 
     def _view_3d(self, model, faction):

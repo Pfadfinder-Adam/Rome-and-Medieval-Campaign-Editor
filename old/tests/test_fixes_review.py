@@ -309,6 +309,24 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(lnt.region_stem("short_own", states), "short_own")
         self.assertEqual(lnt.piece("main_menu", "main_single")["object"], "empty_push_button_own")
 
+    def test_unit_preview_offers_3d_for_a_soldiers_list_unit(self):
+        """A unit whose men are a REX / M2EX 'soldiers' list (no soldier line) showed no 3D button for its men in
+        the unit preview (the unit editor's own page already showed them)."""
+        import tkinter as tk
+        from tkinter import ttk
+        try:
+            from campaign_editor import gui_preview
+            root = tk.Tk()
+        except Exception as e:                        # no tkinter / no display
+            self.skipTest("no tkinter window: %s" % e)
+        self.addCleanup(root.destroy)
+        pv = gui_preview.UnitPreview(root, ModData(self.root))
+        lines = ["type x", "soldiers 20, 0, 1", "{", "  skeleton fs_swordsman", "  default", "  {", "    men_a",
+                 "  }", "  armour 1", "  {", "    men_b", "  }", "}", "officer captain_model"]
+        pv._models_3d(lines, "alpha")
+        texts = [w.cget("text") for w in pv.bar.winfo_children() if isinstance(w, ttk.Button)]
+        self.assertEqual(texts, ["men 1", "men 2", "officer 1"])
+
 
 if __name__ == "__main__":
     unittest.main()
