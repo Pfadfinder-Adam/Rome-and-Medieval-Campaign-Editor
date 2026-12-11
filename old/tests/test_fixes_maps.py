@@ -132,5 +132,27 @@ class HeightsPictureOnTheCard(unittest.TestCase):
         self.assertEqual(flat.tex.writes, 1)
 
 
+class FiguresFollowTheMap(Mini):
+    def test_3d_figures_stand_where_the_map_shows_them(self):
+        """Maps > 3D on descr_strat as it is in the file: a character the Map moved (an army dragged out of its town
+        before the town was dragged) stands where the Map shows him, not on his old tile; an army and an agent on one
+        tile show the army."""
+        from campaign_editor.minimod import write
+        from campaign_editor.moddata import ModData
+        from campaign_editor.mapobjects3d import objects
+        from campaign_editor.strat import Strat
+        with open(self.strat(), encoding="latin-1") as fh:
+            text = fh.read()
+        text = text.replace("unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\n",
+                            "unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\n"
+                            "character\tSpyros, spy, age 30, , x 2, y 2\n", 1)
+        write(self.strat(), text)
+        mod = ModData(self.root)
+        strat = Strat(mod.load(self.strat()))
+        moved = {("city", "A_R"): (0, 2), ("char", "alpha", "Aaron Alphid", (1, 1)): (0, 0)}
+        got = {o["xy"]: o["faction"] for o in objects(mod, "test", strat, moved) if o["kind"] == "character"}
+        self.assertEqual(got, {(0, 0): "alpha", (2, 2): "slave"})
+
+
 if __name__ == "__main__":
     unittest.main()

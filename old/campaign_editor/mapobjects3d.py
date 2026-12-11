@@ -217,14 +217,16 @@ CHAR_TYPES = {"named character": "named character", "general": "general", "admir
 def objects(mod, campaign, strat, moved=None):
     """[{'kind', 'model' (data-relative), 'texture' (data-relative or None), 'xy' (tile), 'scale', 'faction'}] of
     what stands on the map now (descr_strat as read); moved: {('city' | 'port', region): tile} - towns and ports the
-    Map moved and not written yet (map_regions.tga changes only at Apply)."""
+    Map moved and not written yet (map_regions.tga changes only at Apply) - and {('char', faction, name, tile in the
+    file): tile}: where the Map shows a character now (a figure stays where the Map shows it, also when descr_strat
+    is the file as it is and not as Apply will leave it)."""
     moved = moved or {}
     from . import stratmodels as SM
     cultures = culture_models(mod)
     first = next(iter(cultures.values()), {"levels": {}})
     out = []
     tiles = dict(mod.city_tiles(campaign))
-    tiles.update({r: tuple(xy) for (w, r), xy in moved.items() if w == "city"})
+    tiles.update({k[1]: tuple(xy) for k, xy in moved.items() if k[0] == "city"})
 
     def culture_of(faction):
         try:
@@ -269,7 +271,7 @@ def objects(mod, campaign, strat, moved=None):
             try:
                 from .mapedit import ports as _ports     # the one reader of port pixels
                 ports = dict(_ports(mod, campaign))
-                ports.update({r: tuple(xy) for (w, r), xy in moved.items() if w == "port"})
+                ports.update({k[1]: tuple(xy) for k, xy in moved.items() if k[0] == "port"})
             except Exception:
                 ports = {}
         for st in fb.settlements:                         # its port, on the coast beside the town
@@ -324,31 +326,41 @@ def objects(mod, campaign, strat, moved=None):
     # characters: the faction's figure of their type, in its texture
     scales = _strat_scales(mod)
     stood = set()                                         # one figure a tile: an army in a town stands on its roofs
+    standing = []
     for fb in strat.factions:
-        try:
-            figs = {f["type"]: f["models"] for f in SM.figures(mod, fb.name)}
-        except Exception:
-            figs = {}
         for c in fb.characters:
-            if not c.xy or tuple(c.xy) in stood:
-                continue
-            lines = strat.lines[c.start:c.end]
-            kind = "named character" if c.kind == "named character" else (c.kind or "general")
-            if any(strip_comment(x).split()[:1] == ["unit"] for x in lines) and kind not in figs:
-                kind = "general"
-            names = figs.get(CHAR_TYPES.get(kind, kind)) or figs.get("general") or []
-            info = SM.mesh_info(mod, names[0]) if names else None
-            if info is None or not info.meshes:              # no figure to draw: the red '?' where he stands
-                stood.add(tuple(c.xy))
-                out.append({"kind": "character", "model": MISSING, "texture": None, "xy": tuple(c.xy), "scale": 1.0,
-                            "skeleton": None, "faction": fb.name, "in_town": tuple(c.xy) in towns})
-                continue
-            tex = info.textures.get(fb.name) or info.textures.get("") or next(iter(info.textures.values()), None)
-            sc, skel = scales.get(names[0], (1.0, None))
-            stood.add(tuple(c.xy))
-            out.append({"kind": "character", "model": info.meshes[0], "texture": tex, "xy": tuple(c.xy),
-                        "scale": sc, "skeleton": skel, "faction": fb.name, "faces": True,
-                        "in_town": tuple(c.xy) in towns})
+            if c.xy:
+                xy = tuple(moved.get(("char", fb.name, c.name, tuple(c.xy))) or c.xy)
+                army = any(strip_comment(x).split()[:1] == ["army"] for x in strat.lines[c.start:c.end])
+                standing.append((fb, c, xy, army))
+    standing.sort(key=lambda t: not t[3])                 # an army is never hidden behind an agent on its tile
+    figures = {}
+    for fb, c, xy, _ in standing:
+        if fb.name not in figures:
+            try:
+                figures[fb.name] = {f["type"]: f["models"] for f in SM.figures(mod, fb.name)}
+            except Exception:
+                figures[fb.name] = {}
+        figs = figures[fb.name]
+        if xy in stood:
+            continue
+        lines = strat.lines[c.start:c.end]
+        kind = "named character" if c.kind == "named character" else (c.kind or "general")
+        if any(strip_comment(x).split()[:1] == ["unit"] for x in lines) and kind not in figs:
+            kind = "general"
+        names = figs.get(CHAR_TYPES.get(kind, kind)) or figs.get("general") or []
+        info = SM.mesh_info(mod, names[0]) if names else None
+        if info is None or not info.meshes:              # no figure to draw: the red '?' where he stands
+            stood.add(xy)
+            out.append({"kind": "character", "model": MISSING, "texture": None, "xy": xy, "scale": 1.0,
+                        "skeleton": None, "faction": fb.name, "in_town": xy in towns})
+            continue
+        tex = info.textures.get(fb.name) or info.textures.get("") or next(iter(info.textures.values()), None)
+        sc, skel = scales.get(names[0], (1.0, None))
+        stood.add(xy)
+        out.append({"kind": "character", "model": info.meshes[0], "texture": tex, "xy": xy,
+                    "scale": sc, "skeleton": skel, "faction": fb.name, "faces": True,
+                    "in_town": xy in towns})
     return out
 
 
