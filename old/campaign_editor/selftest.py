@@ -3238,7 +3238,7 @@ def seen_working(fn, game):
 
 def fine_words(results):
     """'86 of 87 steps fine, 1 skipped (not for this game)' - the ONE count the report and the status line say
-    (report #186: the report said 86 of 87, the status line 87 of 87 - a skip counted fine there)."""
+    (a report: the report said 86 of 87, the status line 87 of 87 - a skip counted fine there)."""
     ok = sum(1 for r in results if r["status"] == "OK" and not r["new_problems"])
     skipped = sum(1 for r in results if r["status"] == "SKIPPED")
     return "%d of %d steps fine%s" % (ok, len(results), ", %d skipped (not for this game)" % skipped if skipped else "")

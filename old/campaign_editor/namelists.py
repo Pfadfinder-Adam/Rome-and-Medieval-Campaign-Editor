@@ -91,7 +91,7 @@ def used_names(mod, faction, plan=None):
     """{pool: [keys]} of the faction's current list that characters and family records already carry in any
     campaign's descr_strat (first names, surnames): a new list must keep them, or the game crashes. Those of
     EVERY faction count - the game looks a name up in all the lists (HLR's men carry names of other factions'
-    lists), so a captain who went over to another faction with his town still needs it (report #292: Acamus)."""
+    lists), so a captain who went over to another faction with his town still needs it (a report: Acamus)."""
     from .strat import Strat, faction_names
     old = mod.name_pool(faction) or {}
     firsts, rests = set(), set()
@@ -189,7 +189,7 @@ def _strings(plan, keys):
 def lost_names(mod, campaign, f=None):
     """{faction: {pool: [keys]}} of the names descr_strat's characters and family records carry that no list of
     descr_names.txt has - the game stops as the campaign loads ('Couldn't find name ... in the names database',
-    report #292). Each is put under the list it belongs to: the character's sub_faction's, else his faction's (a
+    a report). Each is put under the list it belongs to: the character's sub_faction's, else his faction's (a
     faction with no list of its own is left to Check mod files' 'no name list')."""
     from .moddata import all_pools
     from .strat import FEMALE_KINDS, Strat, strip_comment

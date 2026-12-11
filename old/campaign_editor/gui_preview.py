@@ -190,7 +190,7 @@ class BuildingPreview(_Base):
         name, cult = lv["name"], self.v_cult.get()
         others = [cult] + sorted({c for _, c in self.mod.factions() if c and c != cult})
         for built, size, words in ((False, (110, 90), "in the town"), (True, (200, 90), "when built")):
-            # none of the culture picked: another culture's, named (R-20261014-AE0007)
+            # none of the culture picked: another culture's, named
             whose = next((c for c in others if self._pics.find(c, name, built)), None)
             self._pic(self._pics.find(whose, name, built) if whose else None, size,
                       words if whose in (None, cult) else "%s (%s's)" % (words, whose))
@@ -254,7 +254,7 @@ class UnitPreview(_Base):
         facs = owner_factions(self.mod, owners)
         merc = "mercenary_unit" in val("attributes").replace(",", " ").split()
         # the faction the window looks at (Bring's Faction filter) shows its own look, not the first owner's
-        # (R-20261014-D886D4: camel raiders under the Berbers showed the Sassanids' card)
+        # (a report: camel raiders under the Berbers showed the Sassanids' card)
         want = owner_factions(self.mod, [self.faction]) if getattr(self, "faction", None) else []
         fac = next((x for x in want if x in facs), facs[0] if facs else first)
         self._pic(card_path(self.mod, fac, dic, owners=facs, mercenary=merc, pic_dir=val("card_pic_dir")), (60, 80),

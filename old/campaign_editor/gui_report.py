@@ -106,7 +106,7 @@ def open_report(app, message="", kind="bug", tab=None):
                "suggestion": "Your idea: what should the editor do, and what would it help you with?"}
     lbl_prompt = ttk.Label(frm, text=PROMPTS[kind])
     lbl_prompt.pack(anchor="w", pady=(6, 2))
-    # the box grows with the window and by its grip under it (report #176: 'make the text window resizable')
+    # the box grows with the window and by its grip under it (a report: 'make the text window resizable')
     txt = tk.Text(frm, width=70, height=6, wrap="word")
     txt.pack(fill="both", expand=True)
     if message:
@@ -155,7 +155,7 @@ def open_report(app, message="", kind="bug", tab=None):
         # the logs go along (an idea too) - untick to leave out; one already sent unchanged stays out (a tester's wish)
         v = tk.BooleanVar(value=not sent)
         ticks.append((v, (f, name, what)))
-        # one line each - what does not fit hides behind '...', the whole line on hover (a tester, R-20261014-AE0007)
+        # one line each - what does not fit hides behind '...', the whole line on hover (a tester)
         one_line(ttk.Checkbutton(box, variable=v, width=1), "%s - %s (%s)%s" % (
             name, what, report.size_words(os.path.getsize(f)), " - already sent with %s, not changed since" % sent
             if sent else ""), extra=28, anchor="w")
@@ -267,7 +267,7 @@ def open_report(app, message="", kind="bug", tab=None):
 
     def pack(ui):
         """The logs cut, the mod's file list and the zip - the slow part (a big mod's 30 000 files: seconds), so Send
-        runs it beside the window (a tester: 'a pause like a hang after Send', R-20261014-C76F52)."""
+        runs it beside the window (a tester: 'a pause like a hang after Send')."""
         hide = report.hidden_words(ui["picked"], ui["words"])
         texts = report.contents(ui["picked"], hide)
         listing = report.mod_files(app.mod, hide) if ui["files"] else None

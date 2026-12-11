@@ -75,7 +75,7 @@ KNOWN = [
      "and no loose .cas file at its path - so the game stops while it loads the animations, before the menu. "
      "Units brought from another mod are the usual cause: bring them again with this editor's newest version (it "
      "carries the animation or leaves that skeleton out), or copy the missing .cas file from the other mod. "
-     "(Report R-20261018-D47E51.)"),
+     ""),
     (r"Condition eval: (\w+) needs a (\w+)",
      "A script condition '{0}' asks about a {1}, but the event it runs on gives none (campaign_script.txt or "
      "export_descr_*: a condition on an event of another kind) - the game takes it as false and goes on; the "
@@ -217,7 +217,7 @@ CLOSE_NEAR = 1.0        # seconds: a fatal line this close before 'close_game' i
 RE_CODE = re.compile(r"(?:ASSERT FAILED|ERROR|DATA):\s*src[\\/](\S+?)\((\d+)\)(?::\s*(.*))?", re.I)
 RE_PATH = re.compile(r"((?:data/)?[\w\-./\\]+\.(?:txt|tga|dds|texture|cas|mesh|xml|lnt|db|modeldb|spr))", re.I)
 # fatal lines the game goes on after but crashes from later (Medieval II with M2EX: a region skipped for its town's
-# tile, then the AI's look at its neighbours - R-20261023-D68B3A, an access violation and no stop in the log)
+# tile, then the AI's look at its neighbours - a report, an access violation and no stop in the log)
 RE_CRASH_LATER = re.compile(r"skipping region|for a settlement position in region|has no owning faction", re.I)
 RE_PORT_LATER = re.compile(r"we already have a port position", re.I)
 GENERIC = ("The game crashed.", "The game's own check failed", "The game met a name")

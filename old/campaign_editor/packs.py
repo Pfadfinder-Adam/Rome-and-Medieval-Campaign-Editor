@@ -66,7 +66,7 @@ def type_blocks(f, key="type"):
     """{name: (start, end)} of a file made of 'type <name>' blocks (EDU, descr_model_battle,
     descr_mount, descr_engines, descr_animals) - or of 'projectile <name>' blocks with key='projectile'.
     Names may hold spaces (descr_mount). Read once while the file's text stays the same (Recolour asked it once a
-    unit - the whole EDU read 40 times, a mod's big EDU took seconds to open the work: report #411)."""
+    unit - the whole EDU read 40 times, a mod's big EDU took seconds to open the work: a report)."""
     sig = hash("\n".join(f.raw))
     kept = f.__dict__.setdefault("_type_blocks", {}) if hasattr(f, "__dict__") else {}
     if key in kept and kept[key][0] == sig:
@@ -183,7 +183,7 @@ def sorted_units(f, how):
 
 def unit_owners(f):
     """{unit type: [the factions / cultures of its ownership line]} of an EDU file - the Faction pick of Bring units
-    (a tester, R-20261014-97E905: 'by owner still mixed - let me pick the faction')."""
+    (a tester: 'by owner still mixed - let me pick the faction')."""
     spans = type_blocks(f)
     out = {}
     for n, span in spans.items():
@@ -266,7 +266,7 @@ def game_kind(mod):
 
 def same_game_mods(mods, mod):
     """[(label, data folder)] of mods (the editor's list of mods in the game folders) of the same game as mod, mod
-    itself left out - what a 'from another mod' window offers (report #274: Rome's mods offered while a Medieval II
+    itself left out - what a 'from another mod' window offers (a report: Rome's mods offered while a Medieval II
     mod was loaded, and picking one only brought an error)."""
     from types import SimpleNamespace
     kind = game_kind(mod)
@@ -389,7 +389,7 @@ class _Gather:
         """A chariot's body (descr_mount 'lod' .cas) names its texture itself ('textures\\##chariot_low_poly.tga')
         and the game takes <name>_<faction> for a faction that has one (Rome's ##chariot_low_poly_slave), else the
         plain file: every such file of the source comes along, manifest['skins'] {stem: {faction or '': rel}} -
-        put as <name>_<owner> (_put_skins), never over the target's own (a tester, R-20261014-6AD7ED: brought
+        put as <name>_<owner> (_put_skins), never over the target's own (a tester: brought
         Scotti chariots rode the Britons' blue stag chariot)."""
         skins = self.manifest.setdefault("skins", {})
         for v in _values(lines, "lod"):
@@ -881,7 +881,7 @@ def _carry_skeletons(mod, manifest, files):
             man["anims"][key].append([rec.hex(), rel])
         if not items:
             # in no set: a loose .cas file of the source the game reads by its path (anim_db load_anim_file) -
-            # carried as a file (report R-20261018-D47E51: SS 6.3's mangonel crew animation was left behind and
+            # carried as a file (a report: SS 6.3's mangonel crew animation was left behind and
             # Medieval II stopped at its start: 'skeleton.cpp(1035): adata != 0')
             try:
                 p = mod.find(key[5:] if key.startswith("data/") else key)
@@ -1049,7 +1049,7 @@ def _unit_print(lines):
 def brought_before(mod, src, types=None):
     """{type of the other mod: its twin here}: units of src (or of `types` of it) this mod holds already under
     any name - an earlier bring still in (a tester brought the same 67 units twice: every card stood twice in the
-    recruitment panel, report #298)."""
+    recruitment panel)."""
     here_f = mod.load(mod.file("edu"))
     prints = {}
     for name, span in type_blocks(here_f).items():
@@ -1077,7 +1077,7 @@ def plan_names(mod, manifest):
     for u in manifest["units"]:
         t = free_name(types, u["type"], sep=" ")
         # units sharing one dictionary in their mod (HLR: three units named barb_light_cavalry) share one here
-        # too - one name each took the one text and the others had none (report #291)
+        # too - one name each took the one text and the others had none
         src = (u.get("dictionary") or "").lower()
         d = shared.get(src) or (free_name(dicts, u["dictionary"]) if src else None)
         types.add(t)
@@ -1452,7 +1452,7 @@ def _clash_name(mod, rel, taken):
 def unclash_files(mod, manifest, files):
     """The pack's files that the target mod (or the game under it) has at the same path with OTHER bytes get a
     path of their own (name_2.tga...), and every block / modeldb model naming them follows - so the brought unit
-    wears the source mod's look, never the one already here (a tester, R-20261014-6CD955: brought chariots showed
+    wears the source mod's look, never the one already here (a tester: brought chariots showed
     the Britons' chariots - 'the mod's own is kept' left the old texture under the same name), and nothing the mod
     has changes. The blocks whose lines change no longer match the mod's ones of the same name, so _put_blocks
     adds them under a free name. -> (files, {old rel: new rel}); manifest changed in place."""
@@ -2031,7 +2031,7 @@ def known_conditions(mod):
 
 # 'factionwide' after the name (REX mods such as HLR: the resource anywhere in the faction's lands) belongs to the
 # condition - without it here such a condition was never taken out and Barbarian Invasion stopped at start on
-# HLR's 'hidden_resource alpine factionwide' (report #285)
+# HLR's 'hidden_resource alpine factionwide'
 _COND = re.compile(r"(?<![A-Za-z0-9_])(not\s+)?(hidden_resource|resource)\s+([A-Za-z0-9_]+)(\s+factionwide)?")
 
 
@@ -2123,7 +2123,7 @@ def _recruit(plan, manifest, names, owners, recruit_map=None):
             continue
         # a level picked here (not the other mod's own places, which list every level themselves): that level and
         # every one above it in its chain - the game trains only what the town's CURRENT level lists, so a unit
-        # put in muster_field alone was gone once the barracks grew (report #283)
+        # put in muster_field alone was gone once the barracks grew
         levels = [dst[1]]
         if r.get("picked") or dst != src:
             levels = names_here[names_here.index(dst[1]):]

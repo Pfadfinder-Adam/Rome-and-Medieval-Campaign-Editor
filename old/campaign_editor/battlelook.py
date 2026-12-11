@@ -1,7 +1,7 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 # License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
 """A building's look on the battle map (Rome, Barbarian Invasion, REX), taken along when a building chain is brought
-from another mod (report R-20261014-6E55CD: a brought church stood in town as the game's stand-in model).
+from another mod (a report: a brought church stood in town as the game's stand-in model).
 
 What the game follows, four knots of one web:
   descr_settlement_plan.txt      a 'variant' inside a named slot ('slot slot_160x128_religious') names
@@ -263,7 +263,7 @@ def _first_building_variant(texts, a, b):
     """Where the brought variants go in a slot: before its first variant for a built building (after the default,
     the construction sites and the empty-plot 'none' ones). The game takes the FIRST variant that fits, and a
     variant naming a chain without 'exact' fits any building of its kind at that level - put last, the brought
-    church stood as the slot's Roman temple (report #275); Barbarian Invasion's own plan has its churches first."""
+    church stood as the slot's Roman temple; Barbarian Invasion's own plan has its churches first."""
     for h, x, y in children(texts, _body(texts, a), b):
         if h != ["variant"]:
             continue

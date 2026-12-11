@@ -446,7 +446,7 @@ def missing_engine_files(mod):
 def _building_conditions(mod):
     """The problem of export_descr_buildings.txt lines naming a hidden resource / resource / religion the mod does
     not have (the game stops at start: 'unrecognised hidden resource'), or None - left by a bring of an older
-    version of this tool, or by hand (report #291: HLR's 'hidden_resource alpine factionwide' in Barbarian
+    version of this tool, or by hand (a report: HLR's 'hidden_resource alpine factionwide' in Barbarian
     Invasion). The fix takes those conditions out, the rest of each line kept (packs.fit_line, as a bring does)."""
     from .packs import fit_line, known_conditions, cut_words
     from .check import building_condition_problems

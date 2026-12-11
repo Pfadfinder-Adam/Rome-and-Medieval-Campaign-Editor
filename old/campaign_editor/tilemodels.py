@@ -423,7 +423,7 @@ def rivers(idx, feats):
     dirs = {}                                         # (x, z): (sides it is entered from, sides it leaves by)
     # a river painted two tiles wide (a 2 x 2 block, a ring) sends the engine's routing round in circles - the game
     # dies on it (the Terrain editor's Preview warns); here a tile still being routed answers 'not this way' and
-    # the asking stops after a bound, so the 3D map never hangs on it (report #413: the editor froze painting rivers)
+    # the asking stops after a bound, so the 3D map never hangs on it (a report: the editor froze painting rivers)
     busy, budget = set(), [64 * int(river.sum()) + 64]
 
     def valid(x, z):

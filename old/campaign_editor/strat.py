@@ -580,7 +580,7 @@ def event_lines(lines):
 def empty_armies(s):
     """Armies with no unit under them, as 'name (faction)': a character's army line, or a town's own
     garrisoned_army. The game stops reading descr_strat there ('Must add at least one unit to an army') and every
-    faction after it is lost (report R-20261013-C9ED42)."""
+    faction after it is lost."""
     from .textio import tokens
     out = []
     for fb in s.factions:
@@ -652,7 +652,7 @@ def check_names(before, after):
 def fix_names(plan, path, before):
     """A name the write would give twice to one faction: the later character takes a free first name of the
     faction's own list (descr_names.txt) - the game would skip it ('duplicated character name in this faction'),
-    and refusing the whole write stopped a tester giving captains names (report R-20261018-DE4EAB). Said in the
+    and refusing the whole write stopped a tester giving captains names. Said in the
     report; only when the list has no free name is it refused (check_names). Names twice in the file before stay."""
     f = plan.files[path]
     old = set(duplicate_names(before)) if before is not None else set()

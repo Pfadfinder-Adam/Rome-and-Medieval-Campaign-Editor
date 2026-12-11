@@ -243,7 +243,7 @@ def _m2_folders(mod):
 
 class LooseAnim:
     """A man's animation kept as a loose .cas file (no pack holds it) read like Anim: Medieval II reads such files by
-    their path when no pack has them (anim_db load_anim_file - SS 6.3's mangonel crew, report R-20261018-D47E51), so
+    their path when no pack has them (anim_db load_anim_file - SS 6.3's mangonel crew), so
     View in 3D plays them too. The .cas skeleton's 'Scene Root' is left out; every bone's offset is kept (kind =
     bones)."""
 
@@ -319,7 +319,7 @@ def skeleton_anims(mod, skeleton, name="descr_skeleton.txt"):
     """[(what, file)] of one skeleton: the one of exactly this name, else one named alike in another letter case.
     The games tell names apart by their letter case (RESOURCE_ID: strcmp): Medieval II's own descr_skeleton.txt has
     the halberdier MTW2_Halberd_Primary and the halberd's MTW2_Halberd_primary - read as one, the man took the
-    halberd's two-bone base pose and stood in the T pose (report R-20261022-948516: 'the animations don't play')."""
+    halberd's two-bone base pose and stood in the T pose (a report: 'the animations don't play')."""
     table = _table_of(mod, name)
     got = table.get(skeleton or "")
     if got is None:

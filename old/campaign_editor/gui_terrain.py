@@ -51,7 +51,7 @@ class TerrainEditor(ttk.Frame):
         self.cbase = {}                 # those pixels as the files have them: {(file, (x, y)): colour}
         self._undo, self._redo = [], []
         self._last_river = None         # the last river tile of the stroke: the next one joins it side to side
-        # the brushes in the work notebook's tab row, after the map's zoom, one row (reports #337 / #338)
+        # the brushes in the work notebook's tab row, after the map's zoom, one row
         host = app.tab_tools(*app.TERRAIN_TABS) if hasattr(app, "tab_tools") else None
         top = ttk.Frame(host if host is not None else self)
         top.pack(side="left", fill="x")
@@ -117,7 +117,7 @@ class TerrainEditor(ttk.Frame):
         # zoom stays
         self.view.lbar.pack_forget()
         self.view.legend.pack_forget()
-        # the palette and the hint in the map's side column (report #332: the map has the whole height); the
+        # the palette and the hint in the map's side column (a report: the map has the whole height); the
         # brushes in the tab row (#337 / #338) - else above them in the column too
         after = None if host is not None else self.view.bar
         for w in ((self.palette, self.hint) if host is not None else (top, self.palette, self.hint)):
@@ -177,7 +177,7 @@ class TerrainEditor(ttk.Frame):
         """Painting rivers, cliffs and volcanoes shows them always - no Rivers tick there (a tester: 'where are the
         rivers in the rivers editor', 'the tick is not needed in this mode, on by default always'); the other brushes
         keep the tick and its last value. The Coast & heights tab has no tick and shows NO rivers, fords or cliffs -
-        only the land, the sea and the heights (report #289: 'the tick is not needed'; #318: 'the rivers must not
+        only the land, the sea and the heights (a report: 'the tick is not needed'; another: 'the rivers must not
         show in the heights editor at all')."""
         heights = self.group == "heights"
         painting = self.v_what.get() == "features" and not heights
@@ -404,7 +404,7 @@ class TerrainEditor(ttk.Frame):
 
     def _bound(self):
         """True when the editor has the loaded mod's files - after an Apply it starts clean on the new ones (a brush
-        stroke then went into nothing: "'NoneType' object has no attribute '_optional_map'", report #141)."""
+        stroke then went into nothing: "'NoneType' object has no attribute '_optional_map'")."""
         if self.mod is None and self.app.mod is not None:
             self.app.open_terrain()
         elif self.mod is not None and self.app.mod is not None and \
@@ -481,7 +481,7 @@ class TerrainEditor(ttk.Frame):
         turned = set()
         if what == "ground":
             # a sea ground on land / a land ground on the sea turns the tile, as Land and sea's tile brush does
-            # (regions, heights, ground) - freedom: by cells here too (a tester, R-20261014-093582); all the brush's
+            # (regions, heights, ground) - freedom: by cells here too (a tester); all the brush's
             # tiles in one go, the shore round them risen and smoothed once (tile by tile a big brush lagged)
             turn = [t for t in tiles if self._current(what, t) != colour and (colour in T.SEA) != self.cmap.is_sea(*t)]
             if turn:
@@ -1139,7 +1139,7 @@ class TerrainEditor(ttk.Frame):
         swatches = []
         for label, colours in self.swatches(what):
             ttk.Label(self.palette, text=label + ":").pack(side="top", anchor="w", padx=(4, 2))
-            # each as wide as its words, wrapping at the side column's width as words in a line (report #338: the
+            # each as wide as its words, wrapping at the side column's width as words in a line (a report: the
             # buttons in a grid took the widest one's width and ran past the column)
             box = ttk.Frame(self.palette)
             box.pack(side="top", fill="x", padx=(4, 0))

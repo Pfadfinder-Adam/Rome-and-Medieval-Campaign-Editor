@@ -116,7 +116,7 @@ def start_line(data):
     else:
         low = (base or "").lower()
         # -mod: is the mod folder's path from the game folder: 'HLR' beside the exe, 'mods/my_r2' one folder deeper
-        # (report #177: -mod:my_r2 for a mod in mods/my_r2 started the plain game)
+        # (a report: -mod:my_r2 for a mod in mods/my_r2 started the plain game)
         where = os.path.relpath(mod_dir, game).replace(os.sep, "/") if base else None
         if os.path.isfile(os.path.join(game, "REX.exe")):
             exe = "REX.exe"
@@ -293,7 +293,7 @@ def start(how):
     except OSError as e:
         if getattr(e, "winerror", None) != 740:
             raise
-        # 'The requested operation requires elevation' (R-20261019-2AF742): the exe is set to run as administrator -
+        # 'The requested operation requires elevation': the exe is set to run as administrator -
         # Windows asks the player for that, as a double click on it would
         os.startfile(how["exe"], "runas", subprocess.list2cmdline(how["args"]), how["cwd"])
         return None

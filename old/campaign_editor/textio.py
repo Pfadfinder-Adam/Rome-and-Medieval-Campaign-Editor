@@ -260,7 +260,7 @@ class TextFile:
             return self.bom + text.encode(self.encoding)
         except UnicodeEncodeError:
             # a single-byte file (descr_strat, descr_names...) given a letter it cannot hold ('ė', 'ā' typed in a
-            # name - reports R-20261018-308C60, R-20261020-6718BB): the nearest plain letter, as the game reads it
+            # name): the nearest plain letter, as the game reads it
             return self.bom + plain_letters(text).encode(self.encoding, "replace")
 
     def unplain(self):

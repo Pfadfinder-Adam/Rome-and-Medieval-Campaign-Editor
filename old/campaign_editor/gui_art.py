@@ -466,7 +466,7 @@ class ArtEditor(ttk.Frame):
             with Image.open(src) as im:
                 got = im.size
         except Exception as e:
-            # a .zip picked in the box (R-20261019-C56BC1): said in plain words
+            # a .zip picked in the box: said in plain words
             why = ("it is a .zip archive, not a picture - unpack it first and pick the picture inside"
                    if src.lower().endswith((".zip", ".7z", ".rar")) else str(e))
             messagebox.showerror("Replace", "Cannot read %s: %s" % (os.path.basename(src), why))
@@ -897,6 +897,6 @@ def _same(a, b):
 
 def picture_words(p, made=None):
     """A picture's label and size for its card - the made picture's size when the file's own could not be read
-    (report R-20261021-BFEE56: the emblem window stopped on a picture of no known size)."""
+    (a report: the emblem window stopped on a picture of no known size)."""
     size = p.get("size") or (made.get(p["rel"]).size if made and made.get(p["rel"]) is not None else None)
     return "%s\n%s" % (p.get("label") or p.get("rel", ""), "%d x %d" % tuple(size[:2]) if size else "size unknown")

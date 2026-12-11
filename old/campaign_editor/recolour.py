@@ -77,7 +77,7 @@ def _near(a, b):
 def dab(x, y, size):
     """The box of one round dab of a brush of size pixels at (x, y) for Pillow's ellipse. The points come from the
     shown picture divided by its scale, so they are fractions: x + r - 1 could fall a hair below x - r and Pillow
-    refused it (report #281); the right / bottom edge never comes before the left / top one."""
+    refused it; the right / bottom edge never comes before the left / top one."""
     r = max(1, size) / 2.0
     x0, y0 = x - r, y - r
     return x0, y0, max(x0, x + r - 1), max(y0, y + r - 1)
@@ -353,7 +353,7 @@ def _shift(im, src, dst, mask=None):
     """The whole picture moved from colour src to colour dst (hue set, saturation and brightness scaled). mask: the
     part moved - its brightness scaled so the part's AVERAGE is dst's, the folds kept round it (as _shift_plain).
     Scaled against src's own brightness, a part drawn darker than its faction colour (shaded yellow on a card) went
-    darker still: a dark target - Gaul's olive green 77 95 45 - came out black (report #417)."""
+    darker still: a dark target - Gaul's olive green 77 95 45 - came out black."""
     from PIL import Image, ImageStat
     H, S, V = im.convert("RGB").convert("HSV").split()
     sh, ss, sv = hsv(src)

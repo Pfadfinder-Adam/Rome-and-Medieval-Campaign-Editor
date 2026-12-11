@@ -396,7 +396,7 @@ def set_recruit(plan, faction, chain, level, unit, give=True):
             e.insert(at, make(line))
         plan.note(e, "%s recruited by %s in %s" % (unit, faction, where))
         if not covers(factions_in(e.text(level_heads(e)[(chain, level)])), faction, culture):
-            # a level above the ones it builds: the line waits there for the day it may (report #283)
+            # a level above the ones it builds: the line waits there for the day it may
             plan.note(e, "%s: %s may not build this level yet - the line counts once it may" % (where, faction))
         return True
     if not let_in:

@@ -214,7 +214,7 @@ def apply(plan, campaign, changes):
 
 
 def follow_repaint(plan, campaign, painted):
-    """Report #181 (the web): a fort / watchtower in the regions section whose tile a repaint gives another region
+    """A report (the web): a fort / watchtower in the regions section whose tile a repaint gives another region
     goes into that region's block (the game skips a line under the wrong region: 'does not match up to region
     name'); painted into the sea, it is said (the game skips it there too). painted {(x, y): region or the sea}."""
     from .regionedit import SEA

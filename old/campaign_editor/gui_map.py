@@ -13,7 +13,7 @@ from PIL import Image, ImageTk
 from . import theme
 from .mapdata import REBELS
 
-SIDE_WIDTH = 260       # the side column beside the map: its switches, zoom and legend (report #332)
+SIDE_WIDTH = 260       # the side column beside the map: its switches, zoom and legend
 FORT_W = 0.45          # a fort's / watchtower's half size, of a tile: the sign stays inside its tile
 ZOOMS = (1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64)       # screen pixels per tile
 # the map's zoom settings (Tools > Settings > Campaign map): the wheel's step and Ctrl + wheel's in per cent of the
@@ -84,8 +84,8 @@ EDGE_GRAB = 8                                           # px from an edge that g
 
 class MapView(ttk.Frame):
     def __init__(self, master, status=None, on_layers=None, top=None):
-        """top: a frame in the work notebook's tab row (App.tab_tools) - the switches and the zoom go there in one row
-        (reports #337 / #338); without it they stand in the side column above the legend (report #332)."""
+        """top: a frame in the work notebook's tab row (App.tab_tools) - the switches and the zoom go there in one row;
+        without it they stand in the side column above the legend."""
         super().__init__(master)
         self._in_row = top is not None
         self.on_layers = on_layers                      # the window redraws when a layer that needs it changes
@@ -101,7 +101,7 @@ class MapView(ttk.Frame):
         bar = ttk.Frame(top if top is not None else self, padding=(0, 0, 0, 0 if top is not None else 4))
         bar.pack(side="left" if top is not None else "top", fill="x")
         self.bar = bar                                  # the map's own switches and zoom: the side column's top
-        # the switches wrap onto more rows in the side column (report #332: the bars on top went to the side, as the
+        # the switches wrap onto more rows in the side column (a report: the bars on top went to the side, as the
         # legend - the map has the whole height)
         lbar = ttk.Frame(bar)
         lbar.pack(side="left" if self._in_row else "top", fill="x")
@@ -228,7 +228,7 @@ class MapView(ttk.Frame):
         zbar.pack(side="left" if self._in_row else "top", fill="x", before=lbar)
         b = ttk.Button(zbar, text="-", command=lambda: self.zoom_by(-1, by=50))
         b.pack(side="left")
-        # the zoom as a browser shows it: 100% = the whole map in the window (Fit) (report #127)
+        # the zoom as a browser shows it: 100% = the whole map in the window (Fit)
         self.lbl_zoom = ttk.Label(zbar, text="", width=6, anchor="center")
         self.lbl_zoom.pack(side="left", padx=2)
         ttk.Button(zbar, text="+", command=lambda: self.zoom_by(1, by=50)).pack(side="left")
@@ -283,7 +283,7 @@ class MapView(ttk.Frame):
         body = ttk.Frame(self)
         body.pack(fill="both", expand=True)
         self._body = body
-        # the side column on the right: the switches and the zoom on top, the legend under them (report #332)
+        # the side column on the right: the switches and the zoom on top, the legend under them
         self.side = ttk.Frame(body, width=SIDE_WIDTH, padding=(6, 0, 0, 0))
         self.side.pack(side="right", fill="y")
         self.side.pack_propagate(False)
@@ -373,7 +373,7 @@ class MapView(ttk.Frame):
         # left button: the map moves (a click picks a town); right button - or Ctrl + left
         # on a touchpad - moves characters, towns and ports, so nothing moves by accident
         # the right button drags the map everywhere (a click without moving opens the menu); the left one does all
-        # the rest - picks, drags a sign, draws a box, paints (report #128)
+        # the rest - picks, drags a sign, draws a box, paints
         c.bind("<ButtonPress-1>", lambda e: self._press(e, icons=True))
         c.bind("<Control-ButtonPress-1>", lambda e: self._press(e, icons=True))
         c.bind("<B1-Motion>", self._move)
@@ -1186,7 +1186,7 @@ class MapView(ttk.Frame):
             row("drop here: refused (why below)", lambda x, yy: lc.create_rectangle(
                 x - 8, yy - 8, x + 8, yy + 8, outline="#ff3030", width=2))
             # forts, watchtowers and Rome's wonders (landmark lines) have rows of their own above - 'landmark' among
-            # the resources meant nothing to a modder (report #103)
+            # the resources meant nothing to a modder
             kinds = sorted(({r["kind"] for r in self.resources} | set(self.res_types)) - {"fort", "watchtower",
                                                                                          "landmark"})
             if kinds and self.v_res.get():           # with Layers > Resources on, every type a tool (+): a click
@@ -1214,7 +1214,7 @@ class MapView(ttk.Frame):
              plain=False, labels=None, forts=None, tint=None, tint_legend=None, everyone=False):
         """chars: [{id, faction, name, kind, xy, army, units}]; draggable: ids that may be moved;
         everyone: Maps - every faction's things may be moved, none is 'yours' (no yellow edge: a map of
-        yellow rings and flags looked as if all of it were selected - reports #99 #101);
+        yellow rings and flags looked as if all of it were selected - a report);
         check_tile(id, xy) -> None or why not; on_char_move(id, xy) after a valid drop;
         symbols: {faction: path of its small symbol picture}."""
         first = self.cmap is None or self.cmap is not cmap
@@ -1405,7 +1405,7 @@ class MapView(ttk.Frame):
         box = (self.ox, self.oy, self.ox + vw, self.oy + vh)
         base = self._base()                                           # 2 px per tile, colours laid on once
         # sharp tiles always, still or dragged: the smoothed picture at rest looked blurred beside the sharp one while
-        # dragging (report #100) - the map is by tiles, as the game's files are
+        # dragging - the map is by tiles, as the game's files are
         gl = self._gl()
         if gl:                                          # the card draws the map: the canvas keeps only its lines
             c.create_rectangle(0, 0, 0, 0, state="hidden", tags=("bg",))
@@ -1575,7 +1575,7 @@ class MapView(ttk.Frame):
             (x, y), what, rgb = p[:3]
             sx, sy = self.to_screen(x, y)
             r = size / 2
-            # 'new:city:<region>': dragged like any town / port (report #173 - once placed they stayed fixed)
+            # 'new:city:<region>': dragged like any town / port (a report - once placed they stayed fixed)
             tags = ("newtown" if what == "city" else "newport", "new:%s:%s" % (what, p[3] if len(p) > 3 else ""))
             if what == "city":
                 c.create_rectangle(sx - r, sy - r, sx + r, sy + r, fill="#%02x%02x%02x" % rgb, outline="#ffd400",
@@ -1900,7 +1900,7 @@ class MapView(ttk.Frame):
             if (x, y) in towns and ch_["kind"] in ("general", "named character"):
                 # an army in a town: ONE flag on the town's roof, part of the town's sign (it grows with it and is
                 # never dragged - the army leaves by the right click's 'Take the army out'); it only says that an
-                # army is there (the user's choice, report #104)
+                # army is there (the user's choice)
                 if (x, y) not in flags:
                     flags.add((x, y))
                     self._roof_flag(sx + size / 2, sy - size / 2, max(tile * 0.8, 8), ch_["faction"],
@@ -1946,7 +1946,7 @@ class MapView(ttk.Frame):
     def _roof_flag(self, cx, cy, h, faction, tags, edge="black", width=1, mark=None, field=False):
         """An army's flag: on a town's sign the cloth's lower left corner on the sign's upper right corner (cx, cy),
         its pole only along the cloth's left edge; a square cloth in the army's colour with a triangle cut into its
-        right edge, a thin black edge - nothing yellow (the user's choice, report #104). In the field the same flag
+        right edge, a thin black edge - nothing yellow (the user's choice). In the field the same flag
         (cx, cy = the pole's foot) with who leads it on the cloth (mark)."""
         c = self.canvas
         rgb = REBELS if faction == "slave" else self.colours.get(faction, REBELS)
@@ -1976,7 +1976,7 @@ class MapView(ttk.Frame):
         tags = ("char", "char:%s" % ch_["id"])
         k = ch_["kind"]
         if k not in ("admiral", "general", "named character"):          # an agent: a disc with its sign
-            r = max(size * 0.5, 1.5)                   # shrinks with the zoom like armies and towns (report #119)
+            r = max(size * 0.5, 1.5)                   # shrinks with the zoom like armies and towns
             c.create_oval(sx - r, sy - r, sx + r, sy + r, fill=fill, outline=edge, width=2 if mine else 1, tags=tags)
             if size >= 8:
                 self._fill_of_disc = fill
@@ -2115,14 +2115,14 @@ class MapView(ttk.Frame):
                 continue
             col = self.colours.get(fo.owner) if fo.owner else None
             edge = "#%02x%02x%02x" % tuple(col) if col else "#222222"
-            w = max(2.0, min(self.z * FORT_W, 36))            # inside its tile (report #125)
+            w = max(2.0, min(self.z * FORT_W, 36))            # inside its tile
             self._fort_icon(c, sx, sy, w, edge, ("fort", "fort:%d" % fo.line), 2 if col else 1, fo.kind)
 
     @staticmethod
     def _fort_icon(c, sx, sy, w, edge, tags, width=1, kind="fort"):
-        """Inside its tile: the square sx +- w, sy +- w (w = about half a tile - report #125). A fort: a stone wall
+        """Inside its tile: the square sx +- w, sy +- w (w = about half a tile). A fort: a stone wall
         between two square towers, the towers' battlements in the owner's colour (edge), an arched gate - no roofs,
-        or it reads as a castle (report #126). A watchtower: a wooden lookout on legs, its roof in the owner's
+        or it reads as a castle. A watchtower: a wooden lookout on legs, its roof in the owner's
         colour."""
         top, bottom = sy - w, sy + w
         line = max(1, width) if w >= 6 else 1                   # a thick outline would eat a small sign
@@ -2255,7 +2255,7 @@ class MapView(ttk.Frame):
             return
         cid = self._char_under(e.x, e.y)
         if cid and self.on_char_double and not self.v_pick.get():
-            self.on_char_double(cid)                     # an army / fleet: its units (reports #102 #104)
+            self.on_char_double(cid)                     # an army / fleet: its units (a report)
             return
         line = self._fort_line_under(e.x, e.y)
         fo = next((f for f in (self.forts or []) if f.line == line), None) if line is not None else None

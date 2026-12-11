@@ -314,7 +314,7 @@ def keep_up(plan):
     """Every write that changes a descr_strat.txt: a faction that starts dead (dead_until_resurrected - it comes
     later, by an event) but holds a town or a character now starts alive - the engine cannot give a town to a dead
     faction and stops at the campaign's start ('world_map.cpp: faction->get_faction_status() == ALIVE', report
-    R-20261018-969A72: Constantinople given on the Map to SS 6.3's latin_empire). Said in the write's report; never
+    a report: Constantinople given on the Map to SS 6.3's latin_empire). Said in the write's report; never
     stops a write. -> [factions made alive]."""
     out = []
     try:
@@ -493,7 +493,7 @@ def set_event_texts(plan, faction):
     with M2EX asked for them: 'Couldn't find title string for historic event ...') AND the games' own form
     {THE_FACTION_EMERGE_TITLE} / _BODY - the only one vanilla has (Medieval II's THE_MONGOLS_EMERGE_*,
     THE_TIMURIDS_EMERGE_*, Barbarian Invasion's THE_SLAVS_EMERGE_*): every test run still asked with the first form
-    alone (report #186). One the mod has stays."""
+    alone. One the mod has stays."""
     from .build import display_names
     from .strtables import strings, write_texts
     have = strings(plan.mod, "historic_events.txt")

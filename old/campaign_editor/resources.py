@@ -114,7 +114,7 @@ def problem(mod, campaign, xy, taken=()):
 
 
 WASTE_WORDS = ("the game takes no resource in a region without a town ('resource ... positioned on x,y which is an "
-               "invalid tile' - Medieval II with M2EX, report #186)")
+               "invalid tile' - Medieval II with M2EX)")
 
 
 def wasteland_at(mod, campaign, xy):
@@ -138,7 +138,7 @@ def on_wasteland(mod, campaign, have):
 
 def drop_on(plan, campaign, tiles, why, tag=""):
     """Medieval II: the resource lines of descr_strat.txt on tiles (land becoming a wasteland's) - the game refuses a
-    resource in a region without a town (report #186). Each found goes into plan.on_wasteland (the window asks once:
+    resource in a region without a town. Each found goes into plan.on_wasteland (the window asks once:
     the user: 'ask once - keep them or delete them'); taken out, each noted, unless
     plan.wasteland_resources_out is False (then kept, with a warning). Rome: nothing (see on_wasteland)."""
     from .limits import game_kind

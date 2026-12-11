@@ -1320,7 +1320,7 @@ def rivers_off_the_water(features, heights, ground, land=None):
             else:
                 continue
             break
-    return one_pixel_rivers(_write(features, w, h, step, raw))[0]       # never 2 pixels wide (report #263)
+    return one_pixel_rivers(_write(features, w, h, step, raw))[0]       # never 2 pixels wide
 
 
 def one_pixel_rivers(features):
@@ -1357,8 +1357,8 @@ def river_mouths(features, heights):
     """map_features (bytes) with every river reaching the sea by ONE pixel: river pixels along the coast past the
     mouth (each touching the sea, a dead end of the river) taken out, one by one from the end. The games' own maps
     end a river with one pixel by the water (Rome: 40 such pixels, one pair); the x3 map left runs of 2-3 along the
-    shore, which the game drew as a river lying on the beach and a hook at the mouth (a tester, R-20261014-5D5543,
-    C73129). Fords and sources stay. heights: the new map_heights (bytes) - the sea is its blue."""
+    shore, which the game drew as a river lying on the beach and a hook at the mouth (a tester).
+    Fords and sources stay. heights: the new map_heights (bytes) - the sea is its blue."""
     from .tga import patched, read_tga_bytes
     f, h = read_tga_bytes(features), read_tga_bytes(heights)
     river = (0, 0, 255)
@@ -1497,7 +1497,7 @@ def shallow_coast(data):
     # no beach on the bigger map (the user: the game drew it as a zigzag band over the land - the shore looks right
     # without it; the Terrain editor's beach brush puts it where wanted). The beach is LAND (it lies on land heights):
     # it takes the land ground round it - made shallow sea it left ~9450 points of sea ground on Rome's land, light
-    # blue teeth along the coast in the game (reports R-20261014-3E1F2A, 56DFFF, C73129)
+    # blue teeth along the coast in the game
     for y in range(h):
         for x in range(w):
             if kind[y * w + x] != BEACH:

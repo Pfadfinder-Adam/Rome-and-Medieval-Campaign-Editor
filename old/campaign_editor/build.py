@@ -60,7 +60,7 @@ def people_word(names):
 
 
 # the faction's own labels ({EMT_MAYANS_CITY} Mayan City): their first word(s) are the adjective - a mod may call the
-# spy a Scout ({EMT_MAYANS_SPY} Mayan Scout, Medieval II's Americas), so 'X Spy' alone is not enough (report #192)
+# spy a Scout ({EMT_MAYANS_SPY} Mayan Scout, Medieval II's Americas), so 'X Spy' alone is not enough
 ADJECTIVE_LABELS = ("SPY", "ASSASSIN", "DIPLOMAT", "MERCHANT", "PRIEST", "PRINCESS", "ADMIRAL", "GENERAL",
                     "NAMED_GENERAL", "NAMED_CHARACTER", "FACTION_LEADER", "FACTION_HEIR", "CAPITAL", "CITY", "TOWN",
                     "VILLAGE", "LARGE_TOWN", "LARGE_CITY", "HUGE_CITY", "FISHING_VILLAGE", "PORT", "DOCK", "CASTLE",

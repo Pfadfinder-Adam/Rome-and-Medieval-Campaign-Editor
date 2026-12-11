@@ -57,7 +57,7 @@ class _Reader:
         if e == p:
             raise ModelDBError("modeldb: a number expected at %d, the file ends there" % p)
         glued = self.GLUED.match(t, p, e)
-        if glued:                  # '0-1': the game reads numbers as a C++ stream does - 0, then -1 (report #180)
+        if glued:                  # '0-1': the game reads numbers as a C++ stream does - 0, then -1
             e = glued.end(1)
         self.toks.append((t[self.p:p], t[p:e]))
         self.p = e

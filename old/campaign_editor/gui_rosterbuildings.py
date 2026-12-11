@@ -4,7 +4,7 @@
 units a level recruits as cards - the Buildings work's 'By faction' view (gui_factionbuildings) with every piece
 given or taken away right there, as garrisons are picked: on the right every unit of the mod, a click adds it to
 the picked level AND every level above it in the chain (the game trains only what the town's current level lists -
-a unit put in one level was gone once the building grew, report #283); the x on a card takes it from that level and
+a unit put in one level was gone once the building grew); the x on a card takes it from that level and
 the ones above. '+ Building' lists the chains the faction may not build yet - a click lets it build every level; the
 x on a tile takes the building away; the + / x on a level gives it with the ones below / takes it with the ones
 above (the game builds a chain level by level). The picks go into App.roster_set beside the 'Units and levels'
@@ -34,7 +34,7 @@ class RosterBuildings(FactionBuildings):
             "Undo works)."))
 
     def open_lines(self, chain):
-        """Report #422: here no Buildings work stands behind the view - 'Lines of this building' did nothing; it
+        """A report: here no Buildings work stands behind the view - 'Lines of this building' did nothing; it
         opens the Buildings work at the chain."""
         if hasattr(self.app, "open_building"):
             self.app.open_building(chain)

@@ -1487,7 +1487,7 @@ def select_screen_source(mod, campaign, template, bring):
 
 
 def own_select_map(plan, campaign, new):
-    """A brought faction is made from zero (report #270: 'not a clone - pictures of the clone stayed'): its
+    """A brought faction is made from zero (a report: 'not a clone - pictures of the clone stayed'): its
     faction-select map is never its frame's copy (the frame's land lit), nor this map with no land lit - its own
     land is lit, the towns it is given. With the Art copy on, the New faction Apply draws it once its start is written
     (factionart.apply_opts, own_map: its land as the plan leaves it); without it, it is drawn here from the towns
@@ -1644,7 +1644,7 @@ def overlay(plan, campaign, bring):
     _step("its names")
     if not plan.opts.get("names"):                      # a name list typed in the window wins (clone.names wrote it):
         bring_names(plan, src, faction, new)            # the other mod's took its place and the leader typed from it
-    else:                                               # was refused (report R-20261018-B80774)
+    else:                                               # was refused
         plan.note(None, "%s's name lists: the ones typed in the window (not %s's of the other mod)" % (new, faction))
     _step("its characters on the campaign map and in battle")
     bring_characters(plan, src, faction, new)

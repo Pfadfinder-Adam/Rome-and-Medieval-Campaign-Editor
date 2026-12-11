@@ -52,7 +52,7 @@ def place_problem(mod, campaign, what, region, xy, moved=None, painted=None):
     for (w, r), to in moved.items():
         if tuple(to) == (x, y) and (w, r) != (what, region):
             return "the new %s of %s goes there" % ("town" if w == "city" else "port", r)
-    # (a new port of a region that had none frees nothing - report #142)
+    # (a new port of a region that had none frees nothing)
     freed = {tuple(o): r for (w, r) in moved if (w, r) != (what, region)
              for o in (orig(mod, campaign, w, r),) if o}
     if px in (CITY, PORT) and (x, y) not in freed and (x, y) != here:
@@ -109,7 +109,7 @@ def current(mod, campaign, what, region, moved=None):
 
 # The game gives a port pixel to the first land next to it, looking down, right, up, left (the engine's
 # WORLD_MAP::create_regions: z + 1, x + 1, z - 1, x - 1; a town pixel is looked past). A second port in one region:
-# 'we already have a port position in this region' and the other region has none (report R-20261023-D68B3A).
+# 'we already have a port position in this region' and the other region has none.
 # The vanilla maps (Rome, BI, Medieval II, HLR) give every port the same region by this rule as by the land
 # round it.
 PORT_LOOK = ((0, -1), (1, 0), (0, 1), (-1, 0))

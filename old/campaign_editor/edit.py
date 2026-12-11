@@ -205,7 +205,7 @@ def _texts(plan, now, campaign):
     # the old words of the three names swapped for the new ones in the faction's other strings - only a word that
     # means ONE thing: when two names had the same old word ('Arverni' as name, short name and adjective) and they
     # now differ, which use is which cannot be told there, so the names' own strings are set alone (report
-    # R-20261020-704A13: a new full name became the short name and the adjective too)
+    # a report: a new full name became the short name and the adjective too)
     olds = {}
     for k in ("display_name", "short_name", "adjective"):
         if now.get(k):
@@ -298,7 +298,7 @@ def _texts(plan, now, campaign):
 
 def _add_missing(plan, campaign, missing):
     """A text typed in the window whose string the mod's text files lack (a campaign's full description of a faction
-    with none yet - reports R-20261018-E852BD, R-20261020-BE821D: 'the text goes away on Apply'): added - the
+    with none yet - a report: 'the text goes away on Apply'): added - the
     campaign-screen strings to campaign_descriptions.txt as New faction does, the rest to the first string table."""
     if not missing:
         return
@@ -342,7 +342,7 @@ def set_faction_colours(plan, faction, primary=None, secondary=None):
                 if new != f.text(i):
                     f.set(i, new)
                     n += 1
-    # a faction with no line for a colour picked (a mod's faction with no secondary colour - report R-20261022-46D767's
+    # a faction with no line for a colour picked (a mod's faction with no secondary colour - a report's
     # goths): the line is added after its other colour, as the game's own blocks hold it; it was not written at all
     for key in ("primary_colour", "secondary_colour"):
         if want.get(key) and key not in seen and after is not None:
@@ -507,7 +507,7 @@ def move_towns(plan, f, campaign, moves, fac=None, taking=()):
                     chunk = list(f.raw[c.start:c.end])
                     chunk[0] = re.sub(r"(character\s*,?\s*)sub_faction\s+\S+\s*,\s*", r"\1", chunk[0], count=1)
                     plan.note(f, "%s: captain %s and his garrison go over to %s" % (r, c.name, new))
-                    # a name of the new owner's own list (report #292: a name its list lacks crashes the game)
+                    # a name of the new owner's own list (a report: a name its list lacks crashes the game)
                     from .start import _own_name
                     if used is None:
                         used = {x.name.split()[0] for fb in s.factions for x in fb.characters if x.name}
@@ -676,7 +676,7 @@ def map_changes(plan, campaign, changes):
         auto_garrisons(plan, f, campaign, given, *changes.get("auto_garrison", AUTO_GARRISON))
 
 
-# a town given on the Map that stands empty gets a garrison drawn at random (report #201): lo-hi units, their upkeep
+# a town given on the Map that stands empty gets a garrison drawn at random: lo-hi units, their upkeep
 # together at most cap - from the units its new owner may field (masstown.garrison_pool)
 AUTO_GARRISON = (3, 6, 750)
 
@@ -778,7 +778,7 @@ def _army_edits(plan, f, faction=None, units=None, remove=None):
         keep = units[:1] if c.named else []
         if not m.get("units") and not keep:
             # the last unit taken: the army leaves the map with it, as in the game - never an empty army (the game
-            # stops reading the campaign at one: report R-20261013-C9ED42)
+            # stops reading the campaign at one: a report)
             take_off_map(plan, f, faction, c)
             plan.note(f, "%s (%s): no unit left - the army left the map with its last unit" % (c.name, c.kind))
             continue
@@ -956,7 +956,7 @@ def _garrisons(plan, f, s, campaign, faction=None, picked=None, add=False):
     used |= {n.split()[0] for n in faction_names(s, faction) if n}
     used |= {(c.get("name") or "").split()[0] for c in plan.opts.get("characters") or [] if c.get("name")}
     men = first_names(pool, "general")
-    # the free first names first; when they run out (a faction with more towns than names - report #348: 42 towns,
+    # the free first names first; when they run out (a faction with more towns than names - a report: 42 towns,
     # 'Albrecht' given twice), a first name with a surname of the same list, as for rebel captains - never a name twice
     whole = taken | set(faction_names(s, faction))
     captains = [n for n in men if n not in used]
@@ -980,7 +980,7 @@ def _garrisons(plan, f, s, campaign, faction=None, picked=None, add=False):
         if xy is None and holder is None:           # a captain stands on the town's tile - the map shows none
             plan.warn(f, "%s: no garrison - the map has no town for it (no black town pixel in map_regions.tga), "
                          "so a captain has no tile to stand on; place the town on the map first" % region)
-            continue                                # (R-20261020-0A520D: 'NoneType' object is not subscriptable)
+            continue                                # (a report: 'NoneType' object is not subscriptable)
         if len(types) > room:
             plan.warn(f, "%s: only %d of the %d unit(s) fit - an army holds %d at most" % (
                 region, max(room, 0), len(types), army_cap(plan.mod)))

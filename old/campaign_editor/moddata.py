@@ -291,7 +291,7 @@ class ModData:
             out = [n for n in sorted(os.listdir(croot)) if _ci(os.path.join(croot, n), "descr_strat.txt")] \
                 if os.path.isdir(croot) else []
             # Medieval II's custom campaigns: campaign/custom/<name>/ (the game's Custom campaign menu - Tamriel
-            # Enhanced's eight, report R-20261018-281207: 'only the Imperial Campaign appears')
+            # Enhanced's eight, a report: 'only the Imperial Campaign appears')
             custom = _ci(croot, "custom") if os.path.isdir(croot) else None
             if custom and os.path.isdir(custom):
                 out += ["%s/%s" % (os.path.basename(custom), n) for n in sorted(os.listdir(custom))
@@ -460,7 +460,7 @@ class ModData:
         """{region: {'settlement', 'creator', 'rebels', 'colour', 'resources', 'triumph', 'farming', 'wasteland'
         (, 'religions')}} from descr_regions.txt (see region_entries); a wasteland region (REX / M2EX) has no
         settlement ('').
-        Read once while the file stays the same (report #154: deleting 48 towns of HLR read its 749 regions 150
+        Read once while the file stays the same (a report: deleting 48 towns of HLR read its 749 regions 150
         times); each call gets its own copy to change."""
         f = self.load(self.campaign_file(campaign, "descr_regions.txt"))
         sig = hash("\n".join(f.raw))

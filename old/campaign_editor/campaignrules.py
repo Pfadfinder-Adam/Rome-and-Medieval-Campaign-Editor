@@ -367,7 +367,7 @@ def careful(rule):
 
 # the settlement levels Medieval II reads in descr_campaign_db.xml (settlement_level_from_string, compared with its
 # letters as written): the castles' first is the game's own spelling 'moot_and_bailey' - EDB's motte_and_bailey stops
-# the game at its start ('Unknown settlement level : motte_and_bailey', report #412)
+# the game at its start ('Unknown settlement level : motte_and_bailey')
 CITY_LEVELS = ("village", "town", "large_town", "city", "large_city", "huge_city")
 CASTLE_LEVELS = ("moot_and_bailey", "wooden_castle", "castle", "fortress", "citadel")
 
@@ -464,7 +464,7 @@ def apply(plan, name, changes, own, base):
         plan.note(f if own else None, "%s / %s: %s -> %s" % (rule.section, rule.key, rule.value, new.strip()))
     if not own:
         from .gamefix import ENGINE_SETTINGS
-        if name.lower() in ENGINE_SETTINGS:         # report #174: the game's other values would change the mod
+        if name.lower() in ENGINE_SETTINGS:         # a report: the game's other values would change the mod
             changed = {rule.line for rule in changes}
             for i in range(len(f)):
                 if i not in changed and strip_comment(f.text(i)).strip():

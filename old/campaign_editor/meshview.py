@@ -112,7 +112,7 @@ class Mesh:
         A man holding his primary weapon shows no secondary one (the game swaps them); secondary: he holds his
         second weapon (his model's second skeleton - a knight's sword) - the 'secondaryactive' parts instead of the
         'primaryactive' ones (both shown, his lance hung in the air beside the sword - the user). picks: {part name:
-        variant index} - a part chosen by hand (View in 3D's Face and parts, a modder's report R-20261020-4B454C), the
+        variant index} - a part chosen by hand (View in 3D's Face and parts, a modder's report), the
         rest by look."""
         picks = picks or {}
         parts = self.parts()
@@ -470,7 +470,7 @@ def shield_slots(mesh):
     def shield(nm):
         flat = nm.lower().replace("_", "")
         # the game's own meshes give the third weapon slot the shield's names too (bone_weapon03 = bone_shield);
-        # a mod naming it only bone_weapon_group03 (report #293) means the same slot
+        # a mod naming it only bone_weapon_group03 means the same slot
         return "shield" in flat or flat.endswith(("weapon03", "weapongroup03"))
     return {k for k, nms in names.items() if any(shield(nm) for nm in nms)}
 
@@ -499,7 +499,7 @@ class Pose:
         """The offsets at the model's own size: a .cas is posed on its own bones, at full size, and made smaller
         after (descr_model_strat.txt's scale, as the engine opens it). The pack keeps strat_named_with_army's moves
         at 0.7 - taken as they were, every bone stood 0.7 of its length from its parent and the figure was pressed
-        together: short legs, the arms in the shoulders (R-20261024-95E302, EB II)."""
+        together: short legs, the arms in the shoulders (a report, EB II)."""
         k = float(self.scale or 1.0)
         if abs(k - 1.0) < 1e-3:
             return self

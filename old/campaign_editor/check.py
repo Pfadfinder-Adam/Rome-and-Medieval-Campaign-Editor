@@ -417,7 +417,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
                     % (st.region, fb.name, ", ".join(pb)))
     # Medieval II: one guild building a town (the engine stops at the campaign's start: 'Adding guild building to
     # settlement buildings list, but there is already a guild building here!' - the
-    # log of report R-20261018-DE4EAB); a guild's building is named in export_descr_guilds.txt
+    # log of a report); a guild's building is named in export_descr_guilds.txt
     guilds = guild_buildings(mod)
     if guilds:
         for fb in s.factions:
@@ -726,7 +726,7 @@ def guild_buildings(mod):
 
 def level_rule_problems(rules):
     """Medieval II's descr_campaign_db.xml rules naming a settlement level (siege_gear_required_for_castle_level...)
-    with a word the game does not know - it stops at its start (report #412: 'Unknown settlement level :
+    with a word the game does not know - it stops at its start (a report: 'Unknown settlement level :
     motte_and_bailey'; the game spells it moot_and_bailey there)."""
     from .campaignrules import level_problem
     out = []
@@ -734,14 +734,14 @@ def level_rule_problems(rules):
         why = level_problem(r, r.value)
         if why:
             out.append("descr_campaign_db.xml: %s '%s' is %s - the game says 'Unknown settlement level' at its start "
-                       "and leaves that rule unset (a mod's moat_and_bailey: it went on, R-20261023-D68B3A); pick one "
+                       "and leaves that rule unset (a mod's moat_and_bailey: it went on); pick one "
                        "in Campaign rules" % (r.key, r.value, why))
     return out
 
 
 def ai_label_problems(mod, strat_f):
     """Medieval II: a faction's `ai_label` in descr_strat.txt that descr_campaign_ai_db.xml has no
-    <faction_ai_label name=...> for (report #180: M2EX stopped at the campaign's start with 'Could not link faction
+    <faction_ai_label name=...> for (a report: M2EX stopped at the campaign's start with 'Could not link faction
     ... to AI label greek': a crash on that faction's turn). [] when the file is not found."""
     import re
     from .campaignrules import game_data
@@ -1237,7 +1237,7 @@ def town_ring_problems(mod, campaign):
 
 
 def port_sea_problems(mod, campaign):
-    """Ports with no sea on any of their four sides (report #181, Medieval II with M2EX: two ports dragged, then their
+    """Ports with no sea on any of their four sides (a report, Medieval II with M2EX: two ports dragged, then their
     land painted round them - 'Port at region 8 ... has no sea-adjacent dock - rejecting port', and the campaign
     crashed as it started). Every port of both games' own campaigns and HLR's 314 touch the sea by a side."""
     from .mapedit import ports
@@ -1255,7 +1255,7 @@ def town_tile_problems(mod, campaign):
     """Towns on a tile the game puts no town on (mountains, dense forest, a river, ford or cliff - its
     is_settlement_placement_on_a_valid_tile): it skips the region ('invalid tile ... skipping region'), the land has
     no town and no owner, and Medieval II with M2EX crashed as the campaign started, in the AI's look at the
-    neighbours (report R-20261023-D68B3A, two new regions' towns on mountains). The vanilla maps and HLR: none."""
+    neighbours (a report, two new regions' towns on mountains). The vanilla maps and HLR: none."""
     out = []
     for r, xy in sorted(mod.city_tiles(campaign).items()):
         why = mod.land_problem(campaign, tuple(xy))
@@ -1265,7 +1265,7 @@ def town_tile_problems(mod, campaign):
                        % (r, xy[0], xy[1], "a river, ford or cliff" if why.startswith("a river") else why, r))
     # a region descr_strat.txt has no town for: the game puts its rebel village on the town tile only when no army or
     # agent of a faction stands there (PLACEMENT_BLOCKED by
-    # an enemy of the rebels) - else it skips the region the same way (R-20261025-1B9504: Korosten and Rivne skipped,
+    # an enemy of the rebels) - else it skips the region the same way (a report: Korosten and Rivne skipped,
     # the crash came once galitzia was given the towns next to them)
     from .strat import Strat
     p = mod.campaign_file(campaign, "descr_strat.txt")

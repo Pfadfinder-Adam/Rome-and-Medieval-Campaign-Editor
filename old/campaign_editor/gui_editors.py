@@ -167,7 +167,7 @@ class RecordEditor(ttk.Frame):
         if not getattr(self, "_unmap_bound", False):
             self._unmap_bound = True
             self.bind("<Unmap>", lambda e: self.toggle_lines() if e.widget is self and self._lines_open else None, "+")
-        # 'Add line...' in the lines' own window, where the lines are (report #316: 'this button belongs in the
+        # 'Add line...' in the lines' own window, where the lines are (a report: 'this button belongs in the
         # stats window itself')
         bar = ttk.Frame(top, padding=(6, 6, 6, 0))
         bar.pack(fill="x")
@@ -673,7 +673,7 @@ class RecordEditor(ttk.Frame):
             ttk.Label(head, text="    " * fd.depth + fd.key, font=("", 9, "bold", "overstrike") if gone else
                       ("", 9, "bold")).pack(side="left")
             # what each value means, for what is typed there now (a modder: 'we can edit every line but do not know
-            # what the numbers mean'; the buildings too - report #316)
+            # what the numbers mean'; the buildings too)
             explain = EF.explain if self.kind == "unit" else BF.explain
             if explain(fd.key, v.get(), m2):
                 hint(head, lambda fd=fd, v=v, x=explain: x(fd.key, v.get(), m2), width=640).pack(side="left")
@@ -1383,7 +1383,7 @@ class RecordEditor(ttk.Frame):
                 if not listed:
                     ttk.Button(bar, text="Your own files...", command=lambda k=key, i=idx, m=model: self.own_files(
                         k, i, m)).pack(side="left", padx=(4, 0))
-                # every armour upgrade's own model in the list too, each viewed by itself (a modder, R-20261020-4B454C:
+                # every armour upgrade's own model in the list too, each viewed by itself (a modder:
                 # 'show all the models the unit really has - soldiers, armour upgrades, mounts, officers')
                 for (lv, m), (words, uinfo) in zip(MO.armour_models(lines) if key == "soldier" else [], ups):
                     if m.lower() == model.lower():

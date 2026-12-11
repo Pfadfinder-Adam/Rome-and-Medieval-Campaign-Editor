@@ -1,6 +1,6 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 # License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
-"""A faction's leader's and heir's titles (a modder's wish, report #188: 'rename the titles of the faction's leader
+"""A faction's leader's and heir's titles (a modder's wish, a report: 'rename the titles of the faction's leader
 and heir - Duke, King, Emperor, Grand Prince'), from the faction's own strings in the string tables:
 
 - Medieval II (text/expanded.txt): {EMT_<F>_FACTION_LEADER_NAME} 'King %S' - the leader's name as the game shows it

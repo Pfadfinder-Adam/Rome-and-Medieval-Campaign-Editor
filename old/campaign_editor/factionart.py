@@ -938,7 +938,7 @@ def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     cols = {info[r]["colour"] for r in regions if r in info}
     m = _map_mask(mod, campaign, lambda c: c in cols)
     if base.size[0] < m.size[0] * 4:
-        # a picture of a pixel or two a tile (the editor's own, Barbarian Invasion in report #271): the outline is
+        # a picture of a pixel or two a tile (the editor's own, Barbarian Invasion in a report): the outline is
         # rounded on one 6 pixels a tile, as on the picture from above - else it stays in tile steps
         big = (m.size[0] * 6, m.size[1] * 6)
         base, land = base.resize(big, Image.BICUBIC), land.resize(big, Image.NEAREST)

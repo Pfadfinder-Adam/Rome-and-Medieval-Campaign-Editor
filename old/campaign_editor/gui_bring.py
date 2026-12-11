@@ -83,7 +83,7 @@ class BringWindow(StepWindow):
             lb = tk.Listbox(self.body, height=min(10, len(mods)), exportselection=False)
             for label, d in mods:
                 lb.insert("end", "%s    %s" % (label, d))
-            lb.pack(fill="both", expand=True, pady=(2, 8))     # grows with the window (R-20261014-E0784E)
+            lb.pack(fill="both", expand=True, pady=(2, 8))     # grows with the window
             lb.bind("<<ListboxSelect>>", lambda e: lb.curselection() and v.set(mods[lb.curselection()[0]][1]))
         row = ttk.Frame(self.body)
         row.pack(fill="x")
@@ -156,7 +156,7 @@ class BringWindow(StepWindow):
             here = {b[0].lower() for b in building_blocks(self.mod.load(self.mod.file("edb")))}
         bar = ttk.Frame(self.body)
         bar.pack(fill="x")
-        # Sort and Faction first, where the eye starts (a tester, R-20261014-97E905: 'the sorter stands where it is
+        # Sort and Faction first, where the eye starts (a tester: 'the sorter stands where it is
         # not seen at once; by owner still mixed - let me pick the faction')
         orders = packs.UNIT_ORDERS if self.kind == "unit" else packs.UNIT_ORDERS[:2]
         v_order = tk.StringVar(value=getattr(self, "_order", orders[0]))
@@ -194,7 +194,7 @@ class BringWindow(StepWindow):
         from .gui_preview import BuildingPreview, UnitPreview
         look = (UnitPreview if self.kind == "unit" else BuildingPreview)(box, self.src)
         look.pack(side="left", fill="both", expand=True)
-        lb._cards_faction = lambda: look.faction       # ...in the picked faction's look (report #290)
+        lb._cards_faction = lambda: look.faction       # ...in the picked faction's look
         chosen = set(self.picked)
         shown = []
 
@@ -435,7 +435,7 @@ class BringWindow(StepWindow):
                                                      else "these buildings recruit no units"))
             self._collect = None
             return
-        sf = ScrollFrame(self.body)                 # a long list scrolls (wheel and bar) - report #109
+        sf = ScrollFrame(self.body)                 # a long list scrolls (wheel and bar) - a report
         sf.pack(fill="both", expand=True)
         frm = sf.inner
         vs = []

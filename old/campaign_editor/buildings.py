@@ -404,7 +404,7 @@ def out_of_reach(level, top):
 
 
 def core_problem(lines, known):
-    """Why a settlement block's governor's building does not fit it, or None (report #181: two changes kept for one
+    """Why a settlement block's governor's building does not fit it, or None (a report: two changes kept for one
     write made a castle of a town-sized settlement keep its village castle's motte_and_bailey - the game stopped:
     "The castle core building level should be EQUAL the settlement level!"; a city's must be one level below)."""
     level, items = settlement_info(lines)
@@ -650,7 +650,7 @@ def set_buildings(raw, buildings, make):
             continue
         out.append(raw[i])
         i += 1
-    # before the block's closing brace; lines handed over without it (report R-20261012-D24024, HLR's Town window:
+    # before the block's closing brace; lines handed over without it (a report, HLR's Town window:
     # 'max() iterable argument is empty'): at the end
     close = max((j for j, l in enumerate(out) if "}" in strip_comment(l)), default=len(out))
     new = []

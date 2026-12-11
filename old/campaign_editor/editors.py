@@ -666,7 +666,7 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
         copy_text_entries(plan, path, keys)
     if new_chain + "_name" not in keys.values():
         # the source had none: the game still asks for it and shows 'Placeholder string' without (report
-        # R-20261013-D70987) - the first level's name, else the chain's own words
+        # a report) - the first level's name, else the chain's own words
         first = next(iter(level_names.values()), None)
         shown = ((texts or {}).get(first) or {}).get("name") if first else None
         from .strtables import write_texts

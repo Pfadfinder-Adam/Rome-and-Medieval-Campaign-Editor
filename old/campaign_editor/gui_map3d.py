@@ -131,7 +131,7 @@ class Map3DView(ttk.Frame):
                    "each minimap picture, its size and border kept. Kept for Apply; Restore takes it back.")
         hint(bar, HINT, width=460).pack(side="left", padx=(theme.BUTTON_GAP * 2, 0))
         # what was made and how long a frame takes: a row under the map, as the Map's tile readout (the switches are
-        # in the tab row - reports #337 / #338)
+        # in the tab row)
         under = ttk.Frame(self)
         under.pack(side="bottom", fill="x")
         self.lbl = ttk.Label(under, foreground=theme.palette()["muted"], anchor="w")
@@ -852,7 +852,7 @@ class Map3DView(ttk.Frame):
     def _carry_start(self, e):
         """The left button held on anything the Map moves - an army, agent or fleet (an army in a town: on the town),
         a town, a port, a resource, a fort - and the mouse moved: it is lifted and goes with the mouse, drawn where it
-        would stand, until let go (report #331: everything on the map, as on the Map; following the mouse, no wait)."""
+        would stand, until let go (a report: everything on the map, as on the Map; following the mouse, no wait)."""
         x0, y0, (what, key, name), tile = self._pressed
         self._pressed = None
         self._carry, self._mouse = (what, key, name, tile), (e.x, e.y)
@@ -1039,7 +1039,7 @@ class Map3DView(ttk.Frame):
         self._hover(e)
 
     def _grab_tick(self):
-        """The grabbed land moved to where the mouse is now (report #331: the land follows the mouse, no queue of
+        """The grabbed land moved to where the mouse is now (a report: the land follows the mouse, no queue of
         old moves to catch up on)."""
         self._grab_job = None
         if not (self._paint and self._grab is not None):

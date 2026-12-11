@@ -147,7 +147,7 @@ def radar_from(view, data):
 def redraw(plan, campaign, source=None, picture=None):
     """The campaign's minimap pictures drawn again from the map (source: the mod to read the map from - the Terrain
     editor's copy with its unwritten brush work; plan.mod by default), into plan as binaries. -> how many.
-    picture: a picture file of the modder's own (report #288: 'give a button so they can put their own') put in
+    picture: a picture file of the modder's own (a report: 'give a button so they can put their own') put in
     instead, fitted to each minimap's size inside its border."""
     mod = plan.mod
     if picture:

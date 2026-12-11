@@ -230,7 +230,7 @@ class GarrisonEditor(ttk.Frame):
         cell = (kids[0].winfo_reqwidth() + 2) if kids else 58
         width = inner.canvas.winfo_width()
         if width <= 1:                       # not laid out yet: as wide as it asks, never one column of 500 cards
-            width = max(inner.canvas.winfo_reqwidth(), 600)  # (46 000 pixels tall - report #155, slow to open)
+            width = max(inner.canvas.winfo_reqwidth(), 600)  # (46 000 pixels tall - a report, slow to open)
         cols = max(1, (width - 4) // cell)
         if cols == inner.cols and inner.winfo_children():
             return

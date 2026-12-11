@@ -140,7 +140,7 @@ class ResourceOnWastelandTest(unittest.TestCase):
         shutil.rmtree(self.root)
 
     def test_a_resource_put_on_a_wasteland_is_warned_in_medieval2(self):
-        """Medieval II refuses a resource in a region without a town (report #186): one moved or added there on the
+        """Medieval II refuses a resource in a region without a town: one moved or added there on the
         map went in silently - only Check mod files named it after the write. Now the write says so (kept: freedom)."""
         from campaign_editor import regiondelete as RD, resources as RS
         from campaign_editor.minimod import write

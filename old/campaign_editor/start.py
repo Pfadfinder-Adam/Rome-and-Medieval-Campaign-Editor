@@ -340,7 +340,7 @@ def build_start(plan, campaign, start):
             break
         if tk[0] == "superfaction" and not start.get("superfaction"):
             # the template's tie to its master (Rome: a Roman house under romans_senate - shared sight, wars together,
-            # the Senate's missions) is the template's own: a new faction stands alone unless asked (report #414)
+            # the Senate's missions) is the template's own: a new faction stands alone unless asked
             plan.note(f, "%s's 'superfaction %s' not taken: %s is no house of %s (New faction: tick 'one of %s's "
                          "houses' for that)" % (t, " ".join(tk[1:]), new, " ".join(tk[1:]), " ".join(tk[1:])))
             continue
@@ -673,7 +673,7 @@ def build_start(plan, campaign, start):
                 if len(extra) > room:
                     plan.warn(f, "%s: %d garrison unit(s) dropped - an army holds %d"
                               % (r, len(extra) - room, army_cap(plan.mod)))
-            # its own name list: a name of another list is renamed - a clone too (report #292: captain Acamus
+            # its own name list: a name of another list is renamed - a clone too (a report: captain Acamus
             # joined epiros with Bruttium, his name not in its list, and Rome crashed as the campaign loaded)
             chunk, name = _own_name(plan, f, chunk, name, kind, pool, used)
             block.extend(chunk)

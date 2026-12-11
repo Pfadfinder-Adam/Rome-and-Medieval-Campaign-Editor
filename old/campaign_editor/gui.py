@@ -682,7 +682,7 @@ class App(tk.Tk):
         self.chk_art.grid(row=row, column=1, sticky="w")
         row += 1
         # Rome: a Roman house's 'superfaction romans_senate' (shared sight, wars together, the Senate) - not taken by
-        # a new faction unless ticked (report #414); shown only for a template that has one
+        # a new faction unless ticked; shown only for a template that has one
         self.v_super = tk.BooleanVar(value=False)
         self.chk_super = ttk.Checkbutton(lf, text="", variable=self.v_super)
         self.chk_super.grid(row=row, column=1, sticky="w")
@@ -740,7 +740,7 @@ class App(tk.Tk):
         self.t_long = tk.Text(texts, width=34, height=7, wrap="word")
         self.t_long.grid(row=1, column=1, sticky="we", padx=4, pady=2)
         texts.columnconfigure(1, weight=1)
-        # the boxes in the middle (report #267): as much room right of them as their labels take on the left
+        # the boxes in the middle: as much room right of them as their labels take on the left
         texts.bind("<Configure>", lambda e: texts.columnconfigure(
             2, minsize=(texts.grid_bbox(0, 0, 0, 1) or (0, 0, 0, 0))[2]), add="+")
         # the campaign-select map and the leader's face (filled by ArtEditor.load_start - the Art tab's list leaves
@@ -762,7 +762,7 @@ class App(tk.Tk):
             self.cb_names.append((a, b))
         ttk.Label(lf2, text="first name / surname / age - leave the heir empty for none").grid(
             row=2, column=0, columnspan=4, sticky="w", padx=4)
-        # their titles (a modder's wish, report #188): Duke, King, Emperor, Grand Prince ... (titles.py)
+        # their titles (a modder's wish): Duke, King, Emperor, Grand Prince ... (titles.py)
         tl = ttk.Frame(lf2)
         tl.grid(row=4, column=0, columnspan=4, sticky="w", padx=4, pady=(0, 4))
         for key, label in (("leader_title", "Leader's title"), ("heir_title", "heir's")):
@@ -1041,7 +1041,7 @@ class App(tk.Tk):
         self.b_redo = ttk.Button(bar, text="Redo", command=self.redo, takefocus=0)
         self.b_redo.pack(side="left", padx=(0, theme.BUTTON_GAP))
         # the right side, packed from the right edge: the money places in ONE drop-down like Tools (the user,
-        # report #262: 'Support me on...' over the places, each in its own colour), then each link in its
+        # a report: 'Support me on...' over the places, each in its own colour), then each link in its
         # own colour (Discord's blue, YouTube's red, GitHub's grey - white words in either look)
         support = ttk.Menubutton(bar, text="\u2665 Support me on...", style="Support.TMenubutton", cursor="hand2")
         smenu = tk.Menu(support, tearoff=False)
@@ -1121,7 +1121,7 @@ class App(tk.Tk):
                   "M2EX.exe --features.mod=mods/<name>). Apply your changes first - the game reads the files on disk.")
         self.status = tk.StringVar(value="Pick the Mod, or Browse... to its data folder (for example ...\\HLR\\data) "
                                          "and press Load.")
-        # the message in the bottom bar's free middle when the bar is one row (report #337: its own line under the
+        # the message in the bottom bar's free middle when the bar is one row (a report: its own line under the
         # bar took the map's room); a long one cut with '...', the whole on the mouse - else on its own line again
         self._status_row, self._status_in_bar = srow, False
         tip(self.status_line, lambda: self.status.get() if self._status_in_bar else "")
@@ -1166,7 +1166,7 @@ class App(tk.Tk):
         else:
             if row.winfo_manager() != "pack":
                 row.place_forget()
-                # before the tabs - once they are laid out (report R-20261018-07F36B: '.!notebook isn't packed')
+                # before the tabs - once they are laid out (a report: '.!notebook isn't packed')
                 where = {"before": self.nb} if self.nb.winfo_manager() == "pack" else {}
                 row.pack(side="bottom", fill="x", padx=6, pady=(0, 6), **where)
             self._status_in_bar = False
@@ -1695,7 +1695,7 @@ class App(tk.Tk):
 
     def tab_tools(self, *names):
         """A bar of a tab's own switches, laid in the work notebook's tab row right of the tabs and shown while one of
-        names is the tab on show (reports #337 / #338: the Maps tabs' switches in that empty row, the map the whole
+        names is the tab on show (a report: the Maps tabs' switches in that empty row, the map the whole
         window below it). Made once; its widgets are made inside it."""
         tools = self.__dict__.setdefault("_tab_tools", {})
         if names not in tools:
@@ -3204,7 +3204,7 @@ class App(tk.Tk):
     def region_point(self, what):
         """The next click on the map puts the town (or port) of the region picked in 'Paint with': a new region's;
         a region of the map's moves there (waiting for Apply changes, as a drag on the Map would); a wasteland's town is given
-        there (its own window - a wasteland has no port before its town, report #157)."""
+        there (its own window - a wasteland has no port before its town)."""
         name = self.v_paint.get().replace("  (new)", "").strip()
         old = self._old_region(name)
         if not self._new_region(name) and old is None:
@@ -3225,7 +3225,7 @@ class App(tk.Tk):
     def place_moved(self, what, region, xy):
         """A town / port of a region of the map moved to xy (dragged, the legend's port, Place its town / port),
         kept for Apply; back on its own tile = no move. A NEW region's (not written yet) moves where it is kept -
-        once placed it stayed fixed (report #173: 'they can't be repositioned anymore')."""
+        once placed it stayed fixed (a report: 'they can't be repositioned anymore')."""
         new = self._new_region(region)
         if new is not None and self._old_region(region) is None:
             self.remember()
@@ -3283,7 +3283,7 @@ class App(tk.Tk):
         if what == "port" and not any(cm.is_sea(xy[0] + dx, xy[1] + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
             return "a port needs the sea next to it"
         if what in ("city", "port"):                    # the game skips a region whose town it cannot place
-            why = self.mod.land_problem(self.v_campaign.get(), tuple(xy))     # (R-20261023-D68B3A: on mountains);
+            why = self.mod.land_problem(self.v_campaign.get(), tuple(xy))     # (a report: on mountains);
             if why:                                     # a port there: the game's own map editor refuses it
                 return why
         r = self._new_region(name)
@@ -4489,7 +4489,7 @@ class App(tk.Tk):
             region_kw.pop("ghost", None)
         region_kw.update(res_kw)
         # something picked waits for its click - its own name: 'waiting' above is the towns waiting for Apply (reports
-        # R-20261019-9C140E and 10 more: a watchtower / port picked turned those towns into a bool -> MapView._base
+        # a report: a watchtower / port picked turned those towns into a bool -> MapView._base
         # "'bool' object is not iterable")
         placing = bool(getattr(self, "_map_add", None) or getattr(self, "_res_placing", None) or
                        getattr(self, "_port_tool", False) or getattr(self, "_region_point", None))
@@ -4521,7 +4521,7 @@ class App(tk.Tk):
         if self.map_view.v_rel.get():                # Religion colours: each region in its main religion's colour
             region_kw["tint"], region_kw["tint_legend"] = self.religion_tint()
         # a town's own garrison with no captain ('garrisoned_army' in its block - a big map writes every garrison so,
-        # the rebels' too: report #167) shows the same flag on the roof as an army in it
+        # the rebels' too: a report) shows the same flag on the roof as an army in it
         self.map_view.own_garrison = {st.region: len(st.garrison) for fb in self.strat.factions for st in fb.settlements
                                 if st.garrison}
         self._kept_on_map(owners, waiting)
@@ -4918,12 +4918,12 @@ class App(tk.Tk):
             self._rebind(ed)
         if self.editors.get("terrain") is not None and self.tab_name() in self.TERRAIN_TABS:
             self.open_terrain()                 # written and loaded again: the tab on show reads the new files (a
-            #                                     brush stroke after an Apply painted on nothing - report #141)
+            #                                     brush stroke after an Apply painted on nothing)
         self.map3d_follow()
         self._mark_work()
 
     def map3d_follow(self):
-        """The 3D tab on show draws the mod / campaign now loaded at once (report #331: another mod folder left the
+        """The 3D tab on show draws the mod / campaign now loaded at once (a report: another mod folder left the
         old map there until 'Draw it again')."""
         if getattr(self, "map3d", None) is not None and self.tab_name() == self.MAP3D_TAB:
             try:
@@ -4968,7 +4968,7 @@ class App(tk.Tk):
         """Rome's short name is a {ST_<name>} string of shared.txt, read by its place in the file: only the original
         factions have one (ST_JULII ... ST_SLAVES - the engine's SHARED_TEXT_ENUM), a faction of a mod has none and
         the game shows none. Such a faction's box is greyed and says so - a name typed there was dropped on Apply
-        with 'nothing to change' (report #426)."""
+        with 'nothing to change'."""
         if self._m2() or not getattr(self, "rome_rows", None):
             return                                      # Medieval II: _game_rows greys it as Rome only
         lbl, ent = self.rome_rows[:2]
@@ -5904,7 +5904,7 @@ class App(tk.Tk):
                             % (own_culture, self.v["culture"].get() or "none"))
         self._bring_victory(fields.get("victory"))
         where = os.path.basename(os.path.dirname(os.path.abspath(picked["src"]))) or picked["src"]
-        # made from zero (report #270: 'not a clone'): nothing of the template is seen - it only gives the new
+        # made from zero (a report: 'not a clone'): nothing of the template is seen - it only gives the new
         # faction its lines in the game's lists; the select map is drawn from this map
         self.lbl_template.configure(text="From zero (lists like)")
         self.cb_template.state(["disabled"])
@@ -6210,7 +6210,7 @@ class App(tk.Tk):
             items.append(("Delete the %d selected resource(s) / fort(s) from the map" % nr,
                           lambda: self.delete_selected_res(set(mv.sel_res))))
         if n:
-            from .gui_settlements import delete_towns       # many at once (report R-20261008-7696AA)
+            from .gui_settlements import delete_towns       # many at once
             items.append(("Delete the %d selected town(s) with their regions..." % n,
                           self.once("delete_towns", lambda: delete_towns(self, sorted(picked), self))))
         if n or nc or nr:
@@ -6722,7 +6722,7 @@ class App(tk.Tk):
         return open_person_window(self, ch)
 
     def open_person(self, ch):
-        """A double click on an agent on the Map (report #104): Characters opens on him - his traits,
+        """A double click on an agent on the Map: Characters opens on him - his traits,
         retinue, age and the game's panel. False when he is not in descr_strat yet (placed, not written)."""
         if not ch.get("from"):
             return False
@@ -6756,7 +6756,7 @@ class App(tk.Tk):
 
     def fort_window(self, fo):
         """A double click on a fort: the army standing in it (its garrison) opens; an empty fort says how to man it -
-        a fort has no buildings (report #102)."""
+        a fort has no buildings."""
         chars = getattr(self, "_map_chars", None) or {}
         at = [cid for cid, ch in chars.items() if ch.get("army") and tuple(ch.get("xy") or ()) == tuple(fo.xy)]
         if at:
@@ -7679,7 +7679,7 @@ class App(tk.Tk):
                     self._bring_ready = None            # written now: never taken again
                 bdir = plan.apply()
             except NotWritten as e:                     # the modder's own choice (own mod folder first): no error
-                chose = str(e)                          # (report R-20261018-BB79B8: a red 'Writing failed' box)
+                chose = str(e)                          # (a report: a red 'Writing failed' box)
                 log.write("Not written: %s" % e)
                 break
             except Exception as e:
