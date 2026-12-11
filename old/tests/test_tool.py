@@ -22595,7 +22595,7 @@ building shrine
         aaron = s.faction("alpha").characters[0]
         self.assertFalse(any(l.startswith("fort") for l in s.lines[aaron.start:aaron.end]))  # not the leader's line
         self.assertIn((3, 1), s.taken_tiles())
-        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", True) or "")
+        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", False) or "")
 
     def test_town_garrison_beside_the_tile_and_rebel_captain_with_a_surname(self):
         """A rebel town with no army on its tile shows who stands beside it (outside the walls - a tester's mod showed

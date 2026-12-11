@@ -71,5 +71,34 @@ class ParsedOnce(Base):
         self.assertEqual(len(calls), 41)
 
 
+class Mini(Base):
+    def setUp(self):
+        super().setUp()
+        from campaign_editor.minimod import make
+        make(self.root)
+
+    def strat(self):
+        return os.path.join(self.root, "data", "world", "maps", "campaign", "test", "descr_strat.txt")
+
+
+class ArmyInAFort(Mini):
+    def test_a_new_army_may_start_in_a_fort_an_agent_alone_not(self):
+        """The game puts an army that starts on a fort's or watchtower's tile inside it: not refused; an agent alone
+        on that tile still is, and so is a second army there."""
+        from campaign_editor.minimod import write
+        from campaign_editor.moddata import ModData
+        with open(self.strat(), encoding="latin-1") as fh:
+            text = fh.read()
+        text = text.replace("unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\n",
+                            "unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\n"
+                            "fort 3 1 cerin_fort culture eastern\n", 1)
+        write(self.strat(), text)
+        mod = ModData(self.root)
+        self.assertEqual([f.xy for f in mod.forts("test")], [(3, 1)])
+        self.assertIsNone(mod.tile_problem("test", (3, 1), "named character", True))
+        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "spy", False) or "")
+        self.assertIn("another army", mod.tile_problem("test", (3, 1), "general", True, {(3, 1)}) or "")
+
+
 if __name__ == "__main__":
     unittest.main()
