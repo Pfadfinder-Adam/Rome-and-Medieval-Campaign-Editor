@@ -66,5 +66,30 @@ class StaleMapCache(unittest.TestCase):
         self.assertTrue(self._rwm(self.base))
 
 
+class TerrainBrushBox(unittest.TestCase):
+    def test_an_empty_brush_box_keeps_the_last_size(self):
+        """The Terrain tab's brush / strength box emptied (or a letter typed) while painting: the stroke goes on
+        with the last good size, no 'expected integer' fault."""
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            from campaign_editor.gui_terrain import KeptInt
+            v = KeptInt(root, value=3)
+            self.assertEqual(v.get(), 3)
+            v.set(7)
+            self.assertEqual(v.get(), 7)
+            root.setvar(str(v), "")
+            self.assertEqual(v.get(), 7)
+            root.setvar(str(v), "a")
+            self.assertEqual(v.get(), 7)
+            root.setvar(str(v), "5")
+            self.assertEqual(v.get(), 5)
+        finally:
+            root.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
