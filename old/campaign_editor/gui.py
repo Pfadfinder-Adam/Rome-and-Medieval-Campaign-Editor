@@ -824,7 +824,7 @@ class App(tk.Tk):
             self.cb_names.append((a, b))
         hint(lf2, "First name / surname / age. Leave the heir empty for none.", width=400).grid(
             row=0, column=4, sticky="w")
-        # their titles (a modder's wish): Duke, King, Emperor, Grand Prince ... (titles.py)
+        # their titles (a modder's wish, report #188): Duke, King, Emperor, Grand Prince ... (titles.py)
         tl = ttk.Frame(lf2)
         tl.grid(row=4, column=0, columnspan=4, sticky="w", padx=4, pady=(0, 4))
         for key, label in (("leader_title", "Leader's title"), ("heir_title", "heir's")):
