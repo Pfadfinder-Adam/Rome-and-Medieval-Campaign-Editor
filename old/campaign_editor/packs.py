@@ -1417,6 +1417,7 @@ def _put_blocks(plan, manifest, owners):
         plan, "carried_files", None) is not None else []
     _put_skeleton_text(plan, manifest, added)
     known = known_skeletons(mod) | {a.lower() for a in added}
+    spelled = _skeleton_spelling(mod, added)
     swapped, left = {}, set()
     eng_skel = _engine_skeleton_names(plan, manifest)
     for kind in ("model", "mount", "projectile", "engine", "animal", "ship", "mounted_engine"):   # projectiles first
@@ -1431,7 +1432,7 @@ def _put_blocks(plan, manifest, owners):
         have = type_blocks(f, key)
         for name, lines in want.items():
             if kind == "model" and known:
-                lines, got, unfit = _fit_skeletons(lines, known)
+                lines, got, unfit = _fit_skeletons(lines, known, spelled)
                 swapped.update(got)
                 left.update(unfit)
             if kind == "mount" or kind == "animal":
@@ -1468,6 +1469,10 @@ def _put_blocks(plan, manifest, owners):
             have[renamed[kind].get(name, name)] = (0, 0)
             plan.note(f, "%s %s added" % (kind, renamed[kind].get(name, name)))
     _put_engine_skeletons(plan, manifest, eng_skel)
+    # Medieval II: the battle models in battle_models.modeldb, under the names descr_model_battle got; their mounts'
+    # skeletons take the nearest one the same way
+    if manifest.get("modeldb"):
+        _modeldb(plan, manifest, renamed, owners, swapped, known, spelled, left)
     if swapped:
         plan.warn(None, "%d skeleton(s) of the brought models are not in this mod (the source has its own "
                         "animations) - its nearest ones move the men instead, so they may move a little "
@@ -1476,9 +1481,6 @@ def _put_blocks(plan, manifest, owners):
         plan.warn(None, "skeleton(s) this mod lacks and has nothing near to: %s - the game stops on them "
                         "(\"Unable to find skeleton\"); give the model a skeleton of this mod's descr_skeleton.txt "
                         "in the Unit editor's model, or bring the source's animations" % ", ".join(sorted(left)))
-    # Medieval II: the battle models in battle_models.modeldb, under the names descr_model_battle got
-    if manifest.get("modeldb"):
-        _modeldb(plan, manifest, renamed, owners)
     return renamed
 
 
@@ -1515,9 +1517,27 @@ def near_skeleton(name, known):
     return min(same, key=lambda k: (speed not in k, ("hc_" in s) != ("hc_" in k), len(k), k))
 
 
-def _fit_skeletons(lines, known):
+def _skeleton_spelling(mod, added=()):
+    """{lower case: the skeleton as the mod spells it} - the engine finds a skeleton by its exact name (Medieval II's
+    MTW2_Mangonel), so a nearest one is written as the mod has it, never lowered."""
+    from .animations import _skeleton_table
+    from . import animpacks
+    out = {}
+    for name in ("descr_skeleton_ex.txt", "descr_skeleton.txt"):
+        out.update({k.lower(): k for k in _skeleton_table(mod, name)})
+    try:
+        s = animpacks.loaded_set(mod)
+        out.update({k.lower(): k for k in (s.skeletons() if s else ())})
+    except Exception:
+        pass
+    out.update({a.lower(): a for a in added})
+    return out
+
+
+def _fit_skeletons(lines, known, spelled=None):
     """A model block's 'skeleton' / 'skeleton_horse' ... lines with every skeleton known lacks put to its nearest
-    (near_skeleton). -> (lines, [(old, new)], [names with no near one])."""
+    (near_skeleton), spelled as the mod spells it (spelled: lower case -> as written). -> (lines, [(old, new)],
+    [names with no near one])."""
     out, swapped, left = [], [], []
     for l in lines:
         m = re.match(r"^(\s*skeleton\w*\s+)([^;\r\n]*?)(\s*(;.*)?\r?)$", l, re.I)
@@ -1532,6 +1552,7 @@ def _fit_skeletons(lines, known):
                 left.append(x)
                 near = x
             elif near != x.lower():
+                near = (spelled or {}).get(near, near)
                 swapped.append((x, near))
             else:
                 near = x
@@ -1664,10 +1685,13 @@ def import_models(plan, manifest, files, owners):
     return {n: renamed["model"].get(n, n) for n in names}
 
 
-def _modeldb(plan, manifest, renamed, owners):
+def _modeldb(plan, manifest, renamed, owners, swapped=None, known=None, spelled=None, left=None):
     """The pack's modeldb models added to the mod's battle_models.modeldb (a copy of the game's goes into the
     mod when it has none): a model with the same content is shared, another one with a taken name is added under
-    a free name (the units follow it), and every faction the units go to gets a texture entry."""
+    a free name (the units follow it), and every faction the units go to gets a texture entry. swapped: {skeleton
+    this mod lacks: its nearest} - the models' mounts move by the nearest too (else the game stops: 'references
+    skeleton ... which does not exist in animDB'); known (lower case skeletons the game loads for this mod): a mount
+    skeleton outside it takes its nearest as well (added to swapped, or to the set left when none is near)."""
     from . import modeldb as MDB
     mod = plan.mod
     src, dst = MDB.find(mod)
@@ -1677,8 +1701,24 @@ def _modeldb(plan, manifest, renamed, owners):
     db = MDB._db_in_plan(plan, src, dst)
     factions = [o for o in owners if o in set(_factions_here(plan))]
     n = 0
+    swapped = {} if swapped is None else swapped
+    near = {k.lower(): v for k, v in swapped.items()}
     for name, d in manifest["modeldb"].items():
         m = MDB.from_dict(d)
+        for mt in m.mounts:
+            for key in ("primary", "secondary"):
+                x = mt.get(key) or ""
+                if not x or x.lower() == "none":
+                    continue
+                if x.lower() not in near and known and x.lower() not in known:
+                    got = near_skeleton(x, known)
+                    if got is None:
+                        if left is not None:
+                            left.add(x)
+                        continue
+                    near[x.lower()] = swapped[x] = (spelled or {}).get(got, got)
+                if x.lower() in near:
+                    mt[key] = near[x.lower()]
         want = renamed["model"].get(name, name)
         have = db.model(want)
         if have is not None and MDB.same(have, m) and not [f for f in factions if f not in have.factions()]:

@@ -128,6 +128,58 @@ class BringUnitsTest(unittest.TestCase):
         self.assertIn("fs_hc_swordsman", packs.known_skeletons(ModData(troot)))
 
 
+def _mdb_model(name, skel, first=False):
+    from campaign_editor import modeldb as MDB
+    m = MDB.from_dict({"name": name, "scale": "1", "lods": [["unit_models/x/%s.mesh" % name, "121"]],
+                       "textures": [["alpha", "unit_models/x/t.texture", "unit_models/x/n.texture", ""]],
+                       "attach": [], "mounts": [{"type": "none", "primary": skel, "secondary": "",
+                                                 "weapons": [], "weapons2": []}],
+                       "torch": ["-1", "0", "0", "0", "0", "0", "0"]})
+    if first:
+        m.ci = {k: ["0", "0"] for k in ("lodvec", "lod", "texvec", "tex", "mountvec", "mount", "weapons", "torch")}
+    return m
+
+
+class ModeldbSkeletonTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_minimod(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_brought_modeldb_mount_takes_the_nearest_skeleton(self):
+        """Medieval II: the bring said the units take the nearest skeleton, but the battle model's mount in
+        battle_models.modeldb kept MTW2_Mangonel - 'Model ne_mangonel_crew references skeleton MTW2_Mangonel which
+        does not exist in animDB'. The modeldb mounts move by the same nearest skeleton, spelled as the mod has it."""
+        from campaign_editor import modeldb as MDB
+        from campaign_editor import packs
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, MDB.REL), "22 serialization::archive 3 0 0 0 0 1 0 0 " +
+              " ".join(MDB.ModelDB.dump_models([_mdb_model("knights", "MTW2_Sword", True)])))
+        plan = Plan(ModData(self.root), "pack", "pack", {})
+        crew = MDB.to_dict(_mdb_model("ne_mangonel_crew", "MTW2_Mangonel"))
+        packs._modeldb(plan, {"modeldb": {"ne_mangonel_crew": crew}, "units": []}, {"model": {}}, ["alpha"],
+                       {"MTW2_Mangonel": "MTW2_Ballista"})
+        db = MDB.ModelDB(next(iter(plan.binaries.values())).decode("latin-1"))
+        self.assertEqual(db.model("ne_mangonel_crew").mounts[0]["primary"], "MTW2_Ballista")
+        # a model only in the modeldb (no text block to swap): its mount is fitted against the known skeletons
+        plan = Plan(ModData(self.root), "pack", "pack", {})
+        sw, left = {}, set()
+        crew = MDB.to_dict(_mdb_model("hc_crew", "fs_hc_swordsman"))
+        lost = MDB.to_dict(_mdb_model("kraken", "fs_kraken"))
+        packs._modeldb(plan, {"modeldb": {"hc_crew": crew, "kraken": lost}, "units": []}, {"model": {}}, ["alpha"],
+                       sw, {"fs_swordsman", "mtw2_sword"}, {"fs_swordsman": "FS_Swordsman"}, left)
+        db = MDB.ModelDB(next(iter(plan.binaries.values())).decode("latin-1"))
+        self.assertEqual(db.model("hc_crew").mounts[0]["primary"], "FS_Swordsman")
+        self.assertEqual(sw, {"fs_hc_swordsman": "FS_Swordsman"})
+        self.assertEqual(left, {"fs_kraken"})
+        # the nearest is written as the mod spells it: the engine finds a skeleton by its exact name
+        lines, got, _ = packs._fit_skeletons(["skeleton\tfs_s1_gladius"], {"fs_swordsman"},
+                                             {"fs_swordsman": "FS_Swordsman"})
+        self.assertEqual((lines, got), (["skeleton\tFS_Swordsman"], [("fs_s1_gladius", "FS_Swordsman")]))
+
+
 class DeleteUnitTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
