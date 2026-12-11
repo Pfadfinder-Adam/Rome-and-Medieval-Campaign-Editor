@@ -175,6 +175,7 @@ class IdentityBand(tk.Canvas):
         super().__init__(parent, height=self.HEIGHT, highlightthickness=0, borderwidth=0)
         self.state = None
         self.bind("<Configure>", lambda e: self._draw())
+        theme.on_change(self._draw)          # drawn again in the new look (it kept the light one in the dark)
 
     def show(self, name=None, facts="", primary=None, secondary=None, symbol=None):
         self.state = (name, facts, primary, secondary, symbol)
