@@ -251,26 +251,38 @@ class ArtEditor(ttk.Frame):
             regions = [st.region for st in a.strat.faction(src_faction).settlements]
         colour = a.colours.get("primary") or self._template_primary() or (200, 200, 200)
         outline = a.colours.get("secondary") or self._template_primary("secondary_colour")   # the line round its land
-        try:
-            im = FA.map_drawing(a.mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None, outline)
-        except Exception as e:
-            messagebox.showerror("Draw from the map", "Could not draw it: %s" % e, parent=self)
-            return
-        if im is None:
-            messagebox.showerror("Draw from the map", "Drawing needs Pillow (the exe has it).", parent=self)
-            return
         from . import log
         folder = os.path.join(log.home(), "drawn")
-        os.makedirs(folder, exist_ok=True)
         stem = "map" if os.path.basename(target).lower().startswith("map_") else \
             os.path.basename(os.path.dirname(target)) or "map"
         path = os.path.join(folder, "%s_%s.png" % (stem, new or src_faction))
-        im.save(path)
-        a.remember()
-        a.art_replace[target] = path
-        a.status.set("%s drawn from the map: %d region(s) in its colour - Preview, then Apply (Keep the current one "
-                     "takes it back)." % (os.path.basename(target), len(regions)))
-        self.load()
+        mod = a.mod
+
+        def work(report):                   # the drawing takes seconds on a big map: off the window's thread
+            report("the map seen from above")
+            im = FA.map_drawing(mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None, outline)
+            if im is not None:
+                os.makedirs(folder, exist_ok=True)
+                im.save(path)
+            return im is not None
+
+        def done(made, error):
+            if a.mod is not mod:
+                return                      # another mod loaded meanwhile: the drawing is not its
+            if error is not None:
+                a.status.set("")
+                messagebox.showerror("Draw from the map", "Could not draw it: %s" % error, parent=self)
+                return
+            if not made:
+                a.status.set("")
+                messagebox.showerror("Draw from the map", "Drawing needs Pillow (the exe has it).", parent=self)
+                return
+            a.remember()
+            a.art_replace[target] = path
+            a.status.set("%s drawn from the map: %d region(s) in its colour - Preview, then Apply (Keep the current "
+                         "one takes it back)." % (os.path.basename(target), len(regions)))
+            self.load()
+        a.run_long("Drawing %s from the map" % os.path.basename(target), work, done)
 
     def load(self):
         a = self.app
@@ -774,18 +786,31 @@ class ArtEditor(ttk.Frame):
         theme.paint(self.b_colour, col)
         if not a.mod:
             return
-        finding = ("select_frame", a.v_campaign.get()) not in a.mod._cache
-        if finding:
-            # the first time for a mod (Medieval II): learning where the map lies takes a few seconds
-            a.status.set("Finding where the map lies in the campaign-select pictures (once per mod)...")
-            self.update_idletasks()
-        try:
-            im = FA.draw_select_map(a.mod, a.v_campaign.get(), list(a.chosen), col)
-        except Exception as e:
-            im = None
-            self.lbl_map.configure(text="cannot draw it: %s" % e)
-        if finding and a.status.get().startswith("Finding where the map lies"):
-            a.status.set("")
+        mod, camp, chosen = a.mod, a.v_campaign.get(), list(a.chosen)
+        self._map_turn = getattr(self, "_map_turn", 0) + 1
+        turn = self._map_turn
+        finding = ("select_frame", camp) not in mod._cache
+        title = ("Finding where the map lies in the campaign-select pictures (once per mod)" if finding
+                 else "Drawing the campaign-select map")
+
+        def work(report):                   # the first time for a mod (Medieval II) it takes seconds: off the thread
+            return FA.draw_select_map(mod, camp, chosen, col)
+
+        def done(im, error):
+            if a.status.get().startswith(title):
+                a.status.set("")
+            if turn != self._map_turn or a.mod is not mod:
+                return                      # drawn again meanwhile (another colour, other towns): the newer one counts
+            try:
+                self._show_select_map(im, error)
+            except tk.TclError:
+                pass                        # the tab closed meanwhile
+        a.run_long(title, work, done)
+
+    def _show_select_map(self, im, error):
+        a = self.app
+        if error is not None:
+            self.lbl_map.configure(text="cannot draw it: %s" % error)
         if im is None:
             self._map_im = None
             self.map_pic.configure(image="", text="(this campaign has fewer than three\ncampaign-select maps "

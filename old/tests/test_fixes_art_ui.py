@@ -113,6 +113,63 @@ class ArtUiTest(unittest.TestCase):
         self.assertLessEqual(dx, inner[0])
         self.assertGreaterEqual(dx + size[0] * sx, inner[2])
 
+    def _art_stub(self, ran):
+        """An Art tab without a window: the app's long work recorded, not run (the test runs it as the thread would)."""
+        from types import SimpleNamespace as NS
+        mod = ModData(self.root)
+        status = {"text": ""}
+        app = NS(mod=mod, v_campaign=NS(get=lambda: "test"), chosen=["A_R"], strat=None,
+                 colours={"primary": (200, 30, 30), "secondary": (10, 220, 10)}, art_replace={},
+                 remember=lambda: None, status=NS(set=lambda t: status.__setitem__("text", t),
+                                                   get=lambda: status["text"]),
+                 run_long=lambda title, work, done, window=None: ran.append((title, work, done)))
+        return NS(app=app, _names=lambda: ("alpha", None), _template_primary=lambda key="primary_colour": None,
+                  load=lambda: ran.append("load"))
+
+    def test_draw_from_the_map_runs_off_the_window_thread(self):
+        """Draw from the map: the drawing (seconds on a big map) runs as long work beside the window, which stays
+        responsive and shows the progress; the picture is taken when it is done."""
+        from unittest import mock
+        from campaign_editor import gui_art, log
+        ran = []
+        stub = self._art_stub(ran)
+        target = os.path.join(self.root, "data", "world", "maps", "campaign", "test", "map_alpha.tga")
+        with mock.patch.object(log, "home", lambda: self.root):
+            with mock.patch.object(gui_art.FA, "map_drawing", side_effect=AssertionError("drawn on the window")):
+                gui_art.ArtEditor.draw_start_map(stub, target, None)
+            self.assertEqual(len(ran), 1)                       # handed to the long-work runner, nothing drawn yet
+            title, work, done = ran[0]
+            self.assertTrue(work(lambda text: None))
+            done(True, None)
+        self.assertTrue(os.path.isfile(stub.app.art_replace[target]))
+        self.assertIn("load", ran)
+
+    def test_select_map_preview_runs_off_the_window_thread(self):
+        """The Art tab's campaign-select map preview: drawn as long work too (learning where the map lies in a
+        Medieval II mod's pictures takes seconds the first time); an older drawing that ends after a newer one
+        started is dropped."""
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        from campaign_editor import gui_art
+        ran, shown = [], []
+        stub = self._art_stub(ran)
+        stub.app.sel_map = {}
+        stub.v_draw = NS(set=lambda v: None, get=lambda: False)
+        stub.v_open = NS(get=lambda: True)
+        stub.b_colour = None
+        stub._state_text = lambda: None
+        stub.colour = lambda: (200, 30, 30)
+        stub._show_select_map = lambda im, error: shown.append(im)
+        with mock.patch.object(gui_art.theme, "paint", lambda *a: None), \
+                mock.patch.object(gui_art.FA, "draw_select_map", return_value="picture") as drawn:
+            gui_art.ArtEditor.draw_map(stub)
+            gui_art.ArtEditor.draw_map(stub)
+            self.assertFalse(drawn.called)                      # nothing drawn on the window's thread
+            (_, w1, d1), (_, w2, d2) = ran
+            d2(w2(lambda t: None), None)
+            d1(w1(lambda t: None), None)                        # the older one ends last: not shown
+        self.assertEqual(shown, ["picture"])
+
 
 if __name__ == "__main__":
     unittest.main()
