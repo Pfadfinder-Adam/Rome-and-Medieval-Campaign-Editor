@@ -8153,6 +8153,8 @@ def main():
                     if app.pending_parts():           # not all written (refused, or the window was cancelled)
                         return
         app._closing = True                       # from here a fault is only logged, no window opens
+        from . import cores
+        cores.cancel()                            # a deep Check still running: its processes end, its result dropped
         app.save_session()
         try:
             app.destroy()
@@ -8162,4 +8164,6 @@ def main():
     import atexit
     atexit.register(app.save_session)             # also when the window goes another way
     app.mainloop()
+    from . import cores
+    cores.cancel()                                # however the window went: no work left keeping the program alive
     lastwords.stop()                              # the usual end: nothing to tell next time

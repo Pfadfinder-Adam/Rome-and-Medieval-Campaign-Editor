@@ -520,5 +520,43 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(plan.stale_on_disk(), [strat])
 
 
+    def test_closing_the_editor_stops_a_deep_check_spread_over_the_cores(self):
+        """The deep Check's pieces run in a pool of processes started beside the window: closing the editor while it
+        ran left the program alive until every queued piece was done. Closing now stops the pool and ends its
+        processes; the Check's result is dropped."""
+        import threading
+        import time
+        from campaign_editor import cores
+        self.addCleanup(cores._stopped.clear)
+        got, procs = {}, []
+
+        def work():
+            try:
+                got["out"] = cores.run_all(time.sleep, [(30,)] * 6, workers=2)
+            except Exception as e:                    # noqa: BLE001
+                got["error"] = e
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+        for _ in range(200):                          # the pool's processes started
+            with cores._lock:
+                pools = list(cores._live)
+            procs = [p for ex in pools for p in (getattr(ex, "_processes", None) or {}).values()]
+            if len(procs) == 2 and all(p.is_alive() for p in procs):
+                break
+            time.sleep(0.05)
+        self.assertEqual(len(procs), 2)
+        t0 = time.time()
+        cores.cancel()
+        th.join(10)
+        self.assertFalse(th.is_alive())
+        self.assertLess(time.time() - t0, 10)
+        self.assertIsInstance(got.get("error"), cores.Cancelled)
+        for p in procs:
+            p.join(5)
+            self.assertFalse(p.is_alive())
+        with self.assertRaises(cores.Cancelled):      # nothing more is started once the editor is closing
+            cores.run_all(time.sleep, [(0,), (0,)], workers=1)
+
+
 if __name__ == "__main__":
     unittest.main()
