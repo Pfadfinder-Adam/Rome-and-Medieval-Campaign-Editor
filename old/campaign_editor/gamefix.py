@@ -731,7 +731,7 @@ def unpack(need, log=None):
         if log:
             log("copied %s next to the unpacker" % d)
     if need.get("bat"):
-        cmd = ["cmd", "/c", os.path.basename(need["bat"])]
+        cmd = ["cmd", "/c", need["bat"]]             # the whole path: found also where cmd does not look in its folder
     else:
         cmd = [need["unpacker"], "--source=%s" % need.get("source", "../../packs/*.pack"), "--destination=../../"]
         if need.get("base"):
@@ -740,7 +740,10 @@ def unpack(need, log=None):
     # files in the target folder - are you sure' - each wants 'y' (a newline alone reads as no: it ends with exit 0
     # and nothing unpacked - a tester's Kingdoms campaign, then Steam's Medieval II with two answers given); more 'y'
     # lines than questions do no harm, the batch's closing 'pause' takes one
-    run = subprocess.run(cmd, cwd=folder, input=b"y\r\n" * 8, stdout=subprocess.PIPE,
+    # the game's .bat names unpacker.exe without a path: with NoDefaultCurrentDirectoryInExePath set (a hardened
+    # Windows, some tools set it) cmd does not look in its own folder and says 'not recognized' - taken out here
+    env = {k: v for k, v in os.environ.items() if k.lower() != "nodefaultcurrentdirectoryinexepath"}
+    run = subprocess.run(cmd, cwd=folder, input=b"y\r\n" * 8, stdout=subprocess.PIPE, env=env,
                          stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = run.stdout.decode("latin-1", "replace")
     data = need.get("data") or os.path.join(need["game"], "data")
