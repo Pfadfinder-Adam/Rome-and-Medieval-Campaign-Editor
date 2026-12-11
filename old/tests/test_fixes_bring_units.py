@@ -207,6 +207,31 @@ class BringBuildingsTest(unittest.TestCase):
         self.assertNotIn("pyramid", text)
         self.assertTrue(any("'pyramid' of temple_pagan" in w for _, w in plan.warnings))
 
+    def test_a_building_whose_levels_have_a_plus_in_their_names_is_brought(self):
+        """Level names may hold '+' (a granary's grain+1 .. grain+2; the game reads them). Bringing such a chain was
+        refused ('letters, digits and _ only'), and when this mod had the level already its free name grain+1_2 was
+        refused as well, and the levels were not renamed in the chain's lines."""
+        chain = ("building granary\n{\n    levels grain+1 grain+2\n    {\n"
+                 "        grain+1 requires factions { alpha, }\n        {\n"
+                 "            settlement_min town\n            upgrades\n            {\n                grain+2\n"
+                 "            }\n        }\n        grain+2 requires factions { alpha, }\n        {\n"
+                 "            settlement_min city\n            upgrades\n            {\n            }\n        }\n"
+                 "    }\n}\n")
+        plan, text = self.bring(chain, "", ["granary"])
+        self.assertIn("levels grain+1 grain+2", text)
+        self.assertIn("        grain+1 requires factions { alpha, }", text)
+        other = chain.replace("granary", "storehouse")
+        plan, text = self.bring(chain, other, ["granary"])
+        got = text.split("building granary", 1)[1]
+        self.assertIn("levels grain+1_2 grain+2_2", got)
+        self.assertIn("grain+1_2 requires factions", got)
+        self.assertIn("                grain+2_2\n", got)
+        self.assertNotIn("grain+1 ", got)
+        from campaign_editor.editors import renamed_chain_lines
+        self.assertEqual(renamed_chain_lines(["    levels grain+1 grain", "    grain requires x"], "c", "d",
+                                             {"grain": "corn"}),
+                         ["    levels grain+1 corn", "    corn requires x"])
+
 
 def _mdb_model(name, skel, first=False):
     from campaign_editor import modeldb as MDB

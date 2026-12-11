@@ -575,7 +575,9 @@ def renamed_chain_lines(src_lines, src_chain, new_chain, level_names):
     words[src_chain] = new_chain
 
     def swap(text):
-        return re.sub(r"\b[A-Za-z0-9_]+\b", lambda m: words.get(m.group(0), m.group(0)), text)
+        # a level name may hold '+' or '-' (grain+1): it is one word
+        return re.sub(r"(?<![A-Za-z0-9_+\-])[A-Za-z0-9_+\-]+(?![A-Za-z0-9_+\-])",
+                      lambda m: words.get(m.group(0), m.group(0)), text)
     lines = []
     for text in src_lines:
         code = strip_comment(text).strip()

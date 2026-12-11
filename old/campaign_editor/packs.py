@@ -2150,9 +2150,12 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
             if fd.key == "levels":
                 taken_levels.update(x.lower() for x in fd.value.split())
                 levels_here[name.lower()] = fd.value.split()
+    # a level name may hold '+' and '-' too (a granary's grain+1 - the game reads them); a chain's only when the
+    # chain brought has them in its own name already
     for old, new in list(chain_names.items()) + list(level_names.items()):
-        if not _re.match(r"^[A-Za-z0-9_]+$", new or ""):
-            raise ValueError("'%s': letters, digits and _ only" % new)
+        loose = old in level_names or not _re.match(r"^[A-Za-z0-9_]+$", old or "")
+        if not _re.match(r"^[A-Za-z0-9_+\-]+$" if loose else r"^[A-Za-z0-9_]+$", new or ""):
+            raise ValueError("'%s': letters, digits and _ only%s" % (new, " (and + or -)" if loose else ""))
     for old, new in chain_names.items():
         if new.lower() in taken_chains:
             raise ValueError("a building chain '%s' exists in this mod already" % new)
@@ -2220,7 +2223,8 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 else:
                     plan.warn(f, "%s: a line with several factions groups (REX) kept as it is - check it in the "
                                  "Buildings" % (head[0] if head else "?"))
-            text = _re.sub(r"(building_present_min_level\s+([A-Za-z0-9_]+)\s+)([A-Za-z0-9_]+)", level_here, text)
+            text = _re.sub(r"(building_present_min_level\s+([A-Za-z0-9_+\-]+)\s+)([A-Za-z0-9_+\-]+)", level_here,
+                           text)
             text, out_ = fit_line(text, conds)
             gone += [c for c in out_ if c not in gone]
             if text is None:
@@ -2252,7 +2256,7 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 plan.warn(f, "%s turns into '%s' when a city becomes a castle (or back) - this mod has no such "
                              "building; change its convert_to line in Buildings" % (
                                  chain_names.get(bd["chain"], bd["chain"]), m.group(1)))
-            for m in _re.finditer(r"building_present(?:_min_level)?\s+([A-Za-z0-9_]+)", strip_comment(text)):
+            for m in _re.finditer(r"building_present(?:_min_level)?\s+([A-Za-z0-9_+\-]+)", strip_comment(text)):
                 if m.group(1) not in have_chains and m.group(1) not in chain_names:
                     plan.warn(f, "%s needs the building '%s', which this mod has not - the game may refuse it; "
                                  "change that requires line in Buildings" % (
