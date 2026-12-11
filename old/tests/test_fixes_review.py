@@ -165,6 +165,38 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(built, [False, False])
         self.assertEqual(written, ["rules", "the brought faction"])
 
+    def test_the_parse_cache_is_safe_from_two_threads(self):
+        """The set-up check reads files beside the window, both through one parse cache: dropping its oldest entry
+        from two threads at once raised KeyError / RuntimeError (the load or the check stopped)."""
+        import threading
+        from unittest import mock
+        from campaign_editor import textio
+        files = [textio.TextFile("/x/f%d.txt" % i, ["line %d" % i], "latin-1", False) for i in range(400)]
+        errors = []
+
+        def parse(f):
+            return len(f.raw)
+
+        def hammer(n):
+            try:
+                for k in range(30):
+                    for f in files[n::4]:
+                        textio.parsed_once(parse, f)
+            except Exception as e:
+                errors.append(e)
+        was = sys.getswitchinterval()
+        sys.setswitchinterval(1e-6)
+        try:
+            with mock.patch.object(textio, "_PARSED", {}), mock.patch.object(textio, "_PARSED_MAX", 8):
+                threads = [threading.Thread(target=hammer, args=(n,)) for n in range(4)]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+        finally:
+            sys.setswitchinterval(was)
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

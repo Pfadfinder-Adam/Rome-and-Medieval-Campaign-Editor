@@ -18,6 +18,7 @@ Lines handed out by .text(i) have the "\\r" removed; lines added through
 import codecs
 import os
 import stat
+import threading
 import time
 
 
@@ -164,6 +165,7 @@ def _language_table(path):
 
 _PARSED = {}
 _PARSED_MAX = 1024
+_PARSED_LOCK = threading.Lock()
 
 
 def parsed_once(fn, f):
@@ -174,12 +176,17 @@ def parsed_once(fn, f):
     sig = hash("\n".join(f.raw))
     where = os.path.normcase(os.path.abspath(f.path)) if f.path else id(f)
     key = (fn.__module__, fn.__name__, where, sig)
-    got = _PARSED.pop(key, None)
-    if got is None:
-        got = (fn(f),)
+    with _PARSED_LOCK:                  # the set-up check reads files beside the window: one at a time here
+        got = _PARSED.pop(key, None)
+        if got is not None:
+            _PARSED[key] = got          # newest last
+            return got[0]
+    got = (fn(f),)                      # worked out outside the lock: the other thread is not held meanwhile
+    with _PARSED_LOCK:
+        _PARSED.pop(key, None)
         while len(_PARSED) >= _PARSED_MAX:
             del _PARSED[next(iter(_PARSED))]
-    _PARSED[key] = got                  # newest last
+        _PARSED[key] = got
     return got[0]
 
 
