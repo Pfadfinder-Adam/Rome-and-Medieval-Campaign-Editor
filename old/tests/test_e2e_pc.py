@@ -39,5 +39,57 @@ class UnpackTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.game, "data", "descr_sm_factions.txt")))
 
 
+class LoadAnotherModTest(unittest.TestCase):
+    def setUp(self):
+        from campaign_editor import log, minimod
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        saved = log._home, log._path
+        log._home, log._path = os.path.join(self.tmp, "home"), None       # the PC's own settings are not read
+        os.makedirs(log._home)
+        self.addCleanup(lambda: setattr(log, "_home", saved[0]) or setattr(log, "_path", saved[1]))
+        self.a = minimod.make(os.path.join(self.tmp, "a"))
+        self.b = minimod.make(os.path.join(self.tmp, "b"))
+        # mod b: alpha is in descr_sm_factions.txt but not in its campaign (as england in Kingdoms' Crusades)
+        strat = minimod.STRAT
+        start = strat.index(";#####>\nfaction\talpha")
+        end = strat.index(";#####<", start) + len(";#####<\n")
+        strat = strat[:start] + strat[end:]
+        strat = strat.replace("playable\n\talpha\nend", "playable\nend").replace("sub_faction alpha, ", "")
+        strat = "\n".join(line for line in strat.split("\n") if not line.startswith(("core_attitudes",
+                                                                                    "faction_relationships")))
+        write(os.path.join(self.b, "world", "maps", "campaign", "test", "descr_strat.txt"), strat)
+
+    def test_faction_of_the_mod_before_not_in_the_new_campaign_no_error_box(self):
+        """Edit faction on british_isles' england, then Load Crusades: an error box 'england is a faction of the mod
+        but is not in the campaign' on an ordinary load - the faction picked for the mod before was kept because it
+        is in the new mod's descr_sm_factions.txt, though not in its campaign."""
+        try:
+            from campaign_editor import gui, settings
+            app = gui.App()
+        except Exception as e:                           # no tkinter / display: not tested here
+            self.skipTest("no window: %s" % e)
+        errors = []
+        try:
+            with mock.patch.object(settings, "put", lambda k, v: None), \
+                    mock.patch("tkinter.messagebox.showinfo"), \
+                    mock.patch("tkinter.messagebox.showerror", lambda *a, **k: errors.append(a)), \
+                    mock.patch("campaign_editor.gui_util.ask_choice", lambda *a, **k: k.get("cancel", 0)):
+                app.v_path.set(self.a)
+                app.load()
+                app.v_work.set("edit")
+                app.work_changed()
+                app.v["template"].set("alpha")
+                app.template_changed()
+                self.assertEqual(errors, [])
+                app.v_path.set(self.b)
+                app.load()
+                app.update()
+            self.assertEqual(errors, [])
+            self.assertNotEqual(app.v["template"].get(), "alpha")          # not the faction Crusades lacks
+        finally:
+            app.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

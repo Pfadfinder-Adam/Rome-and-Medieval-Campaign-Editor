@@ -4909,6 +4909,8 @@ class App(tk.Tk):
             # screen): it is read again from this mod's files - the same faction when this mod has it, else its
             # first one
             have = [n for n, _ in self.mod.factions()]
+            if self.editing() and self.strat:            # to edit: only one this campaign holds (england of
+                have = [n for n in have if self.strat.faction(n)]   # Crusades' list is in no campaign of it)
             self.editing_now = None
             if self.v["template"].get().strip() not in have:
                 self.v["template"].set(next((n for n in have if n != "slave"), ""))
@@ -5398,8 +5400,11 @@ class App(tk.Tk):
         # after Apply (which reloads) or a campaign change, the edited faction is read
         # afresh: its towns as they are now, never a stale list from before
         t = self.v["template"].get().strip()
-        if t and t not in {n for n, _ in self.mod.factions()}:
-            self.v["template"].set("")               # a faction of the mod loaded before (france in a Rome mod)
+        if t and (t not in {n for n, _ in self.mod.factions()}
+                  or self.editing() and not (self.strat and self.strat.faction(t))):
+            # a faction of the mod loaded before (france in a Rome mod) - or, to edit, one this campaign does not
+            # hold (british_isles' england, then Crusades: an error box on an ordinary load)
+            self.v["template"].set("")
             t = ""
         if self.editing() and t and self.strat.faction(t):
             self.load_existing()
