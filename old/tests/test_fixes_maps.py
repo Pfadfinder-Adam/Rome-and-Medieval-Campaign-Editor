@@ -17,6 +17,11 @@ def put(path, data=b""):
         fh.write(data if isinstance(data, bytes) else data.encode("latin-1"))
 
 
+def _bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="fixmaps_")
@@ -231,6 +236,87 @@ class NewModFromPackedMod(Base):
         old = os.path.join(base, "packs", "fix.pack")
         self.assertIn("mods/americas/data/b.txt", G.read_index(old))
         self.assertFalse(os.path.samefile(old, new))
+
+
+class BiggerMapSplit(Mini):
+    """A map split between the campaign's folder (map_regions.tga) and world/maps/base (the heights, REX / M2EX's
+    16-bit heights, descr_terrain.txt, the custom battle map tiles)."""
+
+    def setUp(self):
+        super().setUp()
+        import struct
+        from campaign_editor.minimod import write, write_tga
+        d = os.path.join(self.root, "data", "world", "maps")
+        self.camp, self.base = os.path.join(d, "campaign", "test"), os.path.join(d, "base")
+        hp = [[(0, 0, 253) if x < 2 else (51, 51, 51) for x in range(9)] for y in range(9)]
+        write(os.path.join(self.base, "descr_terrain.txt"),
+              "width 4\nheight 4\nmax_land_height 2000\nmin_sea_height -100\n")
+        write_tga(os.path.join(self.base, "map_heights.tga"), 9, 9, hp)
+        put(os.path.join(self.base, "map_heights_ex.png"), b"\x89PNG old")
+        write(os.path.join(self.base, "custom_tiles_db.txt"), ";name x y map\nford 1 2 ford.wfc\n")
+        self.struct = struct
+        self.before = {n: _bytes(os.path.join(self.base, n)) for n in os.listdir(self.base)}
+
+    def png_size(self, path):
+        with open(path, "rb") as fh:
+            head = fh.read(33)
+        self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n")
+        return self.struct.unpack(">2I", head[16:24]) + (head[24],)
+
+    def check_written(self):
+        from campaign_editor.tga import read_tga
+        self.assertEqual({n: _bytes(os.path.join(self.base, n)) for n in os.listdir(self.base)},
+                         self.before)                                       # base as it was
+        h = read_tga(os.path.join(self.camp, "map_heights.tga"))
+        self.assertEqual((h.width, h.height), (25, 25))
+        with open(os.path.join(self.camp, "descr_terrain.txt"), encoding="latin-1") as fh:
+            self.assertIn("width 12", fh.read())
+        self.assertEqual(self.png_size(os.path.join(self.camp, "map_heights_ex.png")), (25, 25, 16))
+        with open(os.path.join(self.camp, "custom_tiles_db.txt"), encoding="latin-1") as fh:
+            self.assertIn("ford 4 7 ford.wfc", fh.read())
+
+    def test_whole_x3_writes_every_map_file_at_the_new_size(self):
+        from campaign_editor import upscale
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        files = upscale.map_files(ModData(self.root), "test")
+        self.assertEqual(files["map_heights.tga"],
+                         (os.path.join(self.base, "map_heights.tga"), os.path.join(self.camp, "map_heights.tga")))
+        plan = Plan(ModData(self.root), "map", "map_x3", {})
+        upscale.plan_upscale(plan, "test")
+        plan.apply()
+        self.check_written()
+
+    def test_x3_step_by_step_writes_every_map_file_at_the_new_size(self):
+        from campaign_editor import upsteps as US
+        from campaign_editor.moddata import ModData
+        st = {}
+        for k in range(len(US.STEPS)):
+            plan, _ = US.plan_step(ModData(self.root), "test", k, st)
+            bdir = plan.apply()
+            US.check_step(ModData(self.root), "test", k, st)
+            if k == 0:
+                st["bdir"] = bdir
+                # the old heights for the later steps: base's, the one the game read before step 1
+                self.assertEqual(US.old(ModData(self.root), st, os.path.join(self.camp, "map_heights.tga"), "test"),
+                                 os.path.join(self.base, "map_heights.tga"))
+        self.check_written()
+
+
+class BiggerMapCustomTiles(Mini):
+    def test_custom_battle_map_tiles_move_with_the_map(self):
+        """custom_tiles_db.txt in the campaign's folder: each tile to its block's middle, like the towns."""
+        from campaign_editor import upscale
+        from campaign_editor.minimod import write
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        camp = os.path.dirname(self.strat())
+        write(os.path.join(camp, "custom_tiles_db.txt"), "tarquinii\t0\t3\tmap.wfc\n;old 1 1 x\n")
+        plan = Plan(ModData(self.root), "map", "map_x3", {})
+        upscale.plan_upscale(plan, "test")
+        plan.apply()
+        with open(os.path.join(camp, "custom_tiles_db.txt"), encoding="latin-1") as fh:
+            self.assertEqual(fh.read().splitlines(), ["tarquinii\t1\t10\tmap.wfc", ";old 1 1 x"])
 
 
 if __name__ == "__main__":
