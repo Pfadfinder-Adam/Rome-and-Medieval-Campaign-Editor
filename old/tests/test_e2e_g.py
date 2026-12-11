@@ -75,6 +75,25 @@ class TestE2EG(unittest.TestCase):
             self.assertEqual(said.call_count, 1, out)
             self.assertIn("could not be saved", said.call_args[0][1])
 
+    def test_picture_library_add_and_take_out_of_a_gone_file_say_so(self):
+        """Interface > Picture library: Add pictures... of a file gone meanwhile, and Take it out of my library of a
+        file already gone: a message - not the editor's fault window; the list is drawn again."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from campaign_editor import gui_interface_own as OWN
+        lib = os.path.join(self.tmp, "lib")
+        filled = []
+        fake = SimpleNamespace(fill=lambda: filled.append(1))
+        fake._take_out = lambda p: OWN.Library._take_out(fake, p)
+        gone = os.path.join(self.tmp, "gone.png")
+        with mock.patch.object(OWN, "library_dir", lambda: lib), \
+                mock.patch.object(OWN.filedialog, "askopenfilenames", return_value=(gone,)), \
+                mock.patch.object(OWN.messagebox, "showerror") as said:
+            OWN.Library.add(fake)
+            fake._take_out(os.path.join(lib, "gone.png"))
+        self.assertEqual(said.call_count, 2)
+        self.assertEqual(len(filled), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

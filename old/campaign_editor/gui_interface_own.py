@@ -458,13 +458,23 @@ class Library(tk.Toplevel):
     def add(self):
         files = filedialog.askopenfilenames(parent=self, title="Pictures for my library", filetypes=PICTURES)
         if files:
-            add_to_library(files)
+            try:
+                add_to_library(files)
+            except OSError as e:                     # a file gone or unreadable, the library folder refusing it
+                messagebox.showerror(TITLE, "Not every picture could be put in the library: %s" % e, parent=self)
             self.fill()
+
+    def _take_out(self, path):
+        try:
+            os.remove(path)
+        except OSError as e:
+            messagebox.showerror(TITLE, "%s could not be taken out: %s" % (os.path.basename(path), e), parent=self)
+        self.fill()
 
     def forget(self, e, path):
         m = tk.Menu(self, tearoff=False)
         m.add_command(label="Take %s out of my library" % os.path.basename(path),
-                      command=lambda: (os.remove(path), self.fill()))
+                      command=lambda: self._take_out(path))
         try:
             m.tk_popup(e.x_root, e.y_root)
         finally:
