@@ -257,16 +257,19 @@ def tree_problems(tree, people):
     return sorted(set(out))
 
 
-def age_warnings(tree, people):
+def age_warnings(tree, people, least=12):
+    """A father less than `least` years (the mod's parent_to_child_min_age_diff, 12 by default) older than a child:
+    the games only log it ('Parent is not old enough to father this child') and go on. The mother is not checked."""
     by = {p["name"]: p for p in people}
     out = []
     for father, wife, kids in tree:
-        for parent in (father, wife):
-            pa = (by.get(parent) or {}).get("age")
-            for k in kids:
-                ka = (by.get(k) or {}).get("age")
-                if pa is not None and ka is not None and pa - ka < 14:
-                    out.append("%s (%d) is only %d years older than the child %s (%d)" % (parent, pa, pa - ka, k, ka))
+        pa = (by.get(father) or {}).get("age")
+        for k in kids:
+            ka = (by.get(k) or {}).get("age")
+            if pa is not None and ka is not None and pa - ka < least:
+                out.append("%s (%d) is only %d years older than his child %s (%d) - the game logs 'Parent is not old "
+                           "enough to father this child' (the mod's least gap is %d) and goes on"
+                           % (father, pa, pa - ka, k, ka, least))
     return out
 
 
@@ -633,7 +636,8 @@ def apply(plan, f, faction, opts):
     bad = tree_problems(tree, after)
     if bad:
         raise ValueError("family tree of %s: %s" % (faction, "; ".join(bad)))
-    for w in age_warnings(tree, after):
+    from .limits import family_age
+    for w in age_warnings(tree, after, family_age(plan.mod, "parent_to_child_min_age_diff")):
         plan.warn(f, w)
     for n in opts.get("new") or []:
         if n["name"] not in tied:

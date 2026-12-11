@@ -96,13 +96,13 @@ def manhood_age(mod):
     return family_age(mod, "age_of_manhood")
 
 
-FAMILY_AGES = {"age_of_manhood": 16, "daughters_age_of_consent": 12}
+FAMILY_AGES = {"age_of_manhood": 16, "daughters_age_of_consent": 12, "parent_to_child_min_age_diff": 12}
 
 
 def family_age(mod, key):
-    """A family tree age setting (`age_of_manhood`, `daughters_age_of_consent`) as the engine reads it: Rome + REX
-    from descr_ex.txt (defaults 16 / 12; the original RomeTW.exe has them fixed at the
-    same), Medieval II from descr_campaign_db.xml's family_tree block (the mod's copy, else the
+    """A family tree age setting (`age_of_manhood`, `daughters_age_of_consent`, `parent_to_child_min_age_diff`) as
+    the engine reads it: Rome + REX from descr_ex.txt (defaults 16 / 12 / 12; the original RomeTW.exe has them fixed
+    at the same), Medieval II from descr_campaign_db.xml's family_tree block (the mod's copy, else the
     game's) - vanilla Medieval II's own file says 16 for both, not 12."""
     import re
     from .newmod import game_of

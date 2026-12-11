@@ -210,6 +210,23 @@ class FixesTest(unittest.TestCase):
         write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "faction_unlock  all\n")
         self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), [])
 
+    # ---- C13: the family tree's age gap is the mod's parent_to_child_min_age_diff, the father's only ----
+    def test_age_gap_follows_the_mods_setting(self):
+        from campaign_editor.family import age_warnings
+        from campaign_editor.limits import family_age
+        people = [{"name": "Odo", "age": 30}, {"name": "Ada", "age": 20}, {"name": "Kid", "age": 17}]
+        tree = [["Odo", "Ada", ["Kid"]]]
+        self.assertEqual(age_warnings(tree, people), [])                 # 13 years: past 12, the mother not checked
+        got = age_warnings(tree, people, 14)
+        self.assertEqual(len(got), 1)
+        self.assertIn("Odo (30) is only 13 years older than his child Kid (17)", got[0])
+        self.assertEqual(family_age(ModData(self.root), "parent_to_child_min_age_diff"), 12)
+        write(os.path.join(self.root, "data", "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        write(os.path.join(self.root, "data", "descr_campaign_db.xml"),
+              "<campaign_db>\n  <family_tree>\n    <parent_to_child_min_age_diff uint=\"15\"/>\n  </family_tree>\n"
+              "</campaign_db>\n")
+        self.assertEqual(family_age(ModData(self.root), "parent_to_child_min_age_diff"), 15)
+
 
 if __name__ == "__main__":
     unittest.main()
