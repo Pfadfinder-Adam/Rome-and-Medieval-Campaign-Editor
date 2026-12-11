@@ -216,6 +216,48 @@ class NewFactionFixesTest(unittest.TestCase):
         clone.unit_cards(plan)
         self.assertFalse([w for _, w in plan.warnings if "brought_unit" in w], plan.warnings)
 
+    def test_new_faction_from_zero_takes_no_special_role_of_its_frame(self):
+        """New Faction > From zero could be made on the Pope or a horde as its frame and took that faction's own
+        role, its own buildings and settings. Its settings are now what most of its culture has, a line only one
+        faction has (the pope's role, a horde) left out, a building only the frame (or few) has not given to it, and
+        a plain faction is picked as the frame."""
+        from campaign_editor import clone, fromzero as Z
+        sm = ("faction\t\talpha\nculture\t\teastern\nspecial_faction_type\tpapal_faction\n"
+              "primary_colour\t\tred 1, green 2, blue 3\ncan_sap\t\t\tno ; the pope does not\n"
+              "triumph_value\t\t5\nhorde_unit\t\talpha general\nhorde_unit\t\talpha general\n\n")
+        for f, sap, tri in (("gamma", "yes", "3"), ("delta", "yes", "3"), ("eps", "yes", "3")):
+            sm += ("faction\t\t%s\nculture\t\teastern\nprimary_colour\t\tred 9, green 9, blue 9\n"
+                   "can_sap\t\t\t%s\ntriumph_value\t\t%s\n\n" % (f, sap, tri))
+        sm += "faction\t\tslave\nculture\t\tbarbarian\n"
+        write(os.path.join(self.d, "descr_sm_factions.txt"), sm)
+        write(os.path.join(self.d, "export_descr_buildings.txt"),
+              "\t\trecruit \"a\" 0 requires factions { alpha, }\n"
+              "\t\trecruit \"b\" 0 requires factions { alpha, gamma, delta, }\n"
+              "\t\trecruit \"c\" 0 requires factions { alpha, gamma, }\n"
+              "\t\trecruit \"d\" 0 requires factions { eastern, alpha, }\n")
+        with open(os.path.join(self.d, "export_descr_unit.txt"), "a", encoding="latin-1") as fh:
+            fh.write("".join("\ntype\t\teast unit %d\ndictionary\teast_%d\nownership\teastern\n" % (i, i)
+                             for i in range(6)))
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {"from_zero": "eastern"})
+        clone.sm_factions(plan)
+        clone.edb_factions(plan)
+        said = Z.zero_settings(plan, "eastern")
+        block = "\n".join(plan.files[mod.file("sm_factions")].texts()).split("faction\t\tbeta")[1].split("faction")[0]
+        self.assertNotIn("papal_faction", block)
+        self.assertNotIn("horde_unit", block)
+        self.assertIn("can_sap\t\t\tyes ; the pope does not", block)
+        self.assertIn("triumph_value\t\t3", block)
+        self.assertIn("primary_colour\t\tred 1, green 2, blue 3", block)
+        self.assertTrue(any("special_faction_type (left out: 1 of 4" in x for x in said))
+        edb = [x for x in plan.files[mod.file("edb")].texts() if x.strip()]
+        self.assertEqual([("beta" in x) for x in edb], [False, True, False, True])
+        self.assertEqual(Z.frame_faction(mod, "no such campaign", "eastern"), "delta")   # plain, not the pope
+        for opts in ({}, {"from_zero": "eastern", "common_units": False}):    # a copy, or 'keep its units': all
+            plan = Plan(mod, "alpha", "beta", opts)
+            clone.edb_factions(plan)
+            self.assertTrue(all("beta" in x for x in plan.files[mod.file("edb")].texts() if x.strip()))
+
 
 if __name__ == "__main__":
     unittest.main()

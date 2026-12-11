@@ -353,6 +353,17 @@ def edb_factions(plan):
     t, new = plan.template, plan.new
     f = plan.edit(path)
     n = 0
+    # New faction > From zero: a building, unit or bonus is its culture's when the list names more than half of the
+    # culture's factions - one the template has alone or with few (the Pope's, a horde's) is theirs, not the new
+    # faction's (as its units: the template's all kept when the modder unticked it, or the culture shares too few)
+    zero = plan.opts.get("from_zero") and not plan.opts.get("bring") and plan.opts.get("common_units", True)
+    culture = (plan.opts.get("culture") or plan.mod.culture(t)) if zero else None
+    kin = [x for x, c in plan.mod.factions() if c == culture and x != "slave"] if zero else []
+    if kin:
+        from .fromzero import MIN_COMMON, template_units
+        if len(template_units(plan.mod, t, culture)[1]) < MIN_COMMON:
+            kin = []
+    skipped = [0]
     for i in range(len(f)):
         text = f.text(i)
         if "factions" not in text or t not in text:
@@ -361,6 +372,9 @@ def edb_factions(plan):
             inner = m.group(1)
             items = [x.strip() for x in inner.split(",")]
             if t not in items or new in items:
+                return m.group(0)
+            if len(kin) > 1 and culture not in items and len(set(items) & set(kin)) * 2 <= len(kin):
+                skipped[0] += 1
                 return m.group(0)
             body = inner.rstrip()
             if body.endswith(","):
@@ -371,6 +385,9 @@ def edb_factions(plan):
             f.set(i, out)
             n += 1
     plan.note(f, "%d requirement(s) extended to %s" % (n, new))
+    if skipped[0]:
+        plan.note(f, "%d requirement(s) not extended: %s has them with half of the %s factions or fewer - its own, "
+                     "not the culture's (Roster > By buildings gives them)" % (skipped[0], t, culture))
 
 
 def texture_lines(plan, key):

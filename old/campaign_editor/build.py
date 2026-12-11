@@ -150,6 +150,10 @@ def build(mod, campaign, template, new, opts):
         # New faction > From zero: only the units its culture shares, not the template's own (Roster gives its own)
         from .fromzero import take_template_units
         take_template_units(plan, campaign, opts.get("culture") or mod.culture(template))
+    if opts.get("from_zero") and not opts.get("bring"):
+        # ... and its settings are its culture's: no papal role, horde or other line of the template's own
+        from .fromzero import zero_settings
+        zero_settings(plan, opts.get("culture") or mod.culture(template))
     clone.texture_lines(plan, "model_battle")
     clone.texture_lines(plan, "model_strat")
     from .modeldb import plan_add_faction

@@ -12,7 +12,7 @@ whole culture, not one faction's.
 import re
 
 from .namelists import Kept
-from .textio import tokens
+from .textio import strip_comment, tokens
 
 ALIKE = 60          # traces.NEAR: two colours this close look alike on the map
 FAR = 110           # a suggested colour is at least this far from every faction's
@@ -46,15 +46,22 @@ def _owned(mod):
 
 def frame_faction(mod, campaign, culture):
     """The faction of the culture the new one's lines are made from: one in the campaign before one that is not,
-    then the one sharing the most units with its culture (the new faction starts with those - take_template_units),
-    then the one with the most units, then by name. None: the culture has no faction."""
+    then one with no line of its own (no papal role, no horde), then the one sharing the most units with its culture
+    (the new faction starts with those - take_template_units), then the one with the most units, then by name.
+    None: the culture has no faction."""
     from .build import _in_campaign
+    from .traces import sm_blocks
     owned = _owned(mod)
     got = culture_factions(mod, culture)
     if not got:
         return None
-    return sorted(got, key=lambda f: (not _in_campaign(mod, campaign, f), -len(template_units(mod, f, culture)[1]),
-                                      -owned.get(f, 0), f))[0]
+    _, have, n = culture_settings(mod, culture)
+    blocks = sm_blocks(mod)
+
+    def own_lines(f):       # lines only it (or few) has - the pope's role, a horde: a plain faction is the frame
+        return sum(1 for k in blocks.get(f, {}) if k not in OWN_LINES and few(have.get(k, 0), n))
+    return sorted(got, key=lambda f: (not _in_campaign(mod, campaign, f), own_lines(f),
+                                      -len(template_units(mod, f, culture)[1]), -owned.get(f, 0), f))[0]
 
 
 def _share(mine, theirs):
@@ -238,3 +245,78 @@ def take_template_units(plan, campaign, culture):
                                                 (" ..." if len(own) > 6 else ""),
                                                 "; its starting armies keep %s" % ", ".join(kept) if kept else ""))
     return own
+
+
+# descr_sm_factions.txt lines that are the new faction's own already: its name, culture, colours, pictures (Art and
+# the emblem step make them its own), movies
+OWN_LINES = {"faction", "culture", "primary_colour", "secondary_colour", "symbol", "rebel_symbol", "loading_logo",
+             "standard_index", "logo_index", "small_logo_index", "intro_movie", "victory_movie", "defeat_movie",
+             "death_movie"}
+
+
+def few(count, out_of):
+    """A line or a list held by this many of the culture's factions is one faction's own, not the culture's: half of
+    them or fewer (a culture of one faction: its lines are the culture's)."""
+    return out_of > 1 and count * 2 <= out_of
+
+
+def culture_settings(mod, culture, load=None):
+    """({field: words most of the culture's factions have}, {field: how many have it}, how many factions):
+    descr_sm_factions.txt read for New faction > From zero. A tie keeps the first faction's (the file's order)."""
+    from .traces import sm_blocks
+    blocks = sm_blocks(mod, load)
+    got = [blocks[f] for f in culture_factions(mod, culture) if f in blocks]
+    have, values = {}, {}
+    for b in got:
+        for k, v in b.items():
+            have[k] = have.get(k, 0) + 1
+            if isinstance(v, list):
+                values.setdefault(k, []).append(tuple(v))
+    most = {}
+    for k, vs in values.items():
+        best = max(vs, key=lambda v: (vs.count(v), -vs.index(v)))
+        most[k] = list(best)
+    return most, have, len(got)
+
+
+RE_FIELD = re.compile(r"^(\s*\S+)(\s+)(.*?)(\s*;.*)?$")
+
+
+def zero_settings(plan, culture):
+    """New faction > From zero: its descr_sm_factions.txt block holds what its CULTURE has, not the faction its
+    lines were made from: each setting as most of the culture's factions have it, and a line half of them or fewer
+    have is that faction's own and left out (Medieval II's papal_faction, a horde's lines). Returns the changes
+    said."""
+    mod, new = plan.mod, plan.new
+    f = plan.edit(mod.file("sm_factions"))
+    most, have, n = culture_settings(mod, culture, plan.edit)
+    if n <= 1:
+        return []
+    start = next((i for i in range(len(f)) if tokens(f.text(i))[:2] in (["faction", new], ["faction", new + ","])),
+                 None)
+    if start is None:
+        return []
+    end = start + 1
+    while end < len(f) and tokens(f.text(end))[:1] != ["faction"]:
+        end += 1
+    said, drop, dropped = [], [], set()
+    for i in range(start + 1, end):
+        tk = tokens(strip_comment(f.text(i)))
+        if not tk or tk[0] in OWN_LINES:
+            continue
+        key = tk[0]
+        if few(have.get(key, 0), n):
+            drop.append(i)
+            if key not in dropped:
+                dropped.add(key)
+                said.append("%s (left out: %d of %d %s factions have it)" % (key, have.get(key, 0), n, culture))
+        elif key in most and tk[1:] != most[key]:
+            m = RE_FIELD.match(f.text(i))
+            if m:
+                f.set(i, m.group(1) + m.group(2) + " ".join(most[key]) + (m.group(4) or ""))
+                said.append("%s %s (as most %s factions)" % (key, " ".join(most[key]), culture))
+    for i in reversed(drop):
+        f.delete(i, i + 1)
+    if said:
+        plan.note(f, "%s's settings are its culture's, not %s's: %s" % (new, plan.template, "; ".join(said)))
+    return said
