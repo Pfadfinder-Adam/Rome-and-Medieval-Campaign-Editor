@@ -309,14 +309,11 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     types = {u.type for u in units}
     say("UNITS: %d in export_descr_unit.txt (%d mercenaries, %d ships)" % (
         len(units), sum(u.mercenary for u in units), sum(u.category == "ship" for u in units)))
-    no_owner = [u.type for u in units if not u.ownership]
-    if no_owner:
-        # not an error in any of the games: 'Ownership missing from unit type '%s'. using all.' (RomeTW.exe,
-        # medieval2.exe, REX, M2EX) - every faction may have it
-        say("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
-            "missing ... using all'), e.g. %s" % (len(no_owner), ", ".join(no_owner[:3])))
     from .units import edu_problems, officers_over
     from .limits import engine_of, game_kind
+    no_owner = no_ownership_words([u.type for u in units if not u.ownership], engine_of(mod))
+    if no_owner:
+        (bad if no_owner[0] else say)(no_owner[1])
     from .units import projectile_names, unit_card
     from .models import mount_classes
     unit_problems = edu_problems(mod.load(mod.file("edu")).texts(), facs, game_kind(mod), engine_of(mod),
@@ -1505,6 +1502,21 @@ def mod_summary(mod, campaign=None):
         return "%d: %s" % (sum(tops.values()), ", ".join("%s %d" % kv for kv in tops.most_common(12)))
     part("own files", own_files)
     return "\n".join(out)
+
+
+def no_ownership_words(no_owner, engine):
+    """(fault, words) for the units with no ownership line, or None. Every game logs 'Ownership missing from unit
+    type ... using all.'; REX / M2EX then fail the whole unit file and the game does not start (their unit
+    readers), so it is a fault there; the original exes' next step is not known - a note."""
+    if not no_owner:
+        return None
+    if engine:
+        return True, ("export_descr_unit.txt: %d unit(s) without an ownership line, e.g. %s - %s stops loading the "
+                      "units ('Ownership missing from unit type ... using all' and then the game does not start); "
+                      "give each an 'ownership' line" % (len(no_owner), ", ".join(no_owner[:3]), engine[:-4]))
+    return False, ("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
+                   "missing ... using all'; REX / M2EX stop loading there - give each an 'ownership' line), e.g. %s"
+                   % (len(no_owner), ", ".join(no_owner[:3])))
 
 
 def river_problems(mod, campaign):

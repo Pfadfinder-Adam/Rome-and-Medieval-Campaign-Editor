@@ -78,6 +78,19 @@ class FixesTest(unittest.TestCase):
         self.assertEqual(missile("medieval2", "M2EX.exe"), [])
         self.assertEqual(len(missile("rome", None)), 2)                  # the original exe: ammo 2, range 20 m
 
+    # ---- C4: no ownership line under REX / M2EX ----
+    def test_unit_without_ownership_stops_the_engines(self):
+        from campaign_editor.check import check_mod
+        game, hlr = self._game()
+        self._edu(hlr, EDU.replace("ownership\talpha\n", "", 1))
+        found = []
+        text = check_mod(ModData(hlr), "test", found=found)
+        self.assertTrue([p for p in found if "without an ownership line" in p and "REX stops loading" in p], text)
+        found = []                                                       # the original exe: a note
+        self._edu(self.root, EDU.replace("ownership\talpha\n", "", 1))
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertFalse([p for p in found if "ownership line" in p])
+
 
 if __name__ == "__main__":
     unittest.main()
