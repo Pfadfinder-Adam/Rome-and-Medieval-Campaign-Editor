@@ -250,8 +250,9 @@ class ArtEditor(ttk.Frame):
         if not regions and a.strat and a.strat.faction(src_faction):
             regions = [st.region for st in a.strat.faction(src_faction).settlements]
         colour = a.colours.get("primary") or self._template_primary() or (200, 200, 200)
+        outline = a.colours.get("secondary") or self._template_primary("secondary_colour")   # the line round its land
         try:
-            im = FA.map_drawing(a.mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None)
+            im = FA.map_drawing(a.mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None, outline)
         except Exception as e:
             messagebox.showerror("Draw from the map", "Could not draw it: %s" % e, parent=self)
             return
@@ -737,12 +738,12 @@ class ArtEditor(ttk.Frame):
                 return got
         return FA.default_map_colour(a.colours.get("primary") or self._template_primary())
 
-    def _template_primary(self):
+    def _template_primary(self, key="primary_colour"):
         a = self.app
         t = a.v["template"].get().strip()
         try:
             from .edit import read_faction
-            return read_faction(a.mod, a.v_campaign.get(), t).get("primary_colour") if t else None
+            return read_faction(a.mod, a.v_campaign.get(), t).get(key) if t else None
         except Exception:
             return None
 

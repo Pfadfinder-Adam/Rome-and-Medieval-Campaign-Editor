@@ -79,6 +79,40 @@ class ArtUiTest(unittest.TestCase):
         grass = [m.getpixel((x, y)) for y in range(2, h - 2) for x in range(2, w // 2 - 3)]
         self.assertEqual(max(grass), 0)                          # the grass: kept
 
+    def test_select_map_drawn_from_the_map_has_the_secondary_colour_line(self):
+        """Draw from the map: the line round the faction's land is the faction's secondary colour, as the game draws
+        it - not black or white."""
+        from PIL import Image
+        import io
+        from campaign_editor import factionart as FA
+        from campaign_editor.plan import Plan
+        write(os.path.join(self.root, "data", "descr_sm_factions.txt"),
+              SM.replace("red 4, green 5, blue 6", "red 10, green 220, blue 10"))
+        mod = ModData(self.root)
+        plan = Plan(mod, "edit", "alpha", {})
+        self.assertTrue(FA.write_select_map(plan, "test", "alpha", ["A_R"], (200, 30, 30), from_map=True))
+        target = FA.map_name(mod.campaign_dir("test"), "alpha")
+        im = Image.open(io.BytesIO(plan.binaries[target])).convert("RGB")
+        line = [c for c in im.getdata() if c[1] > 200 and c[0] < 40 and c[2] < 40]
+        self.assertGreater(len(line), 50)
+
+    def test_select_map_keeps_the_faction_land_inside_the_frame(self):
+        """A mod whose select pictures show another part of the world: the drawn map is moved (and shrunk when it
+        must be) so the faction's land lies inside the frame with room round it, not on its edge or under it."""
+        from campaign_editor.factionart import select_view
+        frame, inner, size = (2.0, 2.0, 10.0, 10.0), (10, 10, 110, 90), (100, 60)
+        land = (80, 20, 95, 40)                   # tiles: far to the east, where the frame's window does not look
+        sx, sy, dx, dy = select_view(frame, inner, land, size)
+        left, right = land[0] * sx + dx, land[2] * sx + dx
+        top, bottom = land[1] * sy + dy, land[3] * sy + dy
+        self.assertGreaterEqual(left, inner[0] + 5)
+        self.assertLessEqual(right, inner[2] - 5)
+        self.assertGreaterEqual(top, inner[1])
+        self.assertLessEqual(bottom, inner[3])
+        # the map still fills the frame's window: no empty band beside it
+        self.assertLessEqual(dx, inner[0])
+        self.assertGreaterEqual(dx + size[0] * sx, inner[2])
+
 
 if __name__ == "__main__":
     unittest.main()
