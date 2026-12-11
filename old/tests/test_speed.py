@@ -209,6 +209,48 @@ class SpeedTest(unittest.TestCase):
                 im = Image.fromarray(a)
                 self.assertEqual(max_filtered(im, size).tobytes(), im.filter(ImageFilter.MaxFilter(size)).tobytes())
 
+    def test_ground_blend_by_parts_is_the_whole_blend(self):
+        """The 3D map's and the minimap's ground textures are mixed per ground only over the rows and columns where
+        that ground can weigh anything: the same picture, to the bit, as mixing each over the whole map."""
+        try:
+            import numpy as np
+            from campaign_editor import terrain3d as T3
+        except ImportError as e:
+            self.skipTest(str(e))
+
+        def whole(tex, gi, ci, k, period, bh, bw, rng):       # the blend as it was: every ground over the whole map
+            H, W = gi.shape
+            yy = np.broadcast_to((np.arange(bh) % period)[:, None], (bh, bw))
+            xx = np.broadcast_to((np.arange(bw) % period)[None, :], (bh, bw))
+            pair = np.where(gi < 0, -1, ci * tex.shape[1] + gi)
+            wobble = 1.0 + 0.8 * T3._smooth_up(rng.uniform(-1, 1, (H, W)).astype(np.float32), k)[:bh, :bw]
+            out = np.zeros((bh, bw, 3), np.float32)
+            total = np.full((bh, bw), 1e-6, np.float32)
+            for p in np.unique(pair):
+                if p < 0:
+                    continue
+                w = T3._smooth_up(T3._box3((pair == p).astype(np.float32)), k)[:bh, :bw]
+                w = np.clip(w * wobble, 0, None) ** 2
+                if not w.any():
+                    continue
+                c, g = divmod(int(p), tex.shape[1])
+                out += w[..., None] * tex[c, g][yy, xx]
+                total += w
+            out += (total <= 1e-6)[..., None] * tex[0, 0][yy, xx]
+            return out / total[..., None]
+        rng = np.random.default_rng(5)
+        for (H, W), k in (((9, 13), 3), ((17, 11), 4), ((5, 6), 1), ((12, 12), 6)):
+            tex = rng.uniform(0, 255, (2, 5, 8, 8, 3)).astype(np.float32)
+            gi = rng.integers(-1, 5, (H, W)).astype(np.int32)
+            gi[: H // 2, : W // 2] = 2                            # a ground of its own in one corner
+            gi[-1, -1] = 4
+            ci = rng.integers(0, 2, (H, W)).astype(np.int32)
+            a = T3._blended(tex, gi, ci, k, 8, H * k, W * k, np.random.default_rng(1))
+            b = whole(tex, gi, ci, k, 8, H * k, W * k, np.random.default_rng(1))
+            self.assertEqual(a.tobytes(), b.tobytes())
+            self.assertEqual(T3._smooth_up(gi.astype(np.float32), k, (2, 5, 1, 7)).tobytes(),
+                             T3._smooth_up(gi.astype(np.float32), k)[2:5, 1:7].tobytes())
+
     def _app(self):
         try:
             from campaign_editor import gui

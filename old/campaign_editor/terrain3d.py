@@ -193,11 +193,14 @@ def _upsample(a, k):
     return np.repeat(np.repeat(a, k, axis=0), k, axis=1)
 
 
-def _smooth_up(h, k):
-    """h (h, w) float made k times bigger, bilinear between the points."""
+def _smooth_up(h, k, part=None):
+    """h (h, w) float made k times bigger, bilinear between the points. part: (r0, r1, c0, c1) - only those rows and
+    columns of the bigger picture, the same values as the whole one has there."""
     hh, ww = h.shape
     ys = np.linspace(0, hh - 1, hh * k, dtype=np.float32)
     xs = np.linspace(0, ww - 1, ww * k, dtype=np.float32)
+    if part is not None:
+        ys, xs = ys[part[0]:part[1]], xs[part[2]:part[3]]
     y0 = np.floor(ys).astype(np.int32)
     x0 = np.floor(xs).astype(np.int32)
     y1, x1 = np.minimum(y0 + 1, hh - 1), np.minimum(x0 + 1, ww - 1)
@@ -252,16 +255,30 @@ def _blended(tex, gi, ci, k, period, bh, bw, rng):
     wobble = 1.0 + 0.8 * _smooth_up(rng.uniform(-1, 1, (H, W)).astype(np.float32), k)[:bh, :bw]
     out = np.zeros((bh, bw, 3), np.float32)
     total = np.full((bh, bw), 1e-6, np.float32)
+    # the points each row / column of the picture is drawn from (as _smooth_up takes them): a ground's weight is 0
+    # wherever both its points are outside the ground's 3 x 3 spread, so it is worked out only over the rows and
+    # columns that can hold any (a whole map's picture for each ground took seconds)
+    row0 = np.floor(np.linspace(0, H - 1, H * k, dtype=np.float32)).astype(np.int32)[:bh]
+    col0 = np.floor(np.linspace(0, W - 1, W * k, dtype=np.float32)).astype(np.int32)[:bw]
+    row1, col1 = np.minimum(row0 + 1, H - 1), np.minimum(col0 + 1, W - 1)
     for p in np.unique(pair):
         if p < 0:
             continue
-        w = _smooth_up(_box3((pair == p).astype(np.float32)), k)[:bh, :bw]
-        w = np.clip(w * wobble, 0, None) ** 2                 # squared: each ground firm at home, mixed at its edge
+        spread = _box3((pair == p).astype(np.float32))
+        rows, cols = np.flatnonzero(spread.any(1)), np.flatnonzero(spread.any(0))
+        if not len(rows):
+            continue
+        r0, r1 = int(np.searchsorted(row1, rows[0], "left")), int(np.searchsorted(row0, rows[-1], "right"))
+        c0, c1 = int(np.searchsorted(col1, cols[0], "left")), int(np.searchsorted(col0, cols[-1], "right"))
+        if r1 <= r0 or c1 <= c0:
+            continue
+        w = _smooth_up(spread, k, (r0, r1, c0, c1))
+        w = np.clip(w * wobble[r0:r1, c0:c1], 0, None) ** 2   # squared: each ground firm at home, mixed at its edge
         if not w.any():
             continue
         c, g = divmod(int(p), tex.shape[1])
-        out += w[..., None] * tex[c, g][yy, xx]
-        total += w
+        out[r0:r1, c0:c1] += w[..., None] * tex[c, g][yy[r0:r1, c0:c1], xx[r0:r1, c0:c1]]
+        total[r0:r1, c0:c1] += w
     # nowhere a land weight (the sea): the first texture, drawn over by the water later
     out += (total <= 1e-6)[..., None] * tex[0, 0][yy, xx]
     return out / total[..., None]
