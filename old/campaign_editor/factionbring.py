@@ -1541,6 +1541,57 @@ def own_culture(plan, src, faction, new):
         plan.warn(sm, "%s's culture %s is not in this mod - %s keeps its frame's culture" % (faction, culture, new))
 
 
+def bring_culture_pictures(plan, src, faction):
+    """The other mod's ui/<culture>/ pictures this mod (and the game under it) lacks, for the brought faction's culture
+    when this mod has that culture: a culture the mod has but never plays (Medieval II's mesoamerican: no event
+    pictures, no fort or watchtower icons, no interface) left the brought faction with 'Couldn't find image
+    data/ui/mesoamerican/eventpics/...' and 'UI image failed to load ... #fort.tga'. Building cards only of the levels
+    this mod's export_descr_buildings.txt has; a picture this mod has is never replaced. -> the number copied."""
+    try:
+        culture = src.culture(faction)
+    except Exception:
+        return 0
+    if not culture or culture not in {c for _, c in plan.mod.factions() if c}:
+        return 0                                        # a culture this mod lacks: the frame's (said by own_culture)
+    from .buildings import read_buildings
+    from .gamepacks import in_packs
+    levels = set()
+    edb = plan.mod.file("edb")
+    if edb:
+        try:
+            levels = {lv.name.lower() for b in read_buildings(plan.files.get(edb) or plan.mod.load(edb))
+                      for lv in b.levels}
+        except Exception:
+            levels = set()
+    got = {}
+    for d in reversed(src.dirs("ui/" + culture)):      # the game's first, the other mod's own over it
+        for root, _, files in os.walk(d):
+            rel = os.path.relpath(root, d).replace("\\", "/")
+            for name in files:
+                rp = name if rel == "." else rel + "/" + name
+                if rp.lower().startswith("buildings/"):
+                    stem = re.sub(r"_constructed$", "", os.path.splitext(name)[0].lstrip("#").lower())
+                    if not any(stem == lv or stem.endswith("_" + lv) for lv in levels):
+                        continue
+                got[rp.lower()] = (rp, os.path.join(root, name))
+    queued = {os.path.normcase(os.path.abspath(c[1])) for c in plan.copies}
+    roots = plan.mod.roots()
+    n = 0
+    for rp, path in sorted(got.values()):
+        rel = "ui/%s/%s" % (culture, rp)
+        if plan.mod.find(rel) or in_packs(roots, rel):
+            continue                                    # this mod's own (or the game's): kept
+        dst = plan.mod.own(os.path.join(plan.mod.data, "ui", culture, *rp.split("/")))
+        if os.path.normcase(os.path.abspath(dst)) in queued:
+            continue
+        plan.copy(path, dst)
+        n += 1
+    if n:
+        plan.note(None, "%d picture(s) of the culture %s this mod lacked brought from the other mod's ui/%s/ (event "
+                        "pictures, icons, portraits, interface)" % (n, culture, culture))
+    return n
+
+
 class Preview:
     """The mod as Apply will leave it for a brought faction's units and buildings - read only, for the window's tabs
     before Apply (the tester: only the Faction tab showed the brought faction, Units & armies and Buildings the
@@ -1636,6 +1687,7 @@ def overlay(plan, campaign, bring):
             else:
                 art[rel] = pic                          # a cut-out or another format: made to fit (Art's way)
         blank_frame_pictures(plan, campaign, set(art) | set(picks), folder)
+        bring_culture_pictures(plan, src, faction)
     _step("its symbol, movies and ways")
     bring_sm_files(plan, src, faction, new)
     bring_sm_ways(plan, src, faction, new)
