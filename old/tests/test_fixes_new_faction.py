@@ -169,6 +169,21 @@ class NewFactionFixesTest(unittest.TestCase):
         from campaign_editor.newmod import untouched_copies
         self.assertEqual([p for p in untouched_copies(data) if p.startswith(camp)], [])   # kept by Check too
 
+    def test_unit_cards_of_units_owned_by_the_faction_s_culture(self):
+        """Rome reads a culture name in a unit's ownership line as every faction of it: a new Roman faction owns
+        the peasants and the town watch ('ownership roman') and got grey cards - their copies were never made."""
+        from campaign_editor import clone
+        mod = ModData(self.root)
+        write(os.path.join(mod.data, "ui", "units", "alpha", "#culture_unit.tga"), "card")
+        plan = Plan(mod, "alpha", "beta", {})
+        sm = plan.edit(mod.file("sm_factions"))
+        sm.raw.extend(sm.make(x) for x in ["", "faction beta", "culture testculture"])
+        edu = plan.edit(mod.file("edu"))
+        edu.raw.extend(edu.make(x) for x in ["", "type culture unit", "dictionary culture_unit",
+                                             "ownership testculture, nobody"])
+        clone.unit_cards(plan)
+        self.assertIn(os.path.join(mod.data, "ui", "units", "beta", "#culture_unit.tga"), [d for _, d in plan.copies])
+
 
 if __name__ == "__main__":
     unittest.main()

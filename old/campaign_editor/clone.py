@@ -1025,13 +1025,25 @@ def unit_cards(plan):
     edu = plan.files.get(plan.mod.file("edu"))
     if edu is None:
         return
+    # an ownership line may name a culture (Rome reads a culture name there as every faction of it): the faction owns
+    # those units too - a new Roman faction got grey peasant and town watch cards ('ownership roman')
+    owners = {new}
+    smp = plan.mod.file("sm_factions")
+    sm = plan.files.get(smp) if smp else None
+    cur_f = None
+    for l in (sm.texts() if sm is not None else (plan.mod.load(smp).texts() if smp else [])):
+        tk = tokens(l)
+        if tk[:1] == ["faction"] and len(tk) > 1:
+            cur_f = tk[1]
+        elif cur_f == new and tk[:1] == ["culture"] and len(tk) > 1:
+            owners.add(tk[1].lower())
     dicts = []
     cur = None
     for l in edu.texts():
         tk = tokens(l)
         if tk[:1] == ["dictionary"] and len(tk) > 1:
             cur = tk[1]
-        elif tk[:1] == ["ownership"] and cur and new in tk[1:]:
+        elif tk[:1] == ["ownership"] and cur and owners & {w.rstrip(",").lower() for w in tk[1:]}:
             dicts.append(cur)
             cur = None
     planned = {os.path.normcase(d) for _, d in plan.copies}
