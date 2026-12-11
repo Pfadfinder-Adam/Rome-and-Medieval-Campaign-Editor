@@ -176,6 +176,7 @@ class ArtUiTest(unittest.TestCase):
             d2(w2(lambda t: None), None)
             d1(w1(lambda t: None), None)                        # the older one ends last: not shown
         self.assertEqual(shown, ["picture"])
+
     def test_raze_button_inside_the_capture_scroll_with_the_games_text_size(self):
         """Plugin Raze Settlement (Medieval II): the capture scroll is made for three buttons and the game gives it no
         name a script can find, so growing it never worked and the Raze button stood on the frame's bottom edge.
@@ -201,6 +202,7 @@ class ArtUiTest(unittest.TestCase):
         # the modder's settings of the plugin still read as before
         got = A.read_settings(A.by_key("raze_settlement"), text)
         self.assertIn("RAZE_BUTTON_LABEL", got)
+
     def test_view_in_3d_keeps_a_quiver_weighted_0_1(self):
         """View in 3D (Medieval II): a modder's re-exported archer has its quiver's points weighted 0 / 1 with a
         filler second bone - the game reads only the first weight (the turns blend w0 / 1 - w0, the first bone's
@@ -222,6 +224,7 @@ class ArtUiTest(unittest.TestCase):
             lifted = MV.pose_mesh(mesh, MV.Pose(rot, [(0, 2.5, 0)] + [None] * 19), sk)   # the man a step higher
             for got, want in zip(lifted.positions[2], (0.2, 4.5, -0.3)):
                 self.assertAlmostEqual(got, want, places=5)
+
     def test_view_in_3d_opens_rome_models_it_dropped(self):
         """View in 3D (Rome): siege engines, map resources, towers and some Barbarian Invasion men did not open, and
         shields, weapons and banner poles of some models were missing. Read as the game files are laid out: the
@@ -248,6 +251,7 @@ class ArtUiTest(unittest.TestCase):
         self.assertEqual([g.name for g in m.groups], ["plank"])
         self.assertEqual(m.positions, [(0.0, 1.0, 0.0), (1.0, 1.0, 0.0), (0.0, 2.0, 0.0)])   # from bone_a's place
         self.assertEqual(m.uvs[1], (10.0, 0.0))
+
     def test_set_up_check_on_load_runs_off_the_window_thread(self):
         """Load on a big mod: the set-up check (problems that stop the game from starting) ran on the window's
         thread after Load and held the window ('not responding'). It runs beside it; the question comes when it is
@@ -313,6 +317,7 @@ def _display():
 
 @unittest.skipUnless(_display(), "needs a display (run under xvfb-run with a small screen to see it)")
 class SettingsWindowTest(unittest.TestCase):
+
     def test_settings_window_stays_inside_the_screen(self):
         """Settings grew taller than the screen, ran under the task bar with Close out of reach: it opens inside
         the screen, its boxes scroll, Close stays in sight at the bottom, and it can be made smaller."""
