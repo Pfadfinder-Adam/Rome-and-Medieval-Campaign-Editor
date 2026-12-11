@@ -54,6 +54,31 @@ class ArtUiTest(unittest.TestCase):
         self.assertIn("red 40, green 50, blue 60", text)
         self.assertNotIn("247", text)
 
+    def test_recolour_keeps_the_ground_under_the_men(self):
+        """A green faction's unit picture: the grass the men stand on is green too. The other factions' copies are
+        other renders (the grass differs a little at every pixel) but keep the grass's hue, while the faction's
+        cloak changes hue with the faction: only the cloak is recoloured, the grass stays."""
+        from PIL import Image
+        from campaign_editor.recolour import masks
+        green, red, blue = (40, 160, 40), (160, 40, 40), (40, 40, 160)
+        w, h = 40, 20
+
+        def picture(cloak, shift):
+            im = Image.new("RGB", (w, h))
+            for y in range(h):
+                for x in range(w):
+                    if x < w // 2:          # grass: stripes of light and dark green, moved a pixel in each render
+                        im.putpixel((x, y), (50, 150, 40) if (x + shift) % 2 else (30, 100, 25))
+                    else:
+                        im.putpixel((x, y), cloak)
+            return im
+        im = picture(green, 0)
+        others = [(picture(red, 1), (red, None)), (picture(blue, 1), (blue, None))]
+        m = masks(im, (green, None), others)[0]
+        self.assertEqual(m.getpixel((w - 5, h // 2)), 255)        # the cloak: the faction's colour
+        grass = [m.getpixel((x, y)) for y in range(2, h - 2) for x in range(2, w // 2 - 3)]
+        self.assertEqual(max(grass), 0)                          # the grass: kept
+
 
 if __name__ == "__main__":
     unittest.main()
