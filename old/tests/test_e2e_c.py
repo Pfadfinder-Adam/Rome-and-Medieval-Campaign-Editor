@@ -115,5 +115,43 @@ class TerrainLevelBox(unittest.TestCase):
             root.destroy()
 
 
+class OwnMapOfAnotherCampaign(unittest.TestCase):
+    """A second campaign reading the same descr_regions.txt (world/maps/base's) but with its own map_regions.tga -
+    vanilla Medieval II's norman_prologue beside its imperial_campaign."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="e2ec_")
+        self.data = make_minimod(self.root)
+        maps = os.path.join(self.data, "world", "maps")
+        self.camp = os.path.join(maps, "campaign", "test")
+        self.other = os.path.join(maps, "campaign", "other")
+        self.base = os.path.join(maps, "base")
+        os.makedirs(self.other)
+        os.makedirs(self.base)
+        shutil.move(os.path.join(self.camp, "descr_regions.txt"), os.path.join(self.base, "descr_regions.txt"))
+        for n in ("descr_strat.txt", "map_regions.tga"):
+            shutil.copy(os.path.join(self.camp, n), os.path.join(self.other, n))
+        write(os.path.join(self.base, "descr_terrain.txt"), "dimensions\n{\n\twidth 4\n\theight 4\n}\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_a_deleted_region_leaves_the_other_campaigns_own_map_too(self):
+        """Delete a town with its region: its land on the other campaign's own map goes to the neighbour there too -
+        a colour no region has any more is land of no region, which stops the game."""
+        from campaign_editor import regiondelete as RD
+        from campaign_editor.tga import read_tga
+        mod = ModData(self.data)
+        plan = Plan(mod, "delete", "B_R", {})
+        RD.delete(plan, "test", "B_R")
+        plan.apply()
+        img = read_tga(os.path.join(self.other, "map_regions.tga"))
+        colours = {img.get(x, y) for x in range(img.width) for y in range(img.height)}
+        self.assertNotIn((0, 0, 255), colours)                 # B_R's colour gone from that map
+        self.assertEqual(len(list(img.find((0, 0, 0)))), 1)    # only A_R's town is left
+        from campaign_editor import check as CK
+        self.assertEqual(CK.unknown_colours(ModData(self.data), "other"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
