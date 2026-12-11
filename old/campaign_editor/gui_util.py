@@ -978,6 +978,10 @@ def install_window_helpers(root):
         try:
             if w.wm_overrideredirect() or w.winfo_class() != "Toplevel":
                 return
+            if not int(w.cget("highlightthickness") or 0):   # a frame of its own: never blends into the window
+                from . import theme                          # behind it (the user)
+                edge = theme.palette().get("muted", "#555555")
+                w.configure(highlightthickness=1, highlightbackground=edge, highlightcolor=edge)
             w.update_idletasks()
             ww, wh = max(w.winfo_width(), w.winfo_reqwidth()), max(w.winfo_height(), w.winfo_reqheight())
             sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()

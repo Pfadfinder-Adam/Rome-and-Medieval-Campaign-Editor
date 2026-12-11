@@ -257,13 +257,21 @@ class TextWindow:
         self.win.transient(app)
         self.win.protocol("WM_DELETE_WINDOW", self.done)
         self.win.bind("<Escape>", lambda e: self.cancel())
+        # its own coloured head and a dark frame: the window stands out from the main window behind it (the user:
+        # 'the window blends into the background')
+        pal = theme.palette()
+        self.win.configure(highlightthickness=2, highlightbackground=pal.get("select", "#3874d8"),
+                           highlightcolor=pal.get("select", "#3874d8"))
+        band = tk.Frame(self.win, background=pal.get("select", "#3874d8"))
+        band.pack(fill="x")
+        self.head = tk.Label(band, text=what, font=("", 13, "bold"), background=band["background"],
+                             foreground="#ffffff", anchor="w")
+        self.head.pack(fill="x", padx=12, pady=(10, 0))
+        self.about = tk.Label(band, text=about, background=band["background"], foreground="#ffffff",
+                              wraplength=660, justify="left", anchor="w")
+        self.about.pack(fill="x", padx=12, pady=(2, 10))
         frm = ttk.Frame(self.win, padding=12)
         frm.pack(fill="both", expand=True)
-        self.head = ttk.Label(frm, text=what, font=("", 13, "bold"))
-        self.head.pack(anchor="w")
-        self.about = ttk.Label(frm, text=about, foreground=theme.palette().get("muted", "#555"), wraplength=640,
-                               justify="left")
-        self.about.pack(anchor="w", pady=(2, 8))
         box = ttk.Frame(frm)
         box.pack(fill="both", expand=True)
         self.text = tk.Text(box, width=width, height=height, wrap="word", font=("", 11), undo=True,
