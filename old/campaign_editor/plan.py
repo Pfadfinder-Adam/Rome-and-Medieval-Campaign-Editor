@@ -388,7 +388,10 @@ class Plan:
         for path, f in self.files.items():
             if os.path.basename(path).lower() != "descr_strat.txt" or path not in changed:
                 continue
-            old = Strat(TextFile.load(path)) if os.path.exists(path) else None
+            # as the plan read it (a thin mod's first own copy: the game's file it was read from - nothing on the
+            # mod's own path yet), else the disk
+            old = Strat(TextFile.from_bytes(path, self.originals[path])) if path in self.originals else \
+                Strat(TextFile.load(path)) if os.path.exists(path) else None
             had = set(empty_armies(old)) if old else set()
             new = [a for a in empty_armies(Strat(f)) if a not in had]
             if new:

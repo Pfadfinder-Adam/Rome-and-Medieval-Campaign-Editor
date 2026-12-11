@@ -327,6 +327,28 @@ class ReviewTest(unittest.TestCase):
         texts = [w.cget("text") for w in pv.bar.winfo_children() if isinstance(w, ttk.Button)]
         self.assertEqual(texts, ["men 1", "men 2", "officer 1"])
 
+    def test_a_thin_mod_s_first_strat_copy_judges_the_crash_checks_on_the_file_it_read(self):
+        """Apply's crash checks compared the new descr_strat.txt with the file on the mod's own path: a thin mod's
+        first own copy has none there yet, so what the game's file already had (an army with no unit, a town the
+        game gives to a faction where a later faction rises) counted as made by this write and was refused."""
+        from campaign_editor.minimod import STRAT
+        from campaign_editor.textio import TextFile
+        mod = ModData(self.root)
+        text = STRAT.replace("character\tAaron Alphid, named character, leader, age 40, , x 1, y 1\narmy\n",
+                             "character\tAaron Alphid, named character, leader, age 40, , x 1, y 1\narmy\n"
+                             "character\tBob Alphid, named character, age 20, , x 3, y 3\narmy\n")
+        theirs = os.path.join(self.root, "elsewhere", "descr_strat.txt")
+        write(theirs, text)
+        mine = os.path.join(self.root, "mine", "descr_strat.txt")
+        plan = Plan(mod, "alpha", "alpha", {})
+        f = TextFile.load(theirs)
+        f.path = mine
+        plan.files[mine] = f
+        plan.originals[mine] = TextFile.load(theirs).dump()
+        f.raw[f.raw.index("denari\t1000\r")] = "denari\t2000\r"
+        self.assertIn(mine, plan.changed_files())
+        self.assertEqual([p for p in plan.crash_problems() if "army needs" in p], [])
+
 
 if __name__ == "__main__":
     unittest.main()
