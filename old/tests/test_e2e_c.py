@@ -152,6 +152,21 @@ class OwnMapOfAnotherCampaign(unittest.TestCase):
         from campaign_editor import check as CK
         self.assertEqual(CK.unknown_colours(ModData(self.data), "other"), [])
 
+    def test_a_map_size_change_leaves_the_other_campaigns_map_files_as_they_were(self):
+        """Change size... of one campaign's map: a base file the other campaign (with its own map) reads, such as
+        descr_terrain.txt, goes into that campaign's folder as it was - its own map keeps the size it says."""
+        from campaign_editor import mapresize as MR
+        mod = ModData(self.data)
+        plan = Plan(mod, "map", "map_size", {})
+        MR.plan_resize(plan, "test", top=-1, clear=True)
+        plan.apply()
+        with open(os.path.join(self.base, "descr_terrain.txt")) as fh:
+            self.assertIn("height 3", fh.read())
+        mine = os.path.join(self.other, "descr_terrain.txt")
+        self.assertTrue(os.path.isfile(mine))
+        with open(mine) as fh:
+            self.assertIn("height 4", fh.read())
+
 
 if __name__ == "__main__":
     unittest.main()

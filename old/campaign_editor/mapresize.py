@@ -722,6 +722,8 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
             raise ValueError("the cut would leave %d place(s) off the map - move them first:\n%s" % (
                 len(gone), "\n".join(gone[:30]) + ("\n... and %d more" % (len(gone) - 30) if len(gone) > 30
                                                     else "")))
+    before = set(plan.binaries) | set(plan.files)      # what the cut's clearing changed (not the resize's own)
+
     def layer(name):
         # each map file found the way the game finds it: the campaign's folder
         # first, then base - the mod's own, then the game's under a mod holding only its changes (written then as
@@ -862,6 +864,7 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
             warn.append("Lua / Squirrel scripts: %s - their map places moved by %d, %d too; look them over (a place "
                         "computed in code, not written as numbers, cannot be seen)"
                         % (", ".join("%s (%d)" % x for x in moved_code[:8]), left, bottom))
+    _keep_for_own_maps(plan, campaign, regions_path, before)
     for folder in {base, camp, os.path.join(mod.data, "world", "maps", "base")}:
         p = os.path.join(folder, "map.rwm")         # the game keeps it in the campaign's folder when a layer is there
         if os.path.isfile(p):
@@ -874,6 +877,43 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
     for w_ in warn:
         plan.warn(None, w_)
     return warn
+
+
+def _same(a, b):
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _keep_for_own_maps(plan, campaign, regions_path, before=()):
+    """Another campaign with a map_regions.tga of its own that reads some map files from world/maps/base (vanilla
+    Medieval II's norman_prologue: its own map, base's descr_terrain.txt, map_fog.tga, water_surface.tga) keeps
+    them as they were: the game takes each map file from the campaign's folder first, then base, so a base file
+    resized for this campaign's map would no longer fit that campaign's own map. It gets a copy of the old file in
+    its own folder (written before the resized one). before: the files changed before the resize (the cut's
+    clearing) - not the map's size, left out."""
+    mod = plan.mod
+    base = os.path.join(mod.data, "world", "maps", "base")
+    changed = [p for p in list(plan.binaries) + list(plan.files)
+               if p not in before and os.path.basename(p).lower() != "map.rwm" and any(
+                   _same(os.path.dirname(p), os.path.join(r, "world", "maps", "base")) for r in mod.roots())]
+    if not changed:
+        return
+    for c in mod.campaigns():
+        if c == campaign:
+            continue
+        own = mod.campaign_file(c, "map_regions.tga")
+        if not own or _same(own, regions_path):
+            continue                                # the same map: resized with it
+        dirs = mod.campaign_dirs(c)
+        if not dirs:
+            continue
+        for p in changed:
+            name = os.path.basename(p)
+            got = mod.campaign_file(c, name)
+            if not got or not _same(os.path.dirname(got), os.path.dirname(p)):
+                continue                            # a copy of its own: not touched
+            src = mod.find(os.path.relpath(os.path.join(base, name), mod.data)) or p
+            plan.copy(src, os.path.join(dirs[0], name))
+            plan.note(None, "%s keeps its own map: the old %s goes into its folder (it read base's)" % (c, name))
 
 
 def _words(left, bottom, right, top):
