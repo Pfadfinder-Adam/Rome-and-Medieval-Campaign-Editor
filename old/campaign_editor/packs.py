@@ -1142,7 +1142,10 @@ def _trim_models(plan, manifest, files, owners):
         return files
     src, dst = MDB.find(plan.mod)
     db = MDB._db_in_plan(plan, src, dst) if src else None
-    keep = set(owners) | {"merc", "slave"} | set(look_order(manifest))
+    # the game finds a model's texture by the faction's own name (a culture or 'all' on the ownership line names
+    # no row), else the row named all / default: owners and looks are turned into the factions they stand for
+    keep = {f.lower() for f in _owner_factions(plan, list(owners) + look_order(manifest))} | {"merc", "slave"}
+    keep |= {"", "all", "default"}
     dropped = []
     for name, d in list(manifest["modeldb"].items()):
         m = MDB.from_dict(d)
@@ -1151,7 +1154,7 @@ def _trim_models(plan, manifest, files, owners):
             continue
         for key in ("textures", "attach"):
             rows = getattr(m, key)
-            stay = [r for r in rows if r[0] in keep] or rows[:1]      # never none: the game shows no texture
+            stay = [r for r in rows if (r[0] or "").lower() in keep] or rows[:1]      # never none: the game shows no texture
             dropped += [x for r in rows if r not in stay for x in r[1:] if x]
             setattr(m, key, stay)
         manifest["modeldb"][name] = MDB.to_dict(m)
@@ -1277,6 +1280,22 @@ def _factions_here(plan):
     if isinstance(new, str) and new and new not in names and getattr(plan, "template", None) in names:
         names.append(new)
     return names
+
+
+def _owner_factions(plan, names):
+    """The factions of this mod that names (factions, cultures or 'all' - as on an ownership line) stand for: a
+    culture is every faction of it, 'all' every faction; a name that is neither is kept as it is."""
+    facs = _factions_here(plan)
+    out = []
+    for n in names:
+        if n == "all":
+            got = facs
+        elif n in facs:
+            got = [n]
+        else:
+            got = [f for f in facs if _culture_here(plan, f) == n] or [n]
+        out += [f for f in got if f not in out]
+    return out
 
 
 def _culture_here(plan, faction):
@@ -1512,7 +1531,7 @@ def _put_blocks(plan, manifest, owners):
     mod = plan.mod
     facs = _factions_here(plan)
     renamed = {k: {} for k in DEP_FILES}
-    owner_facs = [o for o in owners if o in set(facs)]
+    owner_facs = [f for f in _owner_factions(plan, owners) if f in set(facs)]
     game = game_kind(mod)
     from . import animpacks
     # the source's own skeletons this mod lacks come first, into this mod's animation set (the user:
@@ -1803,7 +1822,7 @@ def _modeldb(plan, manifest, renamed, owners, swapped=None, known=None, spelled=
         plan.warn(None, "no battle_models.modeldb found: the units' models are only in descr_model_battle.txt")
         return
     db = MDB._db_in_plan(plan, src, dst)
-    factions = [o for o in owners if o in set(_factions_here(plan))]
+    factions = [f for f in _owner_factions(plan, owners) if f in set(_factions_here(plan))]
     n = 0
     swapped = {} if swapped is None else swapped
     near = {k.lower(): v for k, v in swapped.items()}

@@ -1,0 +1,81 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""Fixes of 0.35.6 found on review: each test fails without its fix."""
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from campaign_editor.moddata import ModData                 # noqa: E402
+from campaign_editor.plan import Plan                       # noqa: E402
+from campaign_editor.minimod import write, make as make_minimod  # noqa: E402
+
+
+def read(path):
+    with open(path, encoding="latin-1") as fh:
+        return fh.read()
+
+
+class ReviewTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_minimod(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_brought_model_keeps_the_rows_of_a_culture_owner_s_factions(self):
+        """Units brought to a culture (or to 'all') lost every texture row but the first: the game finds a model's
+        texture by the faction's own name, and a culture names no row - the factions of that culture got no
+        texture."""
+        from campaign_editor import modeldb as MDB, packs
+        mod = ModData(self.root)
+
+        def manifest():
+            m = MDB.Model()
+            m.name, m.lods = "knight", [["unit_models/knight_lod0.mesh", "121"]]
+            m.textures = [[f, "unit_models/t/knight_%s.texture" % f, "unit_models/t/n.texture", "s.spr"]
+                          for f in ("zz", "alpha", "default")]
+            return {"modeldb": {"knight": MDB.to_dict(m)}, "blocks": {}, "units": [{"lines": ["ownership zz"]}]}
+        files = {"unit_models/t/knight_%s.texture" % f: b"x" for f in ("zz", "alpha", "default")}
+        for owners in (["eastern"], ["all"]):
+            got = manifest()
+            packs._trim_models(Plan(mod, "a", "b", {}), got, dict(files), owners)
+            self.assertEqual([r[0] for r in got["modeldb"]["knight"]["textures"]], ["zz", "alpha", "default"])
+        self.assertEqual(packs._owner_factions(Plan(mod, "a", "b", {}), ["eastern"]), ["alpha"])
+        self.assertEqual(packs._owner_factions(Plan(mod, "a", "b", {}), ["all"]), ["alpha", "slave"])
+
+    def test_brought_text_model_gives_a_culture_owner_s_factions_a_texture_line(self):
+        """descr_model_battle.txt: a model brought for units given to a culture got no texture line for that
+        culture's factions (the culture name was dropped as 'no faction')."""
+        from campaign_editor import packs
+        from campaign_editor.minimod import EDU
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, "export_descr_unit.txt"), EDU.replace(
+            "ownership\talpha", "soldier\t\tzz_model, 20, 0, 1\nownership\talpha"))
+        write(os.path.join(d, "descr_model_battle.txt"),
+              "type\t\tzz_model\nskeleton\t\tfs_swordsman\n"
+              "texture\t\tzz, data/models_unit/textures/a.tga\nmodel_flexi\t\tdata/models_unit/a.cas, max\n")
+        write(os.path.join(d, "models_unit", "a.cas"), "A-model")
+        pack = os.path.join(self.root, "zz.zip")
+        packs.export_pack(ModData(self.root), ["alpha general"], pack)
+        target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, target)
+        troot = os.path.join(target, "mod")
+        shutil.copytree(self.root, troot)
+        write(os.path.join(troot, "data", "descr_model_battle.txt"), "type\t\tother\nskeleton\t\tfs_swordsman\n")
+        manifest, files = packs.read_pack(pack)
+        manifest["units"][0]["lines"] = [x for x in manifest["units"][0]["lines"] if not x.startswith("type")] + [
+            "type\t\tzz unit"]
+        plan = Plan(ModData(troot), "pack", "pack", {})
+        packs.import_pack(plan, manifest, files, ["eastern"], names={"alpha general": ("zz unit", "zz_unit")})
+        plan.apply()
+        self.assertIn("texture\t\talpha, ", read(os.path.join(troot, "data", "descr_model_battle.txt")))
+
+
+if __name__ == "__main__":
+    unittest.main()
