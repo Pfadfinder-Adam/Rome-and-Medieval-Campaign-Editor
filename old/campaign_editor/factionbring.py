@@ -1439,7 +1439,7 @@ def blank_frame_pictures(plan, campaign, picks_done, folder):
     own = re.compile(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(t), re.I)
     art = plan.opts.setdefault("art", {})
     blank, out = None, []
-    # its campaign-select map gets the stand-in of this map (own_select_map), not an empty picture
+    # its campaign-select map is drawn with its own land lit (own_select_map / factionart), not left empty
     select_map = os.path.relpath(FA.map_name(plan.mod.campaign_dir(campaign), new), plan.mod.data).replace("\\", "/")
     for e in pics:
         rel = e.get("rel") or ""
@@ -1488,29 +1488,31 @@ def select_screen_source(mod, campaign, template, bring):
 
 def own_select_map(plan, campaign, new):
     """A brought faction is made from zero (report #270: 'not a clone - pictures of the clone stayed'): its
-    faction-select map is never its frame's copy (the frame's land lit). It gets a stand-in, this map with no land
-    lit (the user: 'a stub in case you forget and start the game' - Art's Draw from the map lights its
-    land once its towns are given), unless a picture of its own was given. The picture's path, or None."""
+    faction-select map is never its frame's copy (the frame's land lit), nor this map with no land lit - its own
+    land is lit, the towns it is given. With the Art copy on, the New faction Apply draws it once its start is written
+    (factionart.apply_opts, own_map: its land as the plan leaves it); without it, it is drawn here from the towns
+    picked. A picture of its own given wins. The picture's path when drawn here, or None."""
     from . import log
-    from .factionart import map_drawing, map_name
+    from .factionart import default_map_colour, map_drawing, map_name
     target = map_name(plan.mod.campaign_dir(campaign), new)
     rel = os.path.relpath(target, plan.mod.data).replace("\\", "/")
     art = plan.opts.setdefault("art", {})
-    if rel in art:
+    if rel in art or plan.opts.get("copy_art", True):
         return None
+    regions = list((plan.opts.get("start") or {}).get("regions") or [])
+    colour = (plan.opts.get("select_map") or {}).get("colour") or default_map_colour(plan.opts.get("primary_colour"))
     try:
-        im = map_drawing(plan.mod, campaign, [], (128, 128, 128))
+        im = map_drawing(plan.mod, campaign, regions, tuple(colour))
     except Exception:
         im = None
     if im is None:
         return None
     folder = os.path.join(log.logs_dir() or os.path.expanduser("~"), "brought_pictures")
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, "map_%s_empty.png" % new)
+    path = os.path.join(folder, "map_%s.png" % new)
     im.save(path)
     art[rel] = path
-    plan.note(None, "%s's faction-select map: this map with no land lit yet - Art > Draw from the map lights its "
-                    "land once its towns are given" % new)
+    plan.note(None, "%s's faction-select map: this map with its %d town(s) lit" % (new, len(regions)))
     return path
 
 

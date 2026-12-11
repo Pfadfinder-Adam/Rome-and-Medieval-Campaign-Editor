@@ -237,6 +237,38 @@ class BringFactionFixesTest(unittest.TestCase):
                       [os.path.relpath(b, self.data).replace("\\", "/") for b in plan.binaries])
         self.assertTrue(any("ghost_peasant" in m for _, m in plan.warnings))
 
+    def test_brought_faction_select_map_lit_on_its_towns(self):
+        """A brought faction's faction-select map showed no land even when it was given towns (a stand-in of the
+        map with nothing lit took the place of the drawing). Its own land is lit now; a picture of its own wins."""
+        try:
+            from PIL import Image, ImageChops
+        except ImportError:
+            self.skipTest("no Pillow")
+        from campaign_editor import factionart as FA
+        from campaign_editor import factionbring as FB
+        from campaign_editor.build import build
+        shutil.rmtree(self.src)
+        shutil.copytree(self.root, self.src)
+        mod = ModData(self.root)
+        bring = {"src": self.sdata, "faction": "alpha", "campaign": "test"}
+        plan = build(mod, "test", "alpha", "beta", {"bring": bring, "start": {"regions": ["B_R"],
+                                                                                "leader": {"name": "Boris"}}})
+        target = os.path.join(mod.campaign_dir("test"), "map_beta.tga")
+        self.assertIn(target, plan.binaries)
+        self.assertNotIn(target, [b for _, b in plan.copies])
+        self.assertTrue(any("select map drawn" in m and "1 region(s)" in m for _, m in plan.notes))
+        self.assertFalse(any("no land lit" in m for _, m in plan.notes))
+        # without the Art copy it is drawn on the spot, its towns lit; a picture of its own given wins
+        plan = Plan(mod, "alpha", "beta", {"copy_art": False, "start": {"regions": ["B_R"]}})
+        path = FB.own_select_map(plan, "test", "beta")
+        bare = FA.map_drawing(mod, "test", [], (128, 128, 128))
+        with Image.open(path) as im:
+            self.assertIsNotNone(ImageChops.difference(im.convert("RGB"), bare.convert("RGB")).getbbox())
+        mine = os.path.relpath(target, mod.data).replace(os.sep, "/")
+        plan = Plan(mod, "alpha", "beta", {"copy_art": False, "art": {mine: "/x/own.png"}})
+        self.assertIsNone(FB.own_select_map(plan, "test", "beta"))
+        self.assertEqual(plan.opts["art"][mine], "/x/own.png")
+
 
 if __name__ == "__main__":
     unittest.main()

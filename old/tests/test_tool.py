@@ -11011,30 +11011,6 @@ building smith
         with Image.open(os.path.join(folder, "leader_pic_alpha.tga")) as im:
             self.assertEqual(im.convert("RGB").getpixel((10, 10)), (200, 10, 10))
 
-    def test_brought_faction_select_map_is_an_empty_stand_in(self):
-        """Report #270 and the user: a brought faction keeps nothing of its frame (the template) - its
-        faction-select map is not the frame's copy but a stand-in, this map with no land lit (Draw from the map lights
-        it once its towns are given); a picture of its own given wins."""
-        try:
-            import PIL  # noqa: F401
-        except ImportError:
-            self.skipTest("no Pillow")
-        from campaign_editor import factionart as FA
-        from campaign_editor import factionbring as FB
-        from campaign_editor.plan import Plan
-        mod = ModData(self.root)
-        plan = Plan(mod, "alpha", "picts", {})
-        path = FB.own_select_map(plan, "test", "picts")
-        mine = os.path.relpath(os.path.join(mod.campaign_dir("test"), "map_picts.tga"), mod.data).replace(os.sep, "/")
-        self.assertEqual(plan.opts["art"][mine], path)
-        self.assertNotIn("select_map", plan.opts)                      # nothing drawn in its colour
-        from PIL import Image, ImageChops
-        bare = FA.map_drawing(mod, "test", [], (128, 128, 128))
-        self.assertIsNone(ImageChops.difference(Image.open(path).convert("RGB"), bare).getbbox())
-        plan = Plan(mod, "alpha", "picts", {"art": {mine: "/x/own.png"}})
-        self.assertIsNone(FB.own_select_map(plan, "test", "picts"))   # a picture of its own wins
-        self.assertEqual(plan.opts["art"][mine], "/x/own.png")
-
     def test_brought_faction_has_no_picture_of_its_frame(self):
         """The user: 'I got the Huns' flags - flags, icons, pictures: zero'. Every picture the frame's
         copy put under the new name that the brought faction has none of is made EMPTY (a clear picture, the file
