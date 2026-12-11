@@ -5470,6 +5470,18 @@ class App(tk.Tk):
             pools = keep_used(self.mod, faction, pools)[0]
         if pools:
             return {p: [key_of(n) for n in v] for p, v in pools.items() if v}
+        b = getattr(self, "bring", None)
+        if b and not self.editing() and faction == self.v["template"].get().strip():
+            # a faction brought from another mod is named from ITS own lists (Apply brings them): the template's
+            # were offered and its own names refused
+            key = (b["src"], b["faction"])
+            if getattr(self, "_bring_pool", (None,))[0] != key:
+                try:
+                    self._bring_pool = (key, ModData(b["src"]).name_pool(b["faction"]) or {})
+                except (OSError, ValueError):
+                    self._bring_pool = (key, {})
+            if self._bring_pool[1]:
+                return {p: list(v) for p, v in self._bring_pool[1].items()}
         return self.mod.name_pool(faction) or {} if self.mod else {}     # no mod loaded yet: no names
 
     def leader_pool(self):

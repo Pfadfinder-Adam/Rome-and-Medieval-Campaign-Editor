@@ -211,6 +211,20 @@ def _family(plan, f, brought, capital, place, start):
     return out, tree
 
 
+def in_any_list(plan, name):
+    """Whether a men's first name is in some list of descr_names.txt as this plan leaves it - '_' and space alike,
+    as the game matches it. The game looks a name up over EVERY list (a mod's leaders may wear names of another
+    list): only a name in no list crashes it."""
+    from .moddata import all_pools
+    from .namelists import _same
+    path = plan.mod.file("names")
+    if not path:
+        return False
+    f = plan.files.get(path) or plan.mod.load(path)
+    want = _same(name)
+    return any(_same(k) == want for pools in all_pools(f.texts()).values() for k in pools.get("characters", []))
+
+
 def _own_name(plan, f, chunk, name, kind, pool, used, owner=None):
     """A character who joins a new faction with a town (a clone or a brought one), his first name not in its name
     list (a Gaul's captain joining the Celts): he takes a free name of its own list - a character of a faction whose
@@ -573,7 +587,7 @@ def build_start(plan, campaign, start):
         name = who["name"].strip()
         # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
         first, rest, written = strat_name(name, (pool or {}).get("characters", []))
-        if pool and _same(first) not in map(_same, pool.get("characters", [])):
+        if pool and _same(first) not in map(_same, pool.get("characters", [])) and not in_any_list(plan, first):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no "
                              "string for; pick one from the list" % (role, first, pool_of))
         if rest and pool and rest not in pool.get("surnames", []):

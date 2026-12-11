@@ -837,7 +837,8 @@ def _people(plan, f, now):
         from .namelists import _same, strat_name
         # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
         first, rest, name = strat_name(name, pool.get("characters", []))
-        if pool and _same(first) not in map(_same, pool.get("characters", [])):
+        from .start import in_any_list
+        if pool and _same(first) not in map(_same, pool.get("characters", [])) and not in_any_list(plan, first):
             raise ValueError("%s: '%s' is not in %s's name list - the game crashes on names it has no string for"
                              % (role, first, plan.new))
         if rest and pool and rest not in pool.get("surnames", []):

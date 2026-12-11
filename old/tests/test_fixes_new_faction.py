@@ -336,6 +336,41 @@ class NewFactionFixesTest(unittest.TestCase):
         plan = edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Ac Yanto"}})
         self.assertIn("Ac_Yanto", [c.name for c in Strat(plan.files[sp]).faction("alpha").characters])
 
+    def test_leader_named_from_another_name_list(self):
+        """The game looks a name up over every list of descr_names.txt (a mod's leaders may wear names of another
+        list): a leader / heir named from another faction's list was refused. Only a name in no list is."""
+        from campaign_editor.edit import edit
+        self.add_names("slave", ["Zork"])
+        sp = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Zork"}}})
+        self.assertIn("Zork", [c.name for c in Strat(plan.files[sp]).faction("beta").characters])
+        plan = edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Zork"}})
+        self.assertIn("Zork", [c.name for c in Strat(plan.files[sp]).faction("alpha").characters])
+        with self.assertRaises(ValueError):
+            build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                          "leader": {"name": "Nobodyknows"}}})
+
+    def test_brought_faction_offers_its_own_names(self):
+        """New Faction > From Another Mod: the leader / heir were offered the template's names and the brought
+        faction's own refused - they come from its own list in the other mod."""
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other)
+        make_minimod(other)
+        from campaign_editor.namelists import add_names
+        plan = Plan(ModData(other), "names", "alpha", {})
+        add_names(plan, "alpha", {"characters": ["Alfred"]})
+        plan.apply()
+        app = self._app()
+        self._loaded(app)
+        app.v_work.set("new")
+        app.work_changed()
+        app.v["template"].set("alpha")
+        app.bring = {"src": os.path.join(other, "data"), "faction": "alpha", "campaign": "test", "for": self.d}
+        self.assertIn("Alfred", app.leader_pool().get("characters", []))
+        app.bring = None
+        self.assertNotIn("Alfred", app.leader_pool().get("characters", []))
+
 
 if __name__ == "__main__":
     unittest.main()
