@@ -7456,8 +7456,12 @@ class App(tk.Tk):
                                                 initialfile="CampaignEditor_report.txt",
                                                 filetypes=[("Text", "*.txt"), ("All files", "*.*")])
             if path:
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(text)
+                try:
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(text)
+                except OSError as e:                # a folder that refuses it, a full disk: said, not a fault
+                    messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                    return
                 status.configure(text="Saved to " + path)
 
         bar = ttk.Frame(w, padding=4)
@@ -7549,7 +7553,11 @@ class App(tk.Tk):
         def save():
             # saved under today's name; an older version's list is moved over (its rules kept, nothing lost)
             from .scan import save_ignore
-            new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            try:
+                new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            except OSError as e:                    # the mod's folder refuses it: said, the text stays to save again
+                messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                return
             w.destroy()
             self.status.set("Saved %s - press Check mod files again." % new)
         ttk.Button(bar, text="Save", command=save).pack(side="left")

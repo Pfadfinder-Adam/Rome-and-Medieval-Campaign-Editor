@@ -65,6 +65,40 @@ class MainWindowTest(unittest.TestCase):
         self.assertIn("own mod folder", asked[0])
         self.assertEqual(backups(app.mod), [])            # nothing written, no backup
 
+    def _buttons(self, top):
+        out = {}
+        for w in top.winfo_children():
+            out.update(self._buttons(w))
+            if w.winfo_class() == "TButton":
+                out[str(w.cget("text"))] = w
+        return out
+
+    def test_save_as_and_the_ignore_list_into_a_refusing_folder_say_so(self):
+        """A report's Save as... and the Scan ignore list's Save into a folder that refuses the file: a message
+        saying what was not written - not the editor's fault window."""
+        import tkinter as tk
+        from tkinter import filedialog, messagebox
+        app = self._app()
+        app.mod = ModData(self.data)
+        errors = []
+        app.report_callback_exception = lambda *a: errors.append(a)
+        gone = os.path.join(self.game, "no", "such", "folder", "report.txt")
+        with mock.patch.object(messagebox, "showerror") as said, \
+                mock.patch.object(filedialog, "asksaveasfilename", return_value=gone):
+            app.show_text("Report", "text")
+            top = [w for w in app.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+            self._buttons(top)["Save as..."].invoke()
+            self.assertEqual(said.call_count, 1)
+            self.assertIn("Could not write", said.call_args[0][1])
+            top.destroy()
+            os.makedirs(os.path.join(self.game, "CampaignEditor_ignore.txt"))      # a folder where the file goes
+            app.edit_ignore()
+            top = [w for w in app.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+            self._buttons(top)["Save"].invoke()
+            self.assertEqual(said.call_count, 2)
+            self.assertTrue(top.winfo_exists())                                    # kept open: the text is not lost
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
