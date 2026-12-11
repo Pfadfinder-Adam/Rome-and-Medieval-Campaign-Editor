@@ -241,6 +241,21 @@ def _same(key):
     return " ".join(key.replace("_", " ").split()).lower()
 
 
+def strat_name(name, firsts):
+    """(first name, surname, the name as descr_strat writes it) of a character's full name. The game splits it at
+    its first space, so a first name of several words in the list ('Ac Yanto', Kingdoms' Mayans) is written with '_'
+    for its spaces ('Ac_Yanto' - the game matches '_' and space alike); a first word the list has stays as it is."""
+    words = (name or "").split()
+    keys = {_same(n) for n in firsts or ()}
+    if words and _same(words[0]) not in keys:
+        for k in range(len(words), 1, -1):
+            if _same(" ".join(words[:k])) in keys:
+                first, rest = "_".join(words[:k]), " ".join(words[k:])
+                return first, rest, (first + " " + rest).strip()
+    first = words[0] if words else ""
+    return first, " ".join(words[1:]), " ".join(words)
+
+
 def add_names(plan, faction, adds):
     """Names put back into the faction's section of descr_names.txt, adds = {pool: [keys]}: each under its pool's
     heading (the heading made when the section has none), every other line kept as it is; plus the names.txt

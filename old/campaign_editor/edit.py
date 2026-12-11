@@ -834,11 +834,12 @@ def _people(plan, f, now):
         age = want.get("age") or have["age"]
         if name == have["name"] and age == have["age"]:
             continue
-        first = name.split(" ")[0]
-        if pool and first not in pool.get("characters", []):
+        from .namelists import _same, strat_name
+        # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
+        first, rest, name = strat_name(name, pool.get("characters", []))
+        if pool and _same(first) not in map(_same, pool.get("characters", [])):
             raise ValueError("%s: '%s' is not in %s's name list - the game crashes on names it has no string for"
                              % (role, first, plan.new))
-        rest = name[len(first):].strip()
         if rest and pool and rest not in pool.get("surnames", []):
             from .start import SURNAME_WHY
             plan.warn(f, "%s: surname '%s' is not in %s's surname list - the game shows no surname%s"

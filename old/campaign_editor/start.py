@@ -217,9 +217,10 @@ def _own_name(plan, f, chunk, name, kind, pool, used, owner=None):
     list lacks his name crashes the game as the campaign loads ('Couldn't find name ... in the names database').
     owner: the faction he joins (the plan's new one when None). -> (chunk, name)."""
     owner = owner or plan.new
+    from .namelists import _same, strat_name
     names = first_names(pool, kind)
-    first = (name or "").split(" ")[0]
-    if not names or first in names:
+    first = strat_name(name, names)[0]
+    if not names or _same(first) in map(_same, names):
         return chunk, name
     fresh = next((n for n in names if n not in used), None)
     if fresh is None:
@@ -568,12 +569,13 @@ def build_start(plan, campaign, start):
         who = start.get(role)
         if not who:
             continue
+        from .namelists import _same, strat_name
         name = who["name"].strip()
-        first = name.split(" ")[0]
-        if pool and first not in pool.get("characters", []):
+        # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
+        first, rest, written = strat_name(name, (pool or {}).get("characters", []))
+        if pool and _same(first) not in map(_same, pool.get("characters", [])):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no "
                              "string for; pick one from the list" % (role, first, pool_of))
-        rest = name[len(first):].strip()
         if rest and pool and rest not in pool.get("surnames", []):
             plan.warn(None, "%s: surname '%s' is not in the %s surname list - the game shows no surname%s"
                       % (role, rest, pool_of, SURNAME_WHY))
@@ -604,7 +606,7 @@ def build_start(plan, campaign, start):
         if region:
             units = merge(units, region, name)
         heads.append(f.make(";;\t%s" % role))
-        heads.append(f.make(character_line(f, name, "named character", who.get("age", 30), xy, role=role)))
+        heads.append(f.make(character_line(f, written, "named character", who.get("age", 30), xy, role=role)))
         mine = next((m for m in (brought or {}).get("family", {}).get("men", []) if m["name"] == name), None)
         if mine:                                         # a brought faction's leader / heir: his own traits
             heads.extend(f.make(x) for x in mine["rest"])
@@ -827,12 +829,12 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
             sub = c.get("sub_faction") or (rebel_look(Strat(f), tuple(c["xy"]), plan.mod, campaign)
                                            if c.get("xy") else None)
             names_from = (plan.name_pool(sub) or {}) if sub else pool
-        first = name.split(" ")[0]
+        from .namelists import _same, strat_name
         names = first_names(names_from, rtw_kind)
-        if names_from and first not in names:
+        first, rest, name = strat_name(name, names)
+        if names_from and _same(first) not in map(_same, names):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no string for"
                              % (kind, first, "women's" if rtw_kind in FEMALE_KINDS else "men's"))
-        rest = name[len(first):].strip()
         if rest and names_from and rest not in names_from.get("surnames", []):
             plan.warn(f, "%s: surname '%s' is not in the surname list - the game shows no surname%s"
                       % (kind, rest, SURNAME_WHY))

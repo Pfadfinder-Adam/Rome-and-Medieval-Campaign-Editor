@@ -317,6 +317,25 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertIn("starting settlement", str(e.exception))
         self.assertEqual(errs, [])
 
+    def add_names(self, faction, names, section="characters"):
+        """Names put into the faction's men's list of descr_names.txt (and their strings)."""
+        from campaign_editor.namelists import add_names
+        plan = Plan(ModData(self.root), "names", faction, {})
+        add_names(plan, faction, {section: names})
+        plan.apply()
+
+    def test_leader_with_a_two_word_first_name_from_the_list(self):
+        """A leader whose first name in the list has two words ('Ac Yanto', Kingdoms' Mayans) was refused 'not in
+        the name list'; the game splits a descr_strat name at its first space, so it is written 'Ac_Yanto'."""
+        from campaign_editor.edit import edit
+        self.add_names("alpha", ["Ac Yanto"])
+        sp = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Ac Yanto Alphid"}}})
+        self.assertIn("Ac_Yanto Alphid", [c.name for c in Strat(plan.files[sp]).faction("beta").characters])
+        plan = edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Ac Yanto"}})
+        self.assertIn("Ac_Yanto", [c.name for c in Strat(plan.files[sp]).faction("alpha").characters])
+
 
 if __name__ == "__main__":
     unittest.main()
