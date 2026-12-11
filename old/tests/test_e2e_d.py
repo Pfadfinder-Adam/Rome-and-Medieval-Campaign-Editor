@@ -110,6 +110,30 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 E.rename_chain(Plan(mod, "b", "b"), name, "zz")
 
+    def test_deleted_or_renamed_unit_leaves_no_horde_line(self):
+        """Units > Delete this unit (and a type renamed) left the faction file's 'horde_unit <unit>' lines (Rome's
+        Barbarian Invasion hordes, Medieval II's Mongols and Timurids): the game stops while it reads the factions
+        ('horde unit type ... not found in unit_db'). They follow now; a horde left with none is said."""
+        from campaign_editor import editors as E
+        from campaign_editor.minimod import SM
+        sm = os.path.join(self.data, "descr_sm_factions.txt")
+        write(sm, SM.replace("secondary_colour\t\tred 4, green 5, blue 6\n",
+                             "secondary_colour\t\tred 4, green 5, blue 6\nhorde_unit\t\talpha general\n"
+                             "horde_unit\t\trebel spear ; a comment\n"))
+        mod = ModData(self.root)
+        plan = Plan(mod, "u", "u")
+        E.rename_unit(plan, "rebel spear", "rebel pike")
+        plan.apply()
+        self.assertIn("horde_unit\t\trebel pike ; a comment", read(sm))
+        write(sm, read(sm).replace("rebel pike", "rebel spear"))
+        mod = ModData(self.root)
+        plan = Plan(mod, "u", "u")
+        E.delete_unit(plan, "alpha general")                     # not applied: the minimod's army has no other
+        self.assertNotIn("alpha general", "\n".join(plan.edit(mod.file("sm_factions")).texts()))
+        self.assertFalse([w for _, w in plan.warnings if "horde" in w])
+        E.delete_unit(plan, "rebel spear")                        # the last one of alpha's horde
+        self.assertTrue(any("no horde unit left" in w for _, w in plan.warnings), plan.warnings)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1023,9 +1023,28 @@ def _unit_span(line):
     return (m.end(1), m.end(2)) if m else None
 
 
+RE_HORDE_UNIT = re.compile(r"^(\s*horde_unit\s+)([^;]*?)(\s*(?:;.*)?)$")
+
+
+def _horde_lines(plan, name):
+    """(the faction file in the plan, [line numbers]) of descr_sm_factions.txt's 'horde_unit <name>' lines (Rome: BI's
+    hordes, Medieval II: the Mongols and Timurids). The game reads them while it reads the factions and stops there
+    on a unit export_descr_unit.txt lacks ('horde unit type ... not found in unit_db')."""
+    p = plan.mod.file("sm_factions")
+    if not p:
+        return None, []
+    f = plan.edit(p)
+    hits = []
+    for i in range(len(f.raw)):
+        m = RE_HORDE_UNIT.match(f.text(i))
+        if m and m.group(2).strip().lower() == name.lower():
+            hits.append(i)
+    return f, hits
+
+
 def rename_unit(plan, old, new):
     """A unit's type renamed: its recruit lines, the armies in every campaign's
-    descr_strat, the mercenary pools and the rebels' lists follow."""
+    descr_strat, the mercenary pools, the rebels' lists and the hordes' horde_unit lines follow."""
     mod = plan.mod
     if new.lower() in {n.lower() for n in unit_names(mod)} and new.lower() != old.lower():
         raise ValueError("a unit '%s' exists already (the games read unit types in any case)" % new)
@@ -1059,6 +1078,12 @@ def rename_unit(plan, old, new):
                 n += 1
         if n:
             plan.note(f, "%d line(s) follow the unit's new name %s" % (n, new))
+    f, hits = _horde_lines(plan, old)
+    for i in hits:
+        m = RE_HORDE_UNIT.match(f.text(i))
+        f.set(i, m.group(1) + new + m.group(3))
+    if hits:
+        plan.note(f, "%d horde line(s) follow the unit's new name %s" % (len(hits), new))
 
 
 RE_UNIT_LIMIT = re.compile(r'^\s*unit_limit\s+(?:"([^"]*)"|(\S+))')
@@ -1074,7 +1099,7 @@ def unit_limit_of(line):
 def delete_unit(plan, name):
     """A unit taken out of the mod (#375 - 'every action has its opposite': New unit <-> Delete), with everything that
     names it: its block in export_descr_unit.txt, its recruit and unit_limit lines, its men in every campaign's armies and
-    garrisons, the mercenary pools, the rebels' lists, and its cards / description pictures in the mod's own folders
+    garrisons, the mercenary pools, the rebels' lists, the hordes' horde_unit lines, and its cards / description pictures in the mod's own folders
     when no other unit shows them. Its names in export_units.txt stay (nothing reads them; a unit made again with
     the same dictionary finds them). An army left with no unit is refused on Apply in plain words (the game stops
     reading the campaign there). -> the lines taken out."""
@@ -1123,6 +1148,23 @@ def delete_unit(plan, name):
         if gone:
             plan.note(f, "%d line(s) of %s taken out" % (len(gone), name))
         taken += len(gone)
+    f, hits = _horde_lines(plan, name)
+    owners = set()
+    for i in hits:
+        head = next((tokens(f.text(k)) for k in range(i, -1, -1) if tokens(f.text(k))[:1] == ["faction"]), [])
+        owners.add(head[1] if len(head) > 1 else "?")
+    for i in reversed(hits):
+        f.delete(i, i + 1)
+    if hits:
+        plan.note(f, "%d horde line(s) of %s taken out" % (len(hits), name))
+        taken += len(hits)
+        for fac in sorted(owners):
+            blk = [k for k in range(len(f.raw)) if tokens(f.text(k))[:2] == ["faction", fac]]
+            nxt = next((k for k in range(blk[0] + 1, len(f.raw)) if tokens(f.text(k))[:1] == ["faction"]),
+                       len(f.raw)) if blk else 0
+            if blk and not any(RE_HORDE_UNIT.match(f.text(k)) for k in range(blk[0], nxt)):
+                plan.warn(f, "%s has no horde unit left - a horde of it gets no army; give it another in "
+                             "descr_sm_factions.txt (horde_unit)" % fac)
     if dic and not any(dic == d for d in _dictionaries(edu)):
         from .moddata import _ci
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
