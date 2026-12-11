@@ -6,9 +6,13 @@
 
 # <img src="assets/icon_256.png" width="64" alt="" align="top"> RMCE™ (Rome and Medieval Campaign Editor)
 
-**A campaign editor for Rome: Total War (with REX) and Medieval II: Total War (with M2EX).** Factions, the map, towns,
-armies, characters, units, buildings, diplomacy, texts and pictures - all in one window, no digging through files.
-Every change is shown before it is written, and a backup lets you go back. Free.
+**A campaign editor and mod tool for Rome: Total War (RTW, with REX) and Medieval II: Total War (M2TW, Medieval 2,
+with M2EX).** Factions, the map, towns, armies, characters, units, buildings, diplomacy, texts and pictures - all in one
+window, no digging through files. Every change is shown before it is written, and a backup lets you go back. Free.
+
+It edits the files modders know - `descr_strat.txt`, `descr_sm_factions.txt`, `export_descr_unit.txt` (EDU),
+`export_descr_buildings.txt` (EDB), `descr_regions.txt`, `map_regions.tga`, `campaign_script.txt` - and keeps them tied
+together.
 
 [![Guide](https://img.shields.io/badge/Guide-Wiki-2b6cb0?style=for-the-badge)](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki)
 [![Open reports](https://rtw-m2tw-campaign-editor-reports.rmce.workers.dev/badge?kind=open)](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki/Reporting-a-bug)
