@@ -180,6 +180,22 @@ class FixesTest(unittest.TestCase):
         self.assertIn("lacks {generic_repair_desc}, {generic_dismantle}", export_buildings_key_problems(
             ModData(hlr), None)[0])
 
+    # ---- C10: M2EX's text vegetation follows descr_vegetation.txt's distribution_maps ----
+    def test_text_vegetation_with_the_maps_descr_vegetation_names(self):
+        from campaign_editor import gamefix
+        game, hlr = self._game("M2EX.exe", medieval2=True)
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "vegetation_source  text\n")
+        write(os.path.join(game, "data", "descr_vegetation.txt"),
+              "\t\t\tdistribution_maps\t\tvegetation/distribution_maps/area_a\t\t; 8x8 TGA\n"
+              ";\t\t\tdistribution_maps\t\tnew_vegetation/raw_distribution_maps/area_cde\n")
+        write(os.path.join(game, "data", "vegetation", "distribution_maps", "area_a", "a.tga"), "x")
+        ids = lambda: [p["id"] for p in gamefix.problems(ModData(hlr))]        # noqa: E731
+        self.assertNotIn("vegetation_source", ids())                   # CA's Kingdoms campaigns: they work
+        shutil.rmtree(os.path.join(game, "data", "vegetation"))
+        self.assertIn("vegetation_source", ids())                      # the folder it names is not there
+        write(os.path.join(game, "export", "vegetation", "distribution_maps", "area_a", "a.tga"), "x")
+        self.assertNotIn("vegetation_source", ids())                   # the game's export folder counts too
+
 
 if __name__ == "__main__":
     unittest.main()

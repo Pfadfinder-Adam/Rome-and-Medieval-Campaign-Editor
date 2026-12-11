@@ -13,12 +13,44 @@ from .textio import strip_comment, tokens
 
 
 def _vegetation_maps(mod):
-    """Whether the raw vegetation maps M2EX's text source needs are there."""
-    game = os.path.dirname(mod.data)
-    for root in (mod.data, game):
-        if os.path.isdir(os.path.join(root, "export", "new_vegetation", "raw_distribution_maps")):
-            return True
-    return False
+    """Whether the vegetation maps M2EX's text source needs are there. Its text mode reads data/descr_vegetation.txt
+    (the mod's, else the game's) and, for each `distribution_maps <folder>` there, the first of mod data/<folder>,
+    game data/<folder>, game export/<folder> that exists; no folder found or no map named at all = 'Failed to load
+    text vegetation database'. CA's own Americas, British Isles and Crusades ship 'vegetation_source text' with
+    vegetation/distribution_maps in the game's data and work."""
+    from .newmod import game_of
+    game = game_of(mod.data)
+    gdata = _ci(game, "data") if game else None
+    file = _ci(mod.data, "descr_vegetation.txt") or (_ci(gdata, "descr_vegetation.txt") if gdata else None)
+    if not file:
+        return False
+    roots = [r for r in (mod.data, gdata, os.path.join(game, "export") if game else None) if r]
+    try:
+        with open(file, encoding="latin-1") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return False
+    named = False
+    for line in lines:
+        t = tokens(strip_comment(line))
+        if t[:1] != ["distribution_maps"]:
+            continue
+        if len(t) < 2:
+            return False
+        named = True
+        if not any(_folder_in(r, t[1]) for r in roots):
+            return False
+    return named
+
+
+def _folder_in(root, rel):
+    """True when rel (a / or \\ path, any letter case as Windows reads it) is a folder under root."""
+    at = root
+    for part in [p for p in re.split(r"[/\\]", rel) if p]:
+        at = _ci(at, part) if at and os.path.isdir(at) else None
+        if not at:
+            return False
+    return os.path.isdir(at)
 
 
 # factions a locked faction stays for when the others are opened (the user): the Roman Senate, the Pope,
@@ -112,9 +144,9 @@ def problems(mod, on_load=False):
                 out.append({
                     "id": "vegetation_source",
                     "why": "descr_caps_ex.txt reads the vegetation from text (vegetation_source text), which "
-                           "needs export/new_vegetation/raw_distribution_maps - not here, so M2EX closes "
-                           "at start ('Failed to load text vegetation database'). The fix: vegetation_source "
-                           "binary (the game's own vegetation.db, M2EX's default for mods).",
+                           "needs descr_vegetation.txt and every distribution_maps folder it names - not here, so "
+                           "M2EX closes at start ('Failed to load text vegetation database'). The fix: "
+                           "vegetation_source binary (the game's own vegetation.db, M2EX's default for mods).",
                     "file": caps, "line": i, "new": f.text(i).replace(m.group(0), m.group(1) + "binary", 1)})
             m = re.match(r"^(\s*model_battle_source\s+)text\s*$", code)
             if m and _models_only_in_modeldb(mod):
