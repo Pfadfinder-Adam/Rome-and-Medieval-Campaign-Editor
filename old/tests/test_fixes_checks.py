@@ -161,6 +161,25 @@ class FixesTest(unittest.TestCase):
         check_mod(ModData(self.root), "test", found=found)
         self.assertTrue([p for p in found if p.startswith("gamma: in the playable (or unlockable) list")], found)
 
+    # ---- C9: M2EX's export_buildings.txt needs {generic_sidegrade_desc} too ----
+    def test_m2ex_needs_every_generic_building_text(self):
+        from campaign_editor.check import BUILDING_KEYS, BUILDING_KEYS_M2EX, check_mod, export_buildings_key_problems
+        game, hlr = self._game("M2EX.exe", medieval2=True)
+        table = os.path.join(hlr, "data", "text", "export_buildings.txt")
+        keys = [k for k in BUILDING_KEYS + BUILDING_KEYS_M2EX if k != "generic_sidegrade_desc"]
+        write(table, "\u00ac\n" + "".join("{%s}\tx\n" % k for k in keys), utf16=True)
+        mod = ModData(hlr)
+        got = export_buildings_key_problems(mod, "M2EX.exe")
+        self.assertEqual(len(got), 1)
+        self.assertIn("lacks {generic_sidegrade_desc}", got[0])
+        found = []
+        check_mod(mod, "test", found=found)
+        self.assertIn(got[0], found)
+        self.assertEqual(export_buildings_key_problems(mod, None), [])       # the original exe reads only four
+        write(table, "\u00ac\n{generic_repair}\tx\n", utf16=True)
+        self.assertIn("lacks {generic_repair_desc}, {generic_dismantle}", export_buildings_key_problems(
+            ModData(hlr), None)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

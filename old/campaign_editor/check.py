@@ -187,6 +187,8 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(why)
     for why in faction_name_key_problems(mod):
         bad(why)
+    for why in export_buildings_key_problems(mod, eng):
+        bad(why)
     from .strat import undiscovered_playable
     for n in undiscovered_playable(s):
         # M2EX logs it and leaves the faction discovered - the tester saw the plain game's
@@ -1544,6 +1546,32 @@ def faction_name_key_problems(mod):
     return ["%s has no name line for %s (%s) - the game crashes on the campaign screen the moment the pointer is "
             "on that faction's symbol; add a line such as %s My Faction to it"
             % (_table_where(mod, "expanded.txt"), ", ".join(lacking), ", ".join(keys), keys[0])]
+
+
+BUILDING_KEYS = ("generic_repair", "generic_repair_desc", "generic_dismantle", "generic_dismantle_desc")
+BUILDING_KEYS_M2EX = ("generic_convert", "generic_convert_desc", "generic_downgrade", "generic_downgrade_desc",
+                      "generic_sidegrade", "generic_sidegrade_desc")
+
+
+def export_buildings_key_problems(mod, engine):
+    """Medieval II: [message] for the fixed keys the game reads from export_buildings.txt (the table it reads: .txt,
+    else .strings.bin) that the table lacks - the game closes while it loads ('Expected localised string ...').
+    M2EX reads six more (convert, downgrade, sidegrade and their descriptions). [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "export_buildings.txt")
+    if not have:
+        return []
+    m2ex = engine == "M2EX.exe"
+    lack = [k for k in BUILDING_KEYS + (BUILDING_KEYS_M2EX if m2ex else ()) if k.upper() not in have]
+    if not lack:
+        return []
+    return ["%s lacks {%s} - the game closes while it loads ('Expected localised string %s'); add %s (the game's "
+            "own %s has them)" % (_table_where(mod, "export_buildings.txt"), "}, {".join(lack), lack[0],
+                                  "that line" if len(lack) == 1 else "those %d lines" % len(lack),
+                                  "M2EX export_buildings.txt" if m2ex else "file")]
 
 
 def no_ownership_words(no_owner, engine):
