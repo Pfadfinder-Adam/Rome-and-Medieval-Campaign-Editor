@@ -2931,9 +2931,6 @@ COVERAGE = {
         "unit test test_land_climate_and_sea_climates_view - a view and the Land and sea brush's own choice; "
         "s_features writes map_climates.tga the same way",
     "Climate library": "unit test test_climate_passport - it only reads (nothing written)",
-    "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write": "every step loads "
-        "the test mod first (Open Other Mod / Reload from Disk are that load); Pending Changes is Preview; Undo Write "
-        "is the undo after a write; Open Mod Folder only opens the file manager",
     "Climate library: New climate from this..., Change...": "unit test test_climate_copy_and_slots_changed (written, "
         "read back, Restore byte-exact) - a new climate is for the modder's own map; the test mod paints none",
     "Land and sea": ["s_coast"],
@@ -3072,19 +3069,6 @@ UI = {
     "Layout board": "Settings, Help, the log, Save logs, Game manifest",
     "Help": "Settings, Help, the log, Save logs, Game manifest",
     "A mod from zero": "A mod from zero, step by step",
-    # the menu bar's words (as the new window's menus): the same features under their new names
-    "New Mod Wizard": "A mod from zero, step by step", "Check the Mod Before the Game": "Check mod files",
-    "What Went Wrong in the Game": "The game's log in plain words", "Install Pack": "Check and install a pack",
-    "Mod Authors and Sources": "Authors and sources of this mod", "Delete Mod Folder": "Delete this mod's folder",
-    "Restore Backup": "Restore a backup", "Game Manifest": "Settings, Help, the log, Save logs, Game manifest",
-    "Editor Log": "Settings, Help, the log, Save logs, Game manifest",
-    "Save Logs": "Settings, Help, the log, Save logs, Game manifest",
-    "Layout Board": "Settings, Help, the log, Save logs, Game manifest",
-    "Report a Bug": "Report a bug / Suggest, Answers to my reports",
-    "Open Other Mod": "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write", "Reload from Disk": "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write",
-    "Open Mod Folder": "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write", "Pending Changes": "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write",
-    "New Mod": "New mod folder",
-    "Undo Write": "The Mod menu: open another mod, read it again, its folder, what waits, undo the last write",
 }
 
 

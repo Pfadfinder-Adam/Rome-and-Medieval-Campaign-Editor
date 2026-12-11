@@ -429,10 +429,8 @@ class App(tk.Tk):
         from .gui_util import install_window_helpers
         install_window_helpers(self)               # windows centred, wide drop-downs, long field texts on hover
         pad = {"padx": 6, "pady": 3}
-        # the old top row (Mod, data folder, Browse..., Load, New mod folder...) is gone as in the new window: the mod
-        # is picked with the game button's arrow (bottom right), opened with Mod > Open Other Mod..., read again with
-        # Mod > Reload from Disk (F5); its fields live on unseen (the code reads them). Campaign sits by the works.
         top = ttk.Frame(self)
+        top.pack(fill="x", **pad)
         ttk.Label(top, text="Mod").pack(side="left")
         # the mods of the game folder last used; picking one loads it
         self.v_modpick = tk.StringVar()
@@ -448,10 +446,16 @@ class App(tk.Tk):
         ttk.Button(top, text="Browse...", command=self.browse).pack(side="left", padx=(0, theme.BUTTON_GAP))
         ttk.Button(top, text="Load", command=self.load_clicked).pack(side="left", padx=(0, theme.BUTTON_GAP))
         ttk.Button(top, text="New mod folder...", command=self.new_mod).pack(side="left", padx=(0, theme.BUTTON_GAP))
-        self.l_campaign = ttk.Label(self, text="Campaign:")
+        ttk.Label(top, text="Campaign").pack(side="left", padx=(12, 2))
         self.v_campaign = tk.StringVar()
-        self.cb_campaign = ttk.Combobox(self, textvariable=self.v_campaign, state="readonly", width=20)
+        self.cb_campaign = ttk.Combobox(top, textvariable=self.v_campaign, state="readonly", width=20)
+        self.cb_campaign.pack(side="left")
         self.cb_campaign.bind("<<ComboboxSelected>>", lambda e: self.campaign_picked())
+        # a narrow window shortens the data folder field, never the campaign
+        from .gui_util import first
+        for w in top.pack_slaves()[-2:]:
+            w.pack_configure(side="right")
+        first(top.pack_slaves()[-2], self.cb_campaign)
         self.v_mode = tk.StringVar(value="new")
         # what the window works on: a new faction, an existing one, the units, the buildings
         # the work buttons scroll left / right when the window is narrower than they are (more come)
@@ -460,10 +464,6 @@ class App(tk.Tk):
         work.pack(fill="x", padx=6, pady=(4, 0))
         self.b_theme = ttk.Button(work, text="", command=self.toggle_theme)
         self.b_theme.pack(side="right", padx=(theme.BUTTON_GAP, 0))
-        self.cb_campaign.pack(in_=work, side="right", padx=(2, 0))
-        self.l_campaign.pack(in_=work, side="right", padx=(12, 0))
-        self.cb_campaign.lift(work)                     # made before the row: raised over it, else hidden under it
-        self.l_campaign.lift(work)
         self.work_row = HScroll(work)
         self.work_row.pack(side="left", fill="x", expand=True)
         self.v_work = tk.StringVar(value="new")
@@ -1072,70 +1072,54 @@ class App(tk.Tk):
         self.b_count = ttk.Button(bar, text="No changes", style="Flat.TButton", command=self.preview, takefocus=0,
                                   cursor="hand2")
         self.b_count.pack(side="left", padx=(0, theme.BUTTON_GAP))
-        # the menu bar as the new window has it: Mod, Check, Tools, Help, and the loaded mod's name after them
-        menubar = self.menubar = tk.Menu(self)
-        def add_menu(label, entries):
-            m = tk.Menu(menubar, tearoff=False)
-            for e in entries:
-                if e is None:
-                    m.add_separator()
-                    continue
-                text, cmd = e[0], e[1]
-                kw = {"accelerator": e[2]} if len(e) > 2 and e[2] else {}
-                if len(e) > 3:
-                    kw["foreground"] = e[3]
-                m.add_command(label=text, command=cmd, **kw)
-            # a menu entry has no hover box: the status line says what it is while the mouse is on it
-            m.bind("<<MenuSelect>>", lambda ev, m=m: self._menu_hint(m))
-            menubar.add_cascade(label=label, menu=m)
-            return m
-        add_menu("Mod", [
-            ("New Mod...", self.new_mod),
-            ("Open Other Mod...", self.browse, "Ctrl+O"),
-            ("Reload from Disk", self.load_clicked, "F5"),
-            None,
-            ("Delete Mod Folder...", self.delete_mod, None, theme.ink("#c00000")),   # red: it deletes for good
-            ("Open Mod Folder", self.open_mod_folder),
-            None,
-            ("Pending Changes...", self.preview, "Ctrl+P"),
-            ("Restore Backup...", self.restore),
-            ("Undo Write", self.undo_write),
-            None,
-            ("Install Pack...", self.once("install_pack", self.install_pack)),
-            ("Game Manifest...", self.once("game_manifest", self.game_manifest)),
-            ("Mod Authors and Sources...", self.once("sources", self.sources_window)),
-            ("New Mod Wizard...", self.once("mod_zero", self.mod_zero_window)),
-            None,
-            ("Settings...", self.once("settings_window", self.settings_window)),
-        ])
-        add_menu("Check", [
-            ("Check the Mod Before the Game", self.once("check", self.check)),
-            ("What Went Wrong in the Game...", self.once("game_log_window", self.game_log_window)),
-            None,
-            ("Editor Log", self.once("show_log", self.show_log)),
-            ("Save Logs (Zip)...", self.once("save_logs", self.save_logs)),
-        ])
-        add_menu("Tools", [
-            (TEST_MOD_LABEL, self.once("test_mod", self.test_mod)),
-            ("Layout Board - every page side by side (move, size, rename its buttons)...", self.layout_board),
-        ])
-        help_menu = self._help_menu = add_menu("Help", [
-            ("Help", self.once("show_help", self.show_help), "F1"),
-            None,
-            ("Report a Bug / Suggest...", self.once("report", self.send_report)),
-            None,
-            ("GitHub Page", self.open_github),
-            ("Discord", lambda: self.open_link(DISCORD)),
-            ("YouTube", lambda: self.open_link(YOUTUBE)),
-            ("Ko-fi", self.support),
-            ("GitHub Sponsors", lambda: self.open_link(SPONSORS)),
-            None,
-            ("Credits...", self.once("credits", self.credits_window)),
-            ("License...", self.once("license", self.license_window)),
-        ])
-        self._github_item = help_menu.index("GitHub Page")
-        menubar.add_command(label="", state="disabled")      # the loaded mod's name (_title_mod)
-        self._mod_item = menubar.index("end")
+        menubar = tk.Menu(self)
+        menu = tk.Menu(menubar, tearoff=False)
+        # grouped by what one comes for, each group under a grey heading (not a junk drawer of everything)
+        def head(text):
+            menu.add_separator()
+            menu.add_command(label=text, state="disabled")
+        menu.add_command(label="Settings...", command=self.once("settings_window", self.settings_window))
+        # one way to change the look: the Layout board (the user: 'Edit the editor's look is not needed
+        # now that there is the layout board'); the board's 'Show it in the editor' still edits in place
+        menu.add_command(label="Layout board - every page side by side (move, size, rename its buttons)...",
+                         command=self.layout_board)
+        menu.add_command(label="Help", command=self.once("show_help", self.show_help))
+        menu.add_command(label="A mod from zero, step by step...", command=self.once(
+            "mod_zero", self.mod_zero_window))
+        head("Find what is wrong")
+        menu.add_command(label="Check mod files (what the game would stumble on)", command=self.once("check", self.check))
+        menu.add_command(label="The game's log in plain words (what went wrong in the game)...",
+                         command=self.once("game_log_window", self.game_log_window))
+        menu.add_command(label=TEST_MOD_LABEL, command=self.once("test_mod", self.test_mod))
+        head("Files and backups")
+        menu.add_command(label="Restore a backup...", command=self.restore)
+        menu.add_command(label="Check and install a pack...", command=self.once("install_pack", self.install_pack))
+        menu.add_command(label="Game manifest...", command=self.once("game_manifest", self.game_manifest))
+        menu.add_command(label="Authors and sources of this mod...", command=self.once("sources", self.sources_window))
+        head("About the editor")
+        menu.add_command(label="Log", command=self.once("show_log", self.show_log))
+        menu.add_command(label="Save logs (zip)...", command=self.once("save_logs", self.save_logs))
+        menu.add_command(label="Credits (who made it with us)...", command=self.once("credits", self.credits_window))
+        menu.add_command(label="License...", command=self.once("license", self.license_window))
+        menu.add_separator()
+        menu.add_command(label="Delete this mod's folder...", command=self.delete_mod,
+                         foreground=theme.ink("#c00000"))       # red: it deletes for good (asked twice)
+        # a menu entry has no hover box: the status line says what it is while the mouse is on it
+        menu.bind("<<MenuSelect>>", lambda e, m=menu: self._menu_hint(m))
+        menubar.add_cascade(label="Tools", menu=menu)
+        help_menu = tk.Menu(menubar, tearoff=False)
+        help_menu.add_command(label="Help", command=self.once("show_help", self.show_help))
+        help_menu.add_command(label="Report a Bug / Suggest...", command=self.once("report", self.send_report))
+        help_menu.add_separator()
+        help_menu.add_command(label="GitHub Page", command=self.open_github)
+        self._github_item = help_menu.index("end")
+        help_menu.add_command(label="Discord", command=lambda: self.open_link(DISCORD))
+        help_menu.add_command(label="YouTube", command=lambda: self.open_link(YOUTUBE))
+        help_menu.add_separator()
+        help_menu.add_command(label="\u2615 Support on Ko-fi", command=self.support)
+        help_menu.add_command(label="\u2665 Support on GitHub Sponsors", command=lambda: self.open_link(SPONSORS))
+        self._help_menu = help_menu
+        menubar.add_cascade(label="Help", menu=help_menu)
         self.configure(menu=menubar)
         self.b_github = None
         # the game with the loaded mod: one press starts it, the arrow beside it picks the game and the mod
@@ -2668,7 +2652,6 @@ class App(tk.Tk):
         self.bind_all("<Control-s>", lambda e: self.create())
         self.bind_all("<F1>", lambda e: self.show_help())
         self.bind_all("<F5>", lambda e: self.load_clicked())
-        self.bind_all("<Control-o>", lambda e: self.browse())          # Mod > Open Other Mod...
         for i in range(9):
             self.bind_all("<Control-Key-%d>" % (i + 1), lambda e, i=i: self._tab_key(i))
         self.bind_all("<Control-KeyPress>", self._layout_keys)
@@ -2734,7 +2717,6 @@ class App(tk.Tk):
     def play_label(self):
         """The Start button says what it starts: 'Start Rome - CE_Test'; amber 'Start Rome - no mod' when the game's
         own data is loaded (a tester played the plain game believing it was the test mod he had just made)."""
-        self._title_mod()
         b = getattr(self, "play_button", None)
         if b is None:
             return
@@ -2754,26 +2736,6 @@ class App(tk.Tk):
             self.play_more.configure(style=style)
         except tk.TclError:
             pass
-
-    def _title_mod(self):
-        """The loaded mod's name after the menus (grey, as the new window shows it) and in the window's title."""
-        name = ""
-        if self.mod:
-            d = os.path.dirname(os.path.abspath(self.mod.data))
-            name = os.path.basename(d) or self.mod.data
-        try:
-            self.menubar.entryconfigure(self._mod_item, label=("        " + name) if name else "")
-        except (tk.TclError, AttributeError):
-            pass
-        self.title("%s %s%s" % (APP, VERSION, " - " + name if name else ""))
-
-    def open_mod_folder(self):
-        """Mod > Open Mod Folder: the loaded mod's folder in the file manager."""
-        if not self.mod:
-            self.status.set("Load a mod first.")
-            return
-        from .gui_settings import open_folder
-        open_folder(os.path.dirname(os.path.abspath(self.mod.data)))
 
     def play_list(self):
         """The arrow beside the game's button: every game folder known, under each its mods (the one loaded ticked),
