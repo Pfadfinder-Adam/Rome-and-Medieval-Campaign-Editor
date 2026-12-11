@@ -35,31 +35,48 @@ class Field:
 
 
 def unit_blocks(f):
-    """[(type, first line, end line)] of export_descr_unit.txt."""
+    """[(type, first line, end line)] of export_descr_unit.txt. Worked out once while the file's text stays the same
+    (Recolour asked it once per unit of the faction - seconds on a big mod's file); the list is the caller's own."""
+    from .textio import parsed_once
+    return list(parsed_once(_unit_blocks, f))
+
+
+def _unit_blocks(f):
     out = []
-    for i in range(len(f.raw)):
-        t = tokens(f.text(i))
+    texts = f.texts()
+    for i, text in enumerate(texts):
+        if "type" not in text:                      # no 'type' word: no block starts here
+            continue
+        t = tokens(text)
         if t[:1] == ["type"]:
             if out:
                 out[-1][2] = i
-            out.append([" ".join(strip_comment(f.text(i)).split()[1:]), i, len(f.raw)])
+            out.append([" ".join(strip_comment(text).split()[1:]), i, len(texts)])
     return [tuple(b) for b in out]
 
 
 def building_blocks(f):
     """[(chain, first line, end line)] of export_descr_buildings.txt: from
-    'building <name>' to the brace that closes it."""
+    'building <name>' to the brace that closes it. Worked out once while the file's text stays the same; the list is
+    the caller's own."""
+    from .textio import parsed_once
+    return list(parsed_once(_building_blocks, f))
+
+
+def _building_blocks(f):
     out, depth, cur = [], 0, None
-    for i in range(len(f.raw)):
-        code = strip_comment(f.text(i))
-        t = code.split()
-        if depth == 0 and t[:1] == ["building"] and len(t) > 1:
-            cur = [t[1], i, None]
-        depth += code.count("{") - code.count("}")
-        if cur and depth <= 0 and i > cur[1] and "}" in code:
-            cur[2] = i + 1
-            out.append(tuple(cur))
-            cur, depth = None, 0
+    for i, text in enumerate(f.texts()):
+        code = strip_comment(text)
+        if depth == 0:
+            t = code.split()
+            if t[:1] == ["building"] and len(t) > 1:
+                cur = [t[1], i, None]
+        if "{" in code or "}" in code:
+            depth += code.count("{") - code.count("}")
+            if cur and depth <= 0 and i > cur[1] and "}" in code:
+                cur[2] = i + 1
+                out.append(tuple(cur))
+                cur, depth = None, 0
     return out
 
 

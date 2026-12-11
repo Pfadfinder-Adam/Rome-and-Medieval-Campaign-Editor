@@ -154,6 +154,27 @@ class SpeedTest(unittest.TestCase):
         self.assertEqual(AN.skeleton_anims(mod, "Kid")[-1], ("swim", "data/c/swim.cas"))
         self.assertEqual(AN.skeletons(mod)["kid"][-1], ("swim", "data/c/swim.cas"))
 
+    def test_unit_and_building_blocks_follow_the_text(self):
+        """The unit and building blocks are worked out once per text: the same blocks, a list of the caller's own,
+        and read again once the file's lines change (a unit added in memory)."""
+        from campaign_editor import editors as E
+        p = os.path.join(self.root, "edu.txt")
+        with open(p, "w") as fh:
+            fh.write("; type commented\ntype   a one ; x\ndictionary a\n\ntype b\nsoldier b_type, 1\n")
+        f = TextFile.load(p)
+        self.assertEqual(E.unit_blocks(f), [("a one", 1, 4), ("b", 4, 7)])
+        E.unit_blocks(f).clear()
+        self.assertEqual(len(E.unit_blocks(f)), 2)
+        f.insert(len(f.raw), ["type c"])
+        self.assertEqual(E.unit_blocks(f)[-1], ("c", 7, 8))
+        p = os.path.join(self.root, "edb.txt")
+        with open(p, "w") as fh:
+            fh.write("building core ; {\n{\n  levels a b\n  {\n  }\n}\nbuilding x\n{ }\nbuilding\n")
+        f = TextFile.load(p)
+        self.assertEqual(E.building_blocks(f), [("core", 0, 6), ("x", 6, 8)])
+        f.set(6, "building y")
+        self.assertEqual(E.building_blocks(f)[-1], ("y", 6, 8))
+
     def test_check_report_unchanged_on_the_tiny_mod(self):
         from campaign_editor.check import check_mod
         from campaign_editor.moddata import ModData
