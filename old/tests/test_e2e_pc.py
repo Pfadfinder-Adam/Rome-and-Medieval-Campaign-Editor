@@ -136,5 +136,37 @@ class FactionListCommaTest(unittest.TestCase):
         self.assertIn("alpha, zz", got)
 
 
+class WonderBesideWatchtowerTest(unittest.TestCase):
+    def test_a_wonder_beside_a_new_watchtower_does_not_stop_apply(self):
+        """Map: a watchtower, then a wonder on the tile beside it (the Map takes it), then Apply: 'a new watchtower
+        ...: right beside another fort or watchtower' - Apply counted the wonder as a fort. Still refused: a
+        watchtower beside a watchtower, and a wonder on the watchtower's own tile."""
+        from campaign_editor import forts as FT
+
+        class Map:
+            width = height = 20
+
+            def get(self, x, y):
+                return (200, 0, 0)
+
+        class Mod:
+            def region_map(self, campaign):
+                return Map()
+
+            def is_sea(self, campaign, xy):
+                return False
+
+            def city_tiles(self, campaign):
+                return {"A_R": (1, 1)}
+
+            def land_problem(self, campaign, xy):
+                return None
+        mod, tower, wonder = Mod(), (10, 10), (11, 10)
+        self.assertIsNone(FT.problem(mod, "c", wonder, [tower]))                              # the Map's check
+        self.assertIsNone(FT.problem(mod, "c", tower, [wonder], "watchtower", apart_from=[]))      # Apply's check now
+        self.assertIn("beside", FT.problem(mod, "c", tower, [wonder], "watchtower", apart_from=[wonder]))
+        self.assertIn("stands there", FT.problem(mod, "c", tower, [tower], "watchtower", apart_from=[]))
+
+
 if __name__ == "__main__":
     unittest.main()

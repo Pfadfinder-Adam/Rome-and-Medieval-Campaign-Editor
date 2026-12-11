@@ -74,9 +74,10 @@ def read(mod, campaign):
 APART = 2
 
 
-def problem(mod, campaign, xy, taken=(), kind=None):
+def problem(mod, campaign, xy, taken=(), kind=None, apart_from=None):
     """None, or why a fort / watchtower (kind; a wonder: LANDMARK, None: either) may not stand on tile xy: on land,
-    not on a town, port or another one; a fort or watchtower not right beside a town or another one."""
+    not on a town, port or another one; a fort or watchtower not right beside a town or another one (apart_from: the
+    tiles of the forts and watchtowers for that, when taken holds wonders too - a wonder may stand beside one)."""
     x, y = xy
     img = mod.region_map(campaign)
     if not (0 <= x < img.width and 0 <= y < img.height):
@@ -93,7 +94,7 @@ def problem(mod, campaign, xy, taken=(), kind=None):
         near = [t for t in mod.city_tiles(campaign).values() if max(abs(t[0] - x), abs(t[1] - y)) < APART]
         if near:
             return "right beside a town - the game skips a fort or watchtower there (keep a tile between)"
-        if any(max(abs(t[0] - x), abs(t[1] - y)) < APART for t in taken):
+        if any(max(abs(t[0] - x), abs(t[1] - y)) < APART for t in (taken if apart_from is None else apart_from)):
             return "right beside another fort or watchtower - the game skips it (keep a tile between)"
     return mod.land_problem(campaign, (x, y))
 
@@ -135,10 +136,20 @@ def apply(plan, campaign, changes):
         rest = list(final)
         rest.remove(tuple(xy))
         return rest
+    wonders = [tuple(a["xy"]) for a in added if a["kind"] == LANDMARK]
+
+    def forts_near(xy):
+        """others(xy) without the new wonders: the Map lets a wonder stand beside a fort or watchtower (it judges a
+        wonder with no kind), so Apply does not refuse the fort or watchtower for it."""
+        rest = others(xy)
+        for w in wonders:
+            if w in rest:
+                rest.remove(w)
+        return rest
 
     for line, xy in moved.items():
         fo = by_line[line]
-        why = problem(mod, campaign, xy, others(xy), fo.kind)
+        why = problem(mod, campaign, xy, others(xy), fo.kind, forts_near(xy))
         if why:
             raise ValueError("the %s at %d, %d cannot go to %d, %d: %s" % (fo.kind, fo.xy[0], fo.xy[1], xy[0], xy[1],
                                                                            why))
@@ -178,7 +189,7 @@ def apply(plan, campaign, changes):
             continue
         if kind not in KINDS:
             raise ValueError("'%s' is neither a fort nor a watchtower" % kind)
-        why = problem(mod, campaign, xy, others(xy), kind)
+        why = problem(mod, campaign, xy, others(xy), kind, forts_near(xy))
         if why:
             raise ValueError("a new %s at %d, %d: %s" % (kind, xy[0], xy[1], why))
         ex = by_line[a["copy"]] if a.get("copy") is not None else \
