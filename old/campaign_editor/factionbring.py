@@ -256,6 +256,28 @@ def _battle_blocks(f):
     return out
 
 
+def _battle_slot(f, a, b, key):
+    """Where a faction's line of this kind goes in the model block a..b of descr_model_battle.txt: after the block's
+    last line of the same kind; a model_sprite with none yet after the last model_flexi line (before model_tri), a
+    texture line after the last texture line, else before the first model line."""
+    kinds = [(tokens(f.text(i))[:1] or [""])[0] for i in range(a, b)]
+
+    def after_last(test):
+        return next((a + k + 1 for k in range(len(kinds) - 1, -1, -1) if test(kinds[k])), None)
+    at = after_last(lambda k: k == key)
+    if at is not None:
+        return at
+    if key == "model_sprite":
+        at = after_last(lambda k: k.startswith("model_flexi"))
+        if at is not None:
+            return at
+        return next((a + k for k, w in enumerate(kinds) if w == "model_tri"), b)
+    at = after_last(lambda k: k in ("texture", "texture_attachments"))
+    if at is not None:
+        return at
+    return next((a + k for k, w in enumerate(kinds) if w.startswith("model")), b)
+
+
 def _text_battle_textures(plan, src, faction, new):
     from .packs import _rebase_line, game_kind
     tp, sp = plan.mod.file("model_battle"), src.file("model_battle")
@@ -288,16 +310,14 @@ def _text_battle_textures(plan, src, faction, new):
         old = [i for i in range(a, b) if f.text(i) in own(mine, new)]
         if [f.text(i) for i in old] == want:
             continue
-        if old:
-            at = old[0]                                 # in place of the frame's copies
-        else:                                           # after the block's last faction line
-            at = next((i + 1 for i in range(b - 1, a - 1, -1) if tokens(f.text(i))[:1] and
-                       tokens(f.text(i))[0] in BATTLE_FACTION_KEYS), None)
-            if at is None:
-                continue
-        for i in reversed(old):
+        if not any(tokens(f.text(i))[:1] and tokens(f.text(i))[0] in BATTLE_FACTION_KEYS for i in range(a, b)):
+            continue
+        for i in reversed(old):                         # the frame's copies go
             f.delete(i, i + 1)
-        f.insert(at, want)
+        b -= len(old)
+        for x in want:                                  # each line among the lines of its own kind: the engine
+            f.insert(_battle_slot(f, a, b, tokens(x)[0]), [x])   # reads a model's lines in groups - a model_sprite
+            b += 1                                      # among the texture lines closed Rome before its menu
         n += 1
     if n:
         plan.note(f, "%d battle model(s): %s's men in %s's own textures" % (n, new, faction))
