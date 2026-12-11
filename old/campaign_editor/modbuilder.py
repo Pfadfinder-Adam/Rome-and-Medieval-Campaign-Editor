@@ -654,6 +654,9 @@ def script(recipe):
     if signed:
         lines.append("// @signed " + ", ".join(signed))
     lines.append("// @recipe " + json.dumps(recipe, ensure_ascii=True, separators=(",", ":")))
+    # the head is comment lines: a line break in a title, a message or a setting's label (pasted in) would end the
+    # comment and leave the rest as code the engine cannot compile - the module would not run at all
+    lines = [" ".join(x.splitlines()) for x in lines]
     lines += ["", 'local PREFIX = "[%s] "' % key.upper(),
               "local MB_ON = true                   // off keeps the file but does nothing",
               "local MB_ONCE = %s                  // it acts once in a campaign, then never again" % _sq(
@@ -697,7 +700,7 @@ def script(recipe):
             out.append(indent + "try {")
             out += [indent + "    " + l for l in _act_code(it, i, val, key, msg, group)]
             out += [indent + "} catch (err) {",
-                    indent + '    mb_log("%s failed: " + err)' % action_words(it).replace('"', "'"),
+                    indent + '    mb_log(%s + " failed: " + err)' % _sq(action_words(it).replace('"', "'")),
                     indent + "}"]
         return out
     lines += ["    if (ok) {", '        mb_log("acts: " + mb_where(c))'] + block("dos", "        ")
@@ -735,7 +738,7 @@ def script(recipe):
     lines += ["    if (MB_ONCE && acted) {", "        mb_mark_done()", "    }", "}", ""]
     lines += ['mb_listen("%s", %s)' % (ev.engine, ev.hook or "mb_run"),
               'mb_listen("GameReloaded", function(...) { mb_faction_cache = {} })',
-              'mb_log("%s module loaded")' % title.replace('"', "'"), ""]
+              'mb_log(%s)' % _sq(title.replace('"', "'") + " module loaded"), ""]
     return "\n".join(lines)
 
 

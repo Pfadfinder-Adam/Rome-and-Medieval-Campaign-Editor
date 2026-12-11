@@ -443,7 +443,11 @@ def apply(plan, name, changes, own, base):
             if why:
                 raise ValueError("%s / %s: '%s' - must be %s" % (rule.section, rule.key, new, why))
         if not own:
-            raise ValueError("the campaign's descr_strat.txt is not in the mod")
+            # a mod that holds only its changes (New mod folder on the plain game) reads the game's descr_strat.txt:
+            # the change is written as the mod's own copy of it, as every other edit of the campaign does
+            if not base or plan.mod.own(base) == base:
+                raise ValueError("the campaign's descr_strat.txt is not in the mod")
+            f = plan.edit(base)
         _apply_strat(f, {r: " ".join(n.split()) for r, n in changes.items()})
         for rule, new in changes.items():
             plan.note(f, "%s / %s: %s -> %s" % (rule.section, rule.key, rule.value, new.strip()))

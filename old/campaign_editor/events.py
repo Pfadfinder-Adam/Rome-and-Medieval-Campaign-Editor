@@ -234,8 +234,7 @@ def apply(plan, campaign, changes):
             i = ev["lines"].get("date")
             if i is not None:
                 text = f.text(i)
-                m = re.match(r"^(\s*date\s+)", text)
-                f.set(i, m.group(1) + ch["date"].strip() + _comment(text))
+                f.set(i, _lead(text, "date") + ch["date"].strip() + _comment(text))
             else:
                 f.insert(ev["lines"]["event"] + 1, ["date\t%s" % ch["date"].strip()])
             plan.note(f, "%s: date %s" % (name, ch["date"].strip()))
@@ -250,8 +249,7 @@ def apply(plan, campaign, changes):
             elif pos is not None:
                 line = "position\t%d, %d" % tuple(pos)
                 if i is not None:
-                    m = re.match(r"^(\s*position\s+)", f.text(i))
-                    f.set(i, m.group(1) + "%d, %d" % tuple(pos) + _comment(f.text(i)))
+                    f.set(i, _lead(f.text(i), "position") + "%d, %d" % tuple(pos) + _comment(f.text(i)))
                 else:
                     f.insert(ev["lines"].get("date", ev["lines"]["event"]) + 1, [line])
                 plan.note(f, "%s: position %d, %d" % (name, pos[0], pos[1]))
@@ -404,6 +402,13 @@ def set_picture(plan, name, src, size=None):
         plan.binary(os.path.join(mod.data, "ui", c, "eventpics", "%s.tga" % name), data)
     plan.notes.append(("ui/<culture>/eventpics/%s.tga" % name, "the event's picture for %d culture(s): %s" % (
         len(cultures), ", ".join(cultures))))
+
+
+def _lead(text, word):
+    """The line's word with the space after it as the file has it ('date\t'); a tab after a bare word (a line 'date'
+    with nothing after it - an Events edit stopped on it)."""
+    m = re.match(r"^(\s*%s)(\s*)" % word, text)
+    return m.group(1) + (m.group(2) or "\t") if m else word + "\t"
 
 
 def _comment(text):
