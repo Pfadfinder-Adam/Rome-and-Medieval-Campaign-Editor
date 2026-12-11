@@ -3,6 +3,7 @@
 """End-to-end fixes of the faction windows (New faction, From another mod, the faction's own windows), each on a tiny
 synthetic mod."""
 
+import importlib.util
 import os
 import shutil
 import sys
@@ -14,6 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from campaign_editor.minimod import make as make_minimod, write   # noqa: E402
 from campaign_editor.moddata import ModData                         # noqa: E402
 from campaign_editor.plan import Plan                               # noqa: E402
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
 
 
 class FactionE2EFixesTest(unittest.TestCase):
@@ -52,6 +55,38 @@ class FactionE2EFixesTest(unittest.TestCase):
         write(os.path.join(self.sdata, "descr_sm_factions.txt"), "faction\tzz\nculture\tnowhere_culture\n")
         self.assertEqual(FB.bring_culture_pictures(plan, ModData(self.src), "zz"), 0)
         self.assertEqual(plan.copies, [])
+
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
+    def test_faction_brought_into_a_campaign_gets_its_select_map(self):
+        """A faction of the mod brought into a campaign it is not in (New faction with its own internal name) had no
+        map_<faction>.tga there: the faction-select screen showed the game's stand-in for it. Its select map is drawn
+        from the towns it is given; a map the campaign has for it already stays."""
+        from campaign_editor.build import build
+        from campaign_editor.strat import Strat
+        from campaign_editor.textio import TextFile
+        opts = {"start": {"regions": ["B_R"], "leader": {"name": "Boris"}}}
+        mod = ModData(self.root)
+        build(mod, "test", "alpha", "beta", opts).apply()
+        strat = mod.campaign_file("test", "descr_strat.txt")
+        f = TextFile.load(strat)
+        fb = Strat(f).faction("beta")
+        lines = f.texts()
+        with open(strat, "w", encoding="latin-1", newline="") as fh:     # beta taken out of the campaign again
+            fh.write("".join(l + "\r\n" for l in lines[:fb.start] + lines[fb.end:]))
+        mp = mod.in_campaign("test", "map_beta.tga")
+        self.assertIsNotNone(mp)
+        with open(mp, "rb") as fh:
+            kept = fh.read()
+        plan = build(ModData(self.root), "test", "alpha", "beta", opts)     # its map there: left as it is
+        self.assertNotIn(os.path.normcase(mp), {os.path.normcase(p) for p in plan.binaries})
+        os.remove(mp)
+        plan = build(ModData(self.root), "test", "alpha", "beta", opts)
+        plan.apply()
+        mp = ModData(self.root).in_campaign("test", "map_beta.tga")
+        self.assertIsNotNone(mp, plan.report())
+        with open(mp, "rb") as fh:
+            self.assertNotEqual(fh.read(), b"")
+        self.assertTrue(kept)
 
 
 if __name__ == "__main__":

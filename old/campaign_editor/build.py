@@ -252,12 +252,32 @@ def _into_campaign(plan, campaign, opts):
     if opts.get("victory"):
         from .wincond import apply_opts as apply_victory
         apply_victory(plan, campaign, new, opts["victory"], opts)
+    _select_map_into(plan, campaign, opts)
     plan.note(plan.edit(plan.mod.campaign_file(campaign, "descr_strat.txt")),
               "%s is a faction of the mod already: brought into the campaign %s - its own files (descr_sm_factions, "
               "units, names, pictures) stay as they are" % (new, campaign))
     discovered(plan, campaign, new)
     validate(plan, campaign)
     return plan
+
+
+def _select_map_into(plan, campaign, opts):
+    """A faction of the mod brought into a campaign folder with no map_<faction>.tga of it: its campaign-select map
+    drawn from the towns it is given (in its own colour) - else the faction-select screen showed the game's stand-in
+    map_FE.tga for it. A picture the campaign has already stays as it is."""
+    new = plan.new
+    if plan.mod.in_campaign(campaign, "map_%s.tga" % new) or not plan.mod.campaign_dir(campaign):
+        return
+    from .factionart import default_map_colour, own_select_map
+    from .recolour import faction_colours
+    colour = (opts.get("select_map") or {}).get("colour")
+    if not colour:
+        primary = opts.get("primary_colour") or (faction_colours(plan.mod).get(new) or (None,))[0]
+        colour = default_map_colour(primary)
+    try:
+        own_select_map(plan, campaign, new, list((opts.get("start") or {}).get("regions") or []), colour)
+    except Exception as e:                              # a picture is never worth the faction: said, the rest written
+        plan.warn(None, "%s: its campaign-select map could not be drawn (%s) - the game shows its stand-in" % (new, e))
 
 
 def discovered(plan, campaign, new):
