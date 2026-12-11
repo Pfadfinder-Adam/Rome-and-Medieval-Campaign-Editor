@@ -467,17 +467,17 @@ def win_conditions(plan, campaign):
         return
     t, new = plan.template, plan.new
     f = plan.edit(path)
-    for i in range(len(f)):
-        text = strip_comment(f.text(i))
-        if text.strip() == t and not text[:1].isspace():
-            j = i + 1
-            while j < len(f) and f.text(j).strip() != "":
-                j += 1
-            copy = list(f.raw[i:j])
-            copy[0] = _replace_word(copy[0], t, new)
-            f.insert_raw(j, [f.make("")] + copy)
-            plan.note(f, "win conditions copied from %s" % t)
-            return
+    from .wincond import blocks
+    # the blocks as the game reads them: a faction named in another's outlive list is no block of its own (the copy
+    # went in there, cut that block, and the game stopped reading the file)
+    span = blocks(f).get(t)
+    if span:
+        i, j = span
+        copy = list(f.raw[i:j])
+        copy[0] = _replace_word(copy[0], t, new)
+        f.insert_raw(j, [f.make("")] + copy)
+        plan.note(f, "win conditions copied from %s" % t)
+        return
     plan.warn(f, "no win conditions for %s - add them by hand" % t)
 
 

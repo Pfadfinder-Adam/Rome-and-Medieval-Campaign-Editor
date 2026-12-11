@@ -15,7 +15,7 @@ from campaign_editor.moddata import ModData                 # noqa: E402
 from campaign_editor.plan import Plan                       # noqa: E402
 from campaign_editor.strat import Strat                     # noqa: E402
 from campaign_editor.textio import TextFile                 # noqa: E402
-from campaign_editor.minimod import make as make_minimod  # noqa: E402
+from campaign_editor.minimod import write, make as make_minimod  # noqa: E402
 
 
 class NewFactionFixesTest(unittest.TestCase):
@@ -80,6 +80,21 @@ class NewFactionFixesTest(unittest.TestCase):
         plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
                                                                              "leader": {"name": "Boris"}}})
         self.assertEqual(self.head_of(plan.files[sp], "beta"), ["denari", "name_faction"])
+
+    def test_win_conditions_copied_from_the_template_s_own_block(self):
+        """The template is also a line of another faction's outlive list: the copy went in under that line and cut
+        the other block - the game stops reading descr_win_conditions.txt. The template's own block is copied."""
+        from campaign_editor import clone
+        mod = ModData(self.root)
+        path = os.path.join(os.path.dirname(mod.campaign_file("test", "descr_strat.txt")), "descr_win_conditions.txt")
+        write(path, "beta\nimperator\nshort_campaign outlive_factions\nalpha\n\nalpha\ntake_rome\n"
+                    "short_campaign outlive_factions\nbeta\n")
+        plan = Plan(ModData(self.root), "alpha", "gamma", {})
+        clone.win_conditions(plan, "test")
+        self.assertEqual(plan.files[path].texts(), ["beta", "imperator", "short_campaign outlive_factions", "alpha",
+                                                    "", "alpha", "take_rome", "short_campaign outlive_factions",
+                                                    "beta", "", "gamma", "take_rome",
+                                                    "short_campaign outlive_factions", "beta", ""])
 
 
 if __name__ == "__main__":
