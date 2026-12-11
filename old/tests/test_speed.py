@@ -194,6 +194,44 @@ class SpeedTest(unittest.TestCase):
         self.assertEqual(cores.run_all(pow, [(2, 3), (3, 2), (5, 1)], workers=2), [8, 9, 5])
         self.assertEqual(cores.workers_for(1), 1)
 
+    def _app(self):
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:                        # no tkinter / no display
+            self.skipTest("no tkinter window: %s" % e)
+        self.addCleanup(app.destroy)
+        return app
+
+    def test_maps_reads_the_map_once_per_switch(self):
+        """Switching to Maps hides the faction tabs, which changes the tab on show several times in a row: the map
+        is read and drawn once for them all (it was once per change - seconds on a big mod), and it is drawn."""
+        from unittest import mock
+        app = self._app()
+        with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showwarning"), \
+                mock.patch("tkinter.messagebox.showerror"), mock.patch("tkinter.messagebox.askyesno",
+                                                                      return_value=False):
+            app.v_path.set(os.path.join(self.root, "data"))
+            app.load()
+            app.update()
+            calls = []
+            orig = app.show_map
+            app.show_map = lambda: (calls.append(1), orig())[1]
+            app.v_work.set("map")
+            app.work_changed()
+            for _ in range(5):
+                app.update()
+            self.assertLessEqual(len(calls), 2)                 # work_changed's own, then the tab's once
+            self.assertEqual(app.tab_name(), "Map")
+            self.assertTrue(app.map_view.canvas.find_withtag("bg"))
+            app.v_work.set("edit")
+            app.work_changed()
+            app.update()
+            calls.clear()
+            app.nb.select([app.nb.tab(t, "text").strip() for t in app.nb.tabs()].index("Map"))
+            app.update()
+            self.assertEqual(len(calls), 1)                     # a tab picked by hand still opens at once
+
     def test_check_report_unchanged_on_the_tiny_mod(self):
         from campaign_editor.check import check_mod
         from campaign_editor.moddata import ModData

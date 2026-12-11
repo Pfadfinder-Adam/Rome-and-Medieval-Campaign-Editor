@@ -1000,7 +1000,7 @@ class App(tk.Tk):
         from .gui_family import FamilyEditor
         self.family_editor = FamilyEditor(self._family_host, self)
         self.family_editor.pack(fill="both", expand=True)
-        self.nb.bind("<<NotebookTabChanged>>", lambda e: self.tab_opened())
+        self.nb.bind("<<NotebookTabChanged>>", lambda e: self._tab_opened_soon())
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.after_idle(self._place_tab_tools), add="+")
         self.nb.bind("<Configure>", lambda e: self.after_idle(self._place_tab_tools), add="+")
         self._keys()
@@ -1789,6 +1789,16 @@ class App(tk.Tk):
                 self.nb.hide(t)
             elif self.nb.tab(t, "state") == "hidden":
                 self.nb.add(t)
+
+    def _tab_opened_soon(self):
+        """The tab on show is opened once the tabs settle: hiding and showing Maps' tabs changes the tab on show
+        several times in a row, and each change read and drew the whole campaign map again (seconds on a big mod)."""
+        if getattr(self, "_tab_pending", None) is None:
+            self._tab_pending = self.after_idle(self._tab_opened_now)
+
+    def _tab_opened_now(self):
+        self._tab_pending = None
+        self.tab_opened()
 
     def tab_opened(self):
         """A town tab with nothing selected opens the capital."""
