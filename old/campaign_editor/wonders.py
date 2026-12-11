@@ -14,8 +14,8 @@ KEYS = ("item", "image", "movie")
 
 def types(mod):
     """{type: {'item', 'image', 'movie', 'rtm': {..}}} from descr_sm_landmarks.txt (paths as written)."""
-    p = os.path.join(mod.data, "descr_sm_landmarks.txt")
-    if not os.path.isfile(p):
+    p = mod.find("descr_sm_landmarks.txt")         # the mod's own, else the game's under a thin mod
+    if not p:
         return {}
     out, cur = {}, None
     for line in mod.load(p).texts():
@@ -40,11 +40,14 @@ def _file(mod, rel):
     rel = rel.replace("\\", "/")
     if rel.lower().startswith("data/"):
         rel = rel[5:]
-    got = picture_file(mod.data, rel)
-    if got:
-        return got[1]
-    p = os.path.join(mod.data, *rel.split("/"))
-    return p if os.path.isfile(p) else None
+    for root in mod.roots():                       # the mod's own copy first, else the game's under a thin mod
+        got = picture_file(root, rel)
+        if got:
+            return got[1]
+        p = os.path.join(root, *rel.split("/"))
+        if os.path.isfile(p):
+            return p
+    return None
 
 
 def info(mod, kind):

@@ -31,9 +31,8 @@ RE_XY_PART = re.compile(r"^(\s*(?:fort|watchtower|landmark)\s+(?:[A-Za-z_]\w*\s+
 
 def landmark_types(mod):
     """The wonder types of descr_sm_landmarks.txt (Rome), [] when the mod has none."""
-    import os
-    p = os.path.join(mod.data, "descr_sm_landmarks.txt")
-    if not os.path.isfile(p):
+    p = mod.find("descr_sm_landmarks.txt")         # the mod's own, else the game's under a thin mod
+    if not p:
         return []
     out = []
     for line in mod.load(p).texts():
