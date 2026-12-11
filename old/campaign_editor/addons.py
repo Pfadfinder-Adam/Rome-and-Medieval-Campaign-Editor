@@ -489,7 +489,7 @@ def _span(text, var):
 def _unquote(s):
     s = s.strip()
     if len(s) >= 2 and s[0] == s[-1] == '"':
-        return s[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+        return re.sub(r"\\(.)", lambda m: {"n": "\n", "r": "\r", "t": "\t"}.get(m.group(1), m.group(1)), s[1:-1])
     return s
 
 
@@ -524,7 +524,8 @@ def read_settings(addon, text):
 
 
 def _quote(v):
-    return '"%s"' % str(v).replace("\\", "\\\\").replace('"', '\\"')
+    # a line break pasted into a text setting would cut the string in two: the engine could not compile the add-on
+    return '"%s"' % str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
 
 
 def _render(s, v, old):

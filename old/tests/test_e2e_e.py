@@ -179,5 +179,19 @@ class CampaignRules(Base):
         self.assertEqual(read(game_strat), before)
 
 
+class AddOns(Base):
+    def test_a_text_setting_with_a_line_break_stays_one_string(self):
+        """An add-on's text setting given a line break, quotes and a backslash: written as one escaped Squirrel
+        string (a raw line break cut it in two - the engine could not compile the add-on) and read back the same."""
+        from campaign_editor import addons as AD
+        text = '// @title T\nlocal MY_TEXT = "a"   // the words\nprintln(MY_TEXT)\n'
+        addon = AD.from_script(text, "t.nut")
+        value = 'x\ny "q" \\ z'
+        out = AD.render(addon, text, {"MY_TEXT": value})
+        line = next(x for x in out.split("\n") if x.startswith("local MY_TEXT"))
+        self.assertEqual(line, 'local MY_TEXT = "x\\ny \\"q\\" \\\\ z"   // the words')
+        self.assertEqual(AD.read_settings(addon, out)["MY_TEXT"], value)
+
+
 if __name__ == "__main__":
     unittest.main()
