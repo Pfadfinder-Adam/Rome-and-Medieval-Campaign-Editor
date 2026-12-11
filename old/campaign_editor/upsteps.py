@@ -55,6 +55,13 @@ def old(mod, st, path, campaign=None):
     p = _copy_of(st["bdir"], rel)
     if os.path.isfile(p):
         return p
+    if rel.replace("\\", "/") in _created(st["bdir"]) and getattr(mod, "under", None):
+        # a mod holding only its changes: step 1 wrote its own copy of the game's file - the old one is the game's
+        # (else the mod's own new copy, 3 x bigger already, was read as the old map and made 3 x bigger again)
+        from .moddata import ci_path
+        got = ci_path(mod.under, os.path.relpath(path, mod.data))
+        if got and os.path.isfile(got):
+            return got
     if campaign and rel.replace("\\", "/") in _created(st["bdir"]):
         got = U._found(mod, campaign, os.path.basename(path), base_only=True)
         if got:

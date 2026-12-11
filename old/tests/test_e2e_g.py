@@ -94,6 +94,23 @@ class TestE2EG(unittest.TestCase):
         self.assertEqual(said.call_count, 2)
         self.assertEqual(len(filled), 2)
 
+    def test_x3_steps_on_a_thin_mod_read_the_old_map_from_the_game(self):
+        """Bigger map (x3) step by step on a mod holding only its changes: step 1 writes the mod's own 3 x bigger
+        copies of the game's map files; steps 2-5 must read the OLD map (the game's file) - they read the mod's new
+        copy and made it 3 x bigger again (9 x the map, a run of many minutes)."""
+        import json
+        from campaign_editor import upsteps as US
+        rel = os.path.join("world", "maps", "base", "map_regions.tga")
+        _write(os.path.join(self.data, rel), data=b"old")
+        mine = os.path.join(self.mod, "data", rel)
+        _write(mine, data=b"new, 3 x bigger")
+        bdir = os.path.join(self.mod, "CampaignEditor_backups", "step1")
+        _write(os.path.join(bdir, "manifest.json"), json.dumps({"created": ["data/world/maps/base/map_regions.tga"]}))
+        mod = ModData(self.mod)
+        got = US.old(mod, {"bdir": bdir}, mine, "imperial_campaign")
+        self.assertEqual(os.path.normcase(got), os.path.normcase(os.path.join(self.data, rel)))
+        self.assertEqual(US.old(mod, {}, mine), mine)          # before step 1: the file as it is
+
 
 if __name__ == "__main__":
     unittest.main()
