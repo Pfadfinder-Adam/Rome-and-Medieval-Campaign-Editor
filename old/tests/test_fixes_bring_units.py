@@ -15,6 +15,23 @@ from campaign_editor.plan import Plan                       # noqa: E402
 from campaign_editor.minimod import write, make as make_minimod  # noqa: E402
 
 
+def _make_anim_set(folder, skels):
+    """A minimal animation set (pack.idx / .dat, skeletons.idx / .dat) with skeletons skels and no animations."""
+    import struct as _st
+    os.makedirs(folder, exist_ok=True)
+    head = lambda magic, stamp, ver, n: magic + stamp + _st.pack("<II", ver, n)  # noqa: E731
+    pidx, pdat = head(b"ANIM.PACK", b"\0\0\0", 4, 0), head(b"ANIM.PACK", b"\0\0\0", 4, 0)
+    sidx = bytearray(head(b"SKEL.PACK", b"\x80\x79\x08", 3, len(skels)))
+    sdat = bytearray(head(b"SKEL.PACK", b"\x80\x79\x08", 3, len(skels)))
+    for name in skels:
+        rec = b"\x01\x02"
+        sidx += _st.pack("<III", len(name) + 1, len(sdat), len(rec)) + name.encode() + b"\0"
+        sdat += rec
+    for name, data in (("pack.idx", pidx), ("pack.dat", pdat), ("skeletons.idx", sidx), ("skeletons.dat", sdat)):
+        with open(os.path.join(folder, name), "wb") as fh:
+            fh.write(bytes(data))
+
+
 def read(path):
     with open(path, encoding="latin-1") as fh:
         return fh.read()
@@ -70,6 +87,45 @@ class BringUnitsTest(unittest.TestCase):
             self.assertIn("bombard fires grape_shot", str(e.exception))
             write(os.path.join(src, "data", "export_descr_unit.txt"), text + unit % "Arrow")   # any case: known
             FB.bring_units(Plan(mod, "alpha", "beta", {}), ModData(src), "zz", "beta")
+
+    def test_brought_model_skeleton_only_in_descr_skeleton_is_unknown_while_a_set_loads(self):
+        """The game reads one route: the animation set when one loads (then descr_skeleton.txt is not read), else
+        descr_skeleton.txt. A brought model's skeleton named only in the vanilla descr_skeleton.txt counted as known
+        while the mod loads its own set; the model kept it and the battle crashed ('does not exist in animDB')."""
+        from campaign_editor import packs
+        from campaign_editor.minimod import EDU
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, "export_descr_unit.txt"), EDU.replace(
+            "ownership\talpha", "soldier\t\talpha_model, 20, 0, 1\nownership\talpha"))
+        write(os.path.join(d, "descr_model_battle.txt"),
+              "type\t\talpha_model\nskeleton\t\tfs_hc_swordsman\n"
+              "texture\t\talpha, data/models_unit/textures/a.tga\nmodel_flexi\t\tdata/models_unit/a.cas, max\n")
+        write(os.path.join(d, "models_unit", "a.cas"), "A-model")
+        pack = os.path.join(self.root, "alpha.zip")
+        packs.export_pack(ModData(self.root), ["alpha general"], pack)
+        target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, target)
+        troot = os.path.join(target, "mod")
+        shutil.copytree(self.root, troot)
+        td = os.path.join(troot, "data")
+        write(os.path.join(td, "descr_model_battle.txt"), "type\t\tother\nskeleton\t\tfs_swordsman\n")
+        write(os.path.join(td, "descr_skeleton.txt"), "type\t\tfs_hc_swordsman\nanim\t\tstand\tx.cas\n\n")
+        _make_anim_set(os.path.join(td, "animations"), ["fs_swordsman"])
+        tmod = ModData(troot)
+        self.assertEqual(packs.known_skeletons(tmod), {"fs_swordsman"})
+        write(os.path.join(td, "descr_skeleton_ex.txt"), "type\t\tfs_extra\n")
+        self.assertEqual(packs.known_skeletons(ModData(troot)), {"fs_swordsman", "fs_extra"})
+        manifest, files = packs.read_pack(pack)
+        plan = Plan(ModData(troot), "pack", "pack", {})
+        packs.import_pack(plan, manifest, files, ["alpha"])
+        plan.apply()
+        dmb = read(os.path.join(td, "descr_model_battle.txt"))
+        self.assertIn("skeleton\t\tfs_swordsman\n", dmb.split("alpha_model", 1)[1])
+        self.assertNotIn("fs_hc_swordsman", dmb)
+        # no set loads: descr_skeleton.txt is the route
+        for n in ("pack.idx", "pack.dat", "skeletons.idx", "skeletons.dat"):
+            os.remove(os.path.join(td, "animations", n))
+        self.assertIn("fs_hc_swordsman", packs.known_skeletons(ModData(troot)))
 
 
 class DeleteUnitTest(unittest.TestCase):

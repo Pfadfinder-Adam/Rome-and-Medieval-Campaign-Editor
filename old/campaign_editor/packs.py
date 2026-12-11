@@ -1390,6 +1390,17 @@ def unclash_files(mod, manifest, files):
     return files, moved
 
 
+def known_skeletons(mod):
+    """The skeletons the game knows for this mod (lower case). The game reads ONE route: the animation set (pack +
+    skeletons) when one loads - then descr_skeleton.txt is not read at all - else descr_skeleton.txt; the types of
+    descr_skeleton_ex.txt come on top of either. A name only in descr_skeleton.txt while a set loads is unknown to
+    the game ('references skeleton ... which does not exist in animDB'), and the battle crashes."""
+    from .animations import skeletons
+    from . import animpacks
+    out = animpacks.skeleton_names(mod) if animpacks.loaded_set(mod) is not None else set(skeletons(mod))
+    return out | set(skeletons(mod, "descr_skeleton_ex.txt"))
+
+
 def _put_blocks(plan, manifest, owners):
     """The pack's dependency blocks (models, mounts, engines, animals) and modeldb models written into plan.mod:
     the same content is shared, another content under a taken name is added under a free one. Every faction of
@@ -1399,14 +1410,13 @@ def _put_blocks(plan, manifest, owners):
     renamed = {k: {} for k in DEP_FILES}
     owner_facs = [o for o in owners if o in set(facs)]
     game = game_kind(mod)
-    from .animations import skeletons
     from . import animpacks
     # the source's own skeletons this mod lacks come first, into this mod's animation set (the user:
     # 'what the target lacks must come along'); what is still missing then takes the nearest one
     added = animpacks.put(plan, carried_skeletons(manifest, plan.carried_files)) if getattr(
         plan, "carried_files", None) is not None else []
     _put_skeleton_text(plan, manifest, added)
-    known = set(skeletons(mod)) | animpacks.skeleton_names(mod) | {a.lower() for a in added}
+    known = known_skeletons(mod) | {a.lower() for a in added}
     swapped, left = {}, set()
     eng_skel = _engine_skeleton_names(plan, manifest)
     for kind in ("model", "mount", "projectile", "engine", "animal", "ship", "mounted_engine"):   # projectiles first
