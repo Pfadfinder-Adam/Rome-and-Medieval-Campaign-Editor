@@ -154,5 +154,39 @@ class FiguresFollowTheMap(Mini):
         self.assertEqual(got, {(0, 0): "alpha", (2, 2): "slave"})
 
 
+class NewClimateWater(Mini):
+    def test_new_climate_keeps_descr_water_inside_80_records(self):
+        """New Climate from this... on a water file with 78 records: the copy's records that only take the default
+        water are left out, so the file stays at 80 (past 80 every battle crashes); records with water of their own
+        are still copied."""
+        from campaign_editor import climatecopy as C
+        from campaign_editor.minimod import write
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, "descr_climates.txt"),
+              "climates\n{\n\tmediterranean\n\tdry\n}\n\nclimate mediterranean\n{\n\tcolour 236 0 140\n}\n"
+              "\nclimate dry\n{\n\tcolour 102 45 145\n}\n")
+        recs = ["sea default\n{\n\tcolour 1 2 3\n}\n"]
+        for i in range(71):
+            recs.append("river other%d summer\n{\n\tparent river default\n}\n" % i)
+        for kind in ("sea", "river", "package"):
+            for season in ("summer", "winter"):
+                body = "\tparent %s default\n" % kind
+                if kind == "sea" and season == "summer":
+                    body += "\tcolour 9 9 9\n"            # water of its own: always copied
+                recs.append("%s dry %s\n{\n%s}\n" % (kind, season, body))
+        write(os.path.join(d, "descr_water.txt"), "\n".join(recs))
+        self.assertEqual(len(C.water_records("\n".join(recs).split("\n"))), 78)
+        mod = ModData(self.root)
+        plan = Plan(mod, "climate", "hot")
+        C.write_copy(plan, "dry", "hot", (1, 2, 3), "Hot land", "medieval2")
+        plan.apply()
+        mod = ModData(self.root)
+        got = C.water_records(mod.load(mod.find("descr_water.txt")).texts())
+        self.assertEqual(len(got), 80)
+        self.assertIn(("sea hot summer", "sea default", False), got)
+
+
 if __name__ == "__main__":
     unittest.main()
