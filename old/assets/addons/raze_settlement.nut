@@ -232,7 +232,7 @@ local RAZE_BUTTON = true
 // words keep their size when RAZE_FIT_BUTTONS makes its buttons lower (a tester
 // ours came out half the size of the game's three).
 local RAZE_BUTTON_LABEL = "Raze Settlement"
-local RAZE_BUTTON_EM = 10            // the game's: verdana_sml, verdana.ttf 10 ppem (medieval2.exe, descr_font_db; report #279)
+local RAZE_BUTTON_EM = 10            // the game's: verdana_sml, verdana.ttf 10 ppem (medieval2.exe, descr_font_db)
 local RAZE_BUTTON_TEXT = 0.22        // no screen size known: the em as a part of the game's 45-unit button
 local RAZE_BUTTON_FACES = ["verdana_sml", "font_14", "tnr_med"]
 local RAZE_BUTTON_INK = [0, 0, 0, 255]     // the game's three write in black
