@@ -184,7 +184,8 @@ class BringFactionFixesTest(unittest.TestCase):
                                "ui/units/beta/catholic_spy.tga": "data/ui/units/zz/catholic_spy_card.tga",
                                "ui/unit_info/beta/spy_info.tga": "data/ui/unit_info/zz/spy_info.tga",
                                "ui/units/beta/diplomat.tga": os.path.relpath(
-                                   os.path.join(self.data, "ui", "units", "alpha", "diplomat.tga"), self.src)})
+                                   os.path.join(self.data, "ui", "units", "alpha", "diplomat.tga"),
+                                   self.src).replace("\\", "/")})     # '/' as 'got' has it (Windows: '\\')
         # the general's card on the campaign map: the brought faction's own, its entry split from the frame's
         write(os.path.join(self.data, "descr_character.txt"),
               "type\t\tgeneral\nwage_base\t0\n\nfaction\t\talpha, beta\ndictionary\t15\n"
