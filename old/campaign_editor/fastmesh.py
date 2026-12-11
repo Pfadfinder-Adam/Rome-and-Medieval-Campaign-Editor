@@ -34,11 +34,12 @@ def _static(mesh, rig):
 
 def pose(mesh, rig, table):
     """The posed points: meshview.pose_mesh's skin on arrays - each point by its two palette slots (rig: meshview
-    _Rig) and their shares; table [12 floats a slot (3 x 3 row by row, then the shift)]."""
+    _Rig) and their shares (turns blended, the first slot's shift whole); table [12 floats a slot (3 x 3 row by row, then the shift)]."""
     P, i0, i1, p, r = _static(mesh, rig)
     T = np.asarray(table, dtype=np.float64)
     M, t = T[:, :9].reshape(-1, 3, 3), T[:, 9:]
-    return p * (np.einsum("nij,nj->ni", M[i0], P) + t[i0]) + r * (np.einsum("nij,nj->ni", M[i1], P) + t[i1])
+    # as the game skins: the turns blend by the shares, the first bone's shift is added whole
+    return p * np.einsum("nij,nj->ni", M[i0], P) + r * np.einsum("nij,nj->ni", M[i1], P) + t[i0]
 
 
 # ---------------------------------------------------------------------------

@@ -14,6 +14,13 @@ from campaign_editor.minimod import SM, write, make as make_minimod  # noqa: E40
 from campaign_editor.moddata import ModData                          # noqa: E402
 
 # Barbarian Invasion's Goths: the second comma left out of the primary colour line
+# a Medieval II man's 20 bones and each one's parent (the game's own skeletons)
+MAN_BONES = ("bone_pelvis", "bone_RThigh", "bone_Rlowerleg", "bone_Rfoot", "bone_abs", "bone_torso", "bone_head",
+             "bone_jaw", "bone_eyebrow", "bone_Rclavical", "bone_Rupperarm", "bone_Relbow", "bone_Rhand",
+             "bone_Lclavical", "bone_Lupperarm", "bone_Lelbow", "bone_Lhand", "bone_LThigh", "bone_Llowerleg",
+             "bone_Lfoot")
+MAN_PARENTS = (-1, 0, 1, 2, 0, 4, 5, 6, 6, 5, 9, 10, 11, 5, 13, 14, 15, 0, 17, 18)
+
 SM_NO_COMMA = SM.replace("primary_colour\t\tred 1, green 2, blue 3", "primary_colour\t\tred 247, green 73 blue 2") \
     .replace("secondary_colour\t\tred 4, green 5, blue 6", "secondary_colour\t\tred 9 green 8, blue 7")
 
@@ -194,6 +201,27 @@ class ArtUiTest(unittest.TestCase):
         # the modder's settings of the plugin still read as before
         got = A.read_settings(A.by_key("raze_settlement"), text)
         self.assertIn("RAZE_BUTTON_LABEL", got)
+    def test_view_in_3d_keeps_a_quiver_weighted_0_1(self):
+        """View in 3D (Medieval II): a modder's re-exported archer has its quiver's points weighted 0 / 1 with a
+        filler second bone - the game reads only the first weight (the turns blend w0 / 1 - w0, the first bone's
+        shift whole), so the quiver hangs on the back. The viewer read w0 + w1 and the quiver collapsed to a point
+        in every animation."""
+        from campaign_editor import animations as AN
+        from campaign_editor import meshview as MV
+        rest = [(0, 1, 0)] + [(0, 0.5, 0)] * 19
+        sk = AN.Skeleton("MTW2_Bowman", MAN_PARENTS, rest, MAN_BONES)
+        rot = [(0, 0, 0, 1)] * 20
+        pts = [(1, 1, 0), (0, 4.5, 0), (0.2, 3.0, -0.3)]
+        for pure in (True, False):
+            mesh = MV.Mesh([MV.Group("Body", "x", (0, 1, 2), False)], list(pts), None)
+            mesh.pure = pure
+            mesh.skin = [(0, 4, 1.0, 0.0), (5, 6, 0.5, 0.5), (5, 255, 0.0, 1.0)]    # the last: the quiver, 0 / 1
+            still = MV.pose_mesh(mesh, MV.Pose(rot, [None] * 20), sk)
+            for got, want in zip(still.positions[2], pts[2]):
+                self.assertAlmostEqual(got, want, places=5)
+            lifted = MV.pose_mesh(mesh, MV.Pose(rot, [(0, 2.5, 0)] + [None] * 19), sk)   # the man a step higher
+            for got, want in zip(lifted.positions[2], (0.2, 4.5, -0.3)):
+                self.assertAlmostEqual(got, want, places=5)
 
 
 def _display():

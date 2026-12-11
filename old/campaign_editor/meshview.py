@@ -705,14 +705,17 @@ class _Rig:
                 s0 = lhand if b0 in shields else (s1 if s1 else rhand)
             if s1 is None:
                 s1 = s0
-            if w0 <= 0 and w1 <= 0:             # no weights (a shield, a quiver): all on its bone
+            # as the game skins (its vertex shader): only the FIRST weight is read - the turns blend w0 / 1 - w0, the
+            # first bone's shift is added whole. A modder's re-export writing a quiver 0 / 1 (vanilla: 0 / 0, one
+            # bone) is all on the second bone's turn and the first one's place in the game; read as w0 + w1 it
+            # collapsed to a point in every animation.
+            w0 = min(1.0, max(w0, 0.0))
+            if s1 == s0:
                 w0 = 1.0
-            w0, w1 = max(w0, 0.0), (0.0 if s1 == s0 else max(w1, 0.0))
-            tw = (w0 + w1) or 1.0
             i0.append(s0)
             i1.append(s1)
-            p0.append(w0 / tw)
-            p1.append(w1 / tw)
+            p0.append(w0)
+            p1.append(1.0 - w0)
         self.i0, self.i1, self.p0, self.p1 = i0, i1, p0, p1
 
 
@@ -788,9 +791,10 @@ def pose_mesh(mesh, pose, skel, attached=()):
                             a[6] * x + a[7] * y + a[8] * z + a[11]))
                 continue
             c = table[s1]
-            out.append((p * (a[0] * x + a[1] * y + a[2] * z + a[9]) + r * (c[0] * x + c[1] * y + c[2] * z + c[9]),
-                        p * (a[3] * x + a[4] * y + a[5] * z + a[10]) + r * (c[3] * x + c[4] * y + c[5] * z + c[10]),
-                        p * (a[6] * x + a[7] * y + a[8] * z + a[11]) + r * (c[6] * x + c[7] * y + c[8] * z + c[11])))
+            # the turns blend by the shares, the shift is the first bone's whole (the game's skin)
+            out.append((p * (a[0] * x + a[1] * y + a[2] * z) + r * (c[0] * x + c[1] * y + c[2] * z) + a[9],
+                        p * (a[3] * x + a[4] * y + a[5] * z) + r * (c[3] * x + c[4] * y + c[5] * z) + a[10],
+                        p * (a[6] * x + a[7] * y + a[8] * z) + r * (c[6] * x + c[7] * y + c[8] * z) + a[11]))
     m = Mesh(mesh.groups, out, mesh.uvs)
     m.one_texture, m.texture_ref, m.skin, m.parents = mesh.one_texture, mesh.texture_ref, mesh.skin, mesh.parents
     m.bone_names, m.bone_aliases = mesh.bone_names, getattr(mesh, "bone_aliases", {})
