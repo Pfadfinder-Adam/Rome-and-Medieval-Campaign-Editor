@@ -1691,15 +1691,16 @@ def s_interface_own(c, mod):
                 pics.append(red)
             else:
                 stem = doc.own_stem(page, x["index"])
+                short = doc.region_stem(stem, regs)     # every region name within the engine's 32 letters
                 w, h = pics[0].size
-                rel = "%s\\%s.tga" % (L.OWN_FOLDER, stem)
-                names = {st: "%s_%s" % (stem, st) for st in regs}
+                rel = "%s\\%s.tga" % (L.OWN_FOLDER, short)
+                names = {st: "%s_%s" % (short, st) for st in regs}
                 boxes = {names[st]: (0, i * h, w - 1, (i + 1) * h - 1) for i, st in enumerate(regs)}
                 doc.own_picture(page, x["index"], {st: (rel, names[st]) for st in regs}, texture=(rel, boxes),
                                 stem=stem)
                 plan = Plan(mod, "interface", "interface", {})
                 L.plan_write(plan, path, doc)
-                plan.binary(os.path.join(os.path.dirname(path), L.OWN_FOLDER, stem + ".tga"),
+                plan.binary(os.path.join(os.path.dirname(path), L.OWN_FOLDER, short + ".tga"),
                             L.own_picture_file(pics, (w, h)))
                 return plan
     raise Skip("no button picture with a 'mouse over' state whose picture file is found (Medieval II keeps them "

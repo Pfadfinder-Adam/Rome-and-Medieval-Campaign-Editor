@@ -478,6 +478,24 @@ class Lnt:
                 return name
         raise LntError("no free name for %s" % base)
 
+    def region_stem(self, stem, states):
+        """The stem an own object's new picture regions are named from (<stem>_<state>): the own object's name when
+        every such name fits the engine's 32 letters, else a shorter free one (empty_push_button_own_highlighted
+        is 33 letters: the engine keeps names in char[33])."""
+        longest = max((len(st) for st in states), default=0)
+        room = NAME_MAX - 1 - longest
+        if len(stem) <= room:
+            return stem
+        if room < 4:
+            raise LntError("the states of %s have too long names for pictures of their own" % stem)
+        taken = self.names_taken()
+        cut = stem[:room - 3]
+        for n in range(2, 1000):
+            name = "%s%d" % (cut, n)
+            if not any(k.startswith(name.upper()) for k in taken):
+                return name
+        raise LntError("no free name for %s" % stem)
+
     def own_picture(self, page, key, pics, shared=False, texture=None, stem=None):
         """A piece drawn with pictures of one's own, what it does kept: pics {state: (texture page, region)} - a
         region of the game's sheets (the library) or of texture = (rel under data/menu/, {region: box}), a new

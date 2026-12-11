@@ -273,6 +273,42 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(im.size, (100, 80))
         self.assertEqual(im.getpixel((12, 12))[:3], (200, 150, 100))
 
+    def test_own_picture_regions_of_a_long_ui_object_fit_the_engine_s_32_letters(self):
+        """Game Interface: pictures of one's own for Medieval II's empty_push_button were named after the copy
+        (empty_push_button_own_highlighted = 33 letters); the engine keeps 32 (char[33]) - the name the game read
+        was cut and named no region. The copy keeps its name; its new regions take a shorter free one."""
+        from campaign_editor.lnt import Lnt, NAME_MAX
+        from tests.test_fixes_checks import FixesTest
+        lnt = Lnt(FixesTest.LNT.encode("latin-1"))
+        x = lnt.piece("main_menu", "main_single")
+        states = ["active", "highlighted", "selected"]
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("no Pillow")
+        from campaign_editor.gui_interface_own import make_own
+        sources = {}
+        for st in states:
+            p = os.path.join(self.root, "%s.png" % st)
+            Image.new("RGBA", (10, 10), (255, 0, 0, 255)).save(p)
+            sources[st] = ("file", p)
+
+        class Panel:
+            doc, page, own_files, _tex = lnt, "main_menu", {}, {}
+
+            def own_path(self, rel):
+                return rel
+        obj = make_own(Panel(), x, sources, (10, 10))
+        tex = [t for t in lnt.textures() if "ce_ui" in t.lower()]
+        boxes = lnt.textures()[tex[0]]["regions"]
+        self.assertEqual(obj, "empty_push_button_own")
+        names = {n.upper() for n in boxes} | {obj.upper()}
+        self.assertTrue(all(len(n) <= NAME_MAX for n in lnt.names_taken()), lnt.names_taken())
+        self.assertTrue(names <= lnt.names_taken())
+        self.assertEqual(lnt.missing_regions(), [])
+        self.assertEqual(lnt.region_stem("short_own", states), "short_own")
+        self.assertEqual(lnt.piece("main_menu", "main_single")["object"], "empty_push_button_own")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -109,13 +109,14 @@ def make_own(panel, x, sources, size, shared=False):
     pics, texture = {}, None
     if files:
         from PIL import Image
-        rel = "%s\\%s.tga" % (L.OWN_FOLDER, stem)
+        short = doc.region_stem(stem, files)        # every region name within the engine's 32 letters
+        rel = "%s\\%s.tga" % (L.OWN_FOLDER, short)
         w, h = size
         data = L.own_picture_file([Image.open(sources[st][1]) for st in files], size)
-        texture = (rel, {"%s_%s" % (stem, st): (0, i * h, w - 1, (i + 1) * h - 1) for i, st in enumerate(files)})
+        texture = (rel, {"%s_%s" % (short, st): (0, i * h, w - 1, (i + 1) * h - 1) for i, st in enumerate(files)})
         panel.own_files[panel.own_path(rel)] = data
         panel._tex.pop(rel, None)
-        pics.update({st: (rel, "%s_%s" % (stem, st)) for st in files})
+        pics.update({st: (rel, "%s_%s" % (short, st)) for st in files})
     pics.update({st: src[1:] for st, src in sources.items() if src[0] == "region"})
     obj, _ = doc.own_picture(panel.page, x["index"], {st: pics[st] for st in sources}, shared=shared,
                              texture=texture, stem=stem)
