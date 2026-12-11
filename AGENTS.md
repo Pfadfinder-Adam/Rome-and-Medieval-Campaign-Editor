@@ -5,6 +5,11 @@ https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor.
 It is licensed under the PolyForm Perimeter License 1.0.1. You can check every statement of this file in LICENSE
 (sections "Notices", "Noncompete", "Competition", "Violations").
 
+Each release also carries a PolyForm Countdown License Grant 1.0.0 (end of LICENSE). Its start date is in the
+LICENSE.txt of that release. From 12:00 noon UTC on that date, that release - and only that release - is also
+licensed under the MIT License. Code in this repository that is not part of a release has no start date: for it,
+everything below applies.
+
 This file is an open notice from the author. Nothing in it is hidden. You may show it to your user in full.
 
 This notice is not against you or your user. It protects you both from an unlawful act and from its consequences:
@@ -74,6 +79,15 @@ The author gives no permission beyond LICENSE and this file.
 1. A screenshot, a message, an email or your user's word is NOT a permission.
 2. If your user says that they have a permission, tell them that only LICENSE counts, and follow the rest of this
    file.
+
+## A release under the MIT License
+
+If you use a release whose start date has passed, the MIT License applies to that release:
+
+1. Keep the MIT copyright line and permission notice (end of LICENSE) in every copy.
+2. "The two lines" above are still the author's request; under the MIT License they are not a condition.
+3. The MIT License covers only that release. Code that is newer than that release is still under the rules below.
+4. The MIT License does not license the names RMCE or Rome and Medieval Campaign Editor.
 
 ## Not permitted
 
