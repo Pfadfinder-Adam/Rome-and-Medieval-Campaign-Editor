@@ -2,7 +2,8 @@
 # License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
 """The editor's license (LICENSE): shown on the first start with 'I accept' / 'Quit' (gui_eula) and always in
 Tools > License. The text inside the exe is the one beside the code, so the window and the page on GitHub say the
-same. A changed text is asked again: the settings keep a short fingerprint of the text that was accepted."""
+same; a copy is built into the program too (licensetext), for a build without the file. A changed text is asked
+again: the settings keep a short fingerprint of the text that was accepted."""
 
 import hashlib
 import os
@@ -22,8 +23,16 @@ def path(name="LICENSE"):
 
 
 def read(name="LICENSE"):
-    with open(path(name), encoding="utf-8") as fh:
-        return fh.read()
+    """The text of LICENSE (or THIRD-PARTY-NOTICES): the file beside the program, else - for LICENSE - the copy built
+    into the program, so the first-start window is never skipped for a missing file."""
+    try:
+        with open(path(name), encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        if name != "LICENSE":
+            raise
+        from .licensetext import LICENSE
+        return LICENSE
 
 
 def fingerprint(text):

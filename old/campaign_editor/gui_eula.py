@@ -27,7 +27,8 @@ def _text_box(parent, text, bg=None, fg=None):
 
 def gate():
     """Before the main window: True when the license was accepted (now or before). Its own small window - the editor
-    is not built until the answer is yes. A license file the exe lacks never locks anyone out: logged, let through."""
+    is not built until the answer is yes. A license file the exe lacks: the text built into the program is asked
+    (eula.read); a text that cannot be read at all never locks anyone out: logged, let through."""
     from . import log
     try:
         text = eula.read()

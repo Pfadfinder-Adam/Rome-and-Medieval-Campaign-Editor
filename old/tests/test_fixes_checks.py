@@ -269,6 +269,19 @@ class FixesTest(unittest.TestCase):
         self.assertEqual(MO.unit_mount(mod, lines), ("heavy horse", "mount_heavy_horse_grey"))
         self.assertEqual(MO.unit_mount(mod, ["mount pony"]), ("pony", "pony_m"))
 
+    # ---- U9: the first-start license window has its text even with no LICENSE beside the program ----
+    def test_license_text_is_built_in(self):
+        from unittest import mock
+        from campaign_editor import eula
+        from campaign_editor.licensetext import LICENSE
+        with open(eula.path(), encoding="utf-8") as fh:
+            on_disk = fh.read()
+        self.assertEqual(eula.fingerprint(LICENSE), eula.fingerprint(on_disk))     # the built-in copy is the file
+        with mock.patch.object(eula, "path", lambda name="LICENSE": os.path.join(self.root, "gone", name)):
+            self.assertEqual(eula.read(), LICENSE)                       # asked, not skipped
+            with self.assertRaises(OSError):
+                eula.read("THIRD-PARTY-NOTICES")
+
 
 if __name__ == "__main__":
     unittest.main()
