@@ -1126,6 +1126,31 @@ def _rename_ref(lines, key, old, new):
     return out
 
 
+def _era_lines(lines, known, owners):
+    """Medieval II's 'era N a, b, c' lines of a unit from another mod: the engine reads them as faction / culture lists
+    like ownership and stops at loading on a name it does not know ('Invalid ownership type'). Names this mod lacks
+    are taken out; where one was, the unit's new owners come in (they stand where the source's own faction stood).
+    Returns (lines, {dropped names})."""
+    out, dropped = [], set()
+    for line in lines:
+        code = strip_comment(line)
+        m = re.match(r"^(\s*era\s+\d+\s+)(.*?)(\s*)$", code)
+        if not m or not known:
+            out.append(line)
+            continue
+        names = [x.strip() for x in m.group(2).split(",") if x.strip()]
+        keep = [x for x in names if x in known]
+        gone = set(names) - set(keep)
+        if not gone:
+            out.append(line)
+            continue
+        dropped |= gone
+        keep += [o for o in owners if o not in keep]
+        trail = "," if m.group(2).rstrip().endswith(",") else ""
+        out.append(m.group(1) + ", ".join(keep) + trail + m.group(3) + line[len(code):])
+    return out, dropped
+
+
 def _factions_here(plan):
     """[faction] of plan.mod - and the faction this same write makes (a faction brought from another mod: its
     units come in the plan that creates it)."""
@@ -1195,6 +1220,11 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
         for old, new in renamed.get("projectile", {}).items():
             lines = _rename_projectile(lines, old, new)
         lines = _set_line(lines, "ownership", ", ".join(owners))
+        lines, dropped = _era_lines(lines, known, owners)
+        if dropped:
+            plan.note(edu, "%s: its era lines named %s, which this mod lacks - taken out, %s put in (the game stops "
+                           "at loading on a faction it does not know: 'Invalid ownership type')"
+                      % (t, ", ".join(sorted(dropped)), ", ".join(owners)))
         edu.raw.extend(edu.make(x) for x in [""] + lines)
         plan.note(edu, "unit %s added (dictionary %s), owned by %s" % (t, d, ", ".join(owners)))
         if d and u.get("dictionary"):

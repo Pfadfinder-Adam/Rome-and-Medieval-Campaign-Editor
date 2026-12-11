@@ -160,6 +160,8 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
         elif cur is not None:
             rest = code.split(None, 1)[1] if len(code.split(None, 1)) > 1 else ""
             cur["keys"].setdefault(t[0], rest)
+            if t[0] == "era":                   # every 'era N a, b' line is a faction list like ownership
+                cur.setdefault("eras", []).extend(rest.replace(",", " ").split()[1:])
             cur["officers"] += t[0] == "officer"
             if t[0] in TYPE_LINES:
                 cur["kinds"].append(t[0])
@@ -222,7 +224,7 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
                 say(b, "Missile ammo amount is less than the absolute minimum of 2 on unit type '%s'." % name)
             if kind == "rome" and min(max(rng, 1), 511) < 20:
                 say(b, "Missile range is less than the absolute minimum of 20m on unit type '%s'." % name)
-        for o in keys.get("ownership", "").replace(",", " ").split():
+        for o in dict.fromkeys(keys.get("ownership", "").replace(",", " ").split() + b.get("eras", [])):
             if o not in owners:
                 say(b, "Invalid ownership type '%s' found in unit '%s'." % (o, name))
         if engine:
