@@ -603,10 +603,13 @@ def fix_names(plan, path, before):
         free = [n for n in (plan.name_pool(fac).get("characters") or []) if n not in used]
         if not free:
             break
-        seen = False
+        at, on_tree = [], False                     # (line, its first word, its kind) of each one called so
         for i in range(fb.start, fb.end):
             body = strip_comment(f.text(i)).strip()
             head = body.split(None, 1)[:1]
+            if head == ["relative"]:                # the family tree names him: he keeps the name
+                on_tree = on_tree or name in [p.strip() for p in body[len("relative"):].split(",")]
+                continue
             if head not in (["character"], ["character_record"]):
                 continue
             parts = [p.strip() for p in body[len(head[0]):].strip().split(",")]
@@ -614,17 +617,17 @@ def fix_names(plan, path, before):
                 parts = parts[1:]
             if not parts or parts[0] != name:
                 continue
-            if not seen:
-                seen = True
-                continue
-            first = name.split()[0]
-            new_name = free[0] + name[len(first):]
-            f.set(i, re.sub(r"(\b%s\b)" % re.escape(name), new_name.replace("\\", r"\\"), f.text(i), count=1))
-            plan.note(f, "%s: a second character called %s is called %s now (the game skips a name given twice in "
-                         "one faction)" % (fac, name, new_name))
+            at.append((i, head[0], parts[1] if len(parts) > 1 else ""))
+        if len(at) < 2:
             break
-        else:
-            break
+        i = at[1][0]
+        if on_tree:                                 # a captain joining with a child's name: the captain is renamed,
+            i = next((x[0] for x in at if x[1] == "character" and x[2] != "named character"), i)  # not the child
+        first = name.split()[0]
+        new_name = free[0] + name[len(first):]
+        f.set(i, re.sub(r"(\b%s\b)" % re.escape(name), new_name.replace("\\", r"\\"), f.text(i), count=1))
+        plan.note(f, "%s: a second character called %s is called %s now (the game skips a name given twice in "
+                     "one faction)" % (fac, name, new_name))
     check_names(before, Strat(f))
 
 
