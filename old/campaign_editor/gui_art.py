@@ -124,11 +124,13 @@ class ArtEditor(ttk.Frame):
             return f, f
         return a.v["template"].get().strip(), (a.v["name"].get().strip().lower() or None)
 
-    def _thumb(self, parent, path, box=(72, 72), crop=None):
+    def _thumb(self, parent, path, box=(72, 72), crop=None, slot=None):
         try:
             from PIL import ImageTk                  # (no Pillow, no picture: '(none)', the card still there)
             from .recolour import read_picture       # .tga, .dds, Medieval II's .texture
             im = read_picture(path).convert("RGBA")
+            if slot:                                     # the select map as the screen shows it, in its box
+                im = FA.in_game_look(FA.fit_slot(im, slot), slot)
             if crop:                                     # a symbol on a shared sheet
                 x, y, w, h = crop
                 im = im.crop((x, y, x + w, y + h))
@@ -332,7 +334,8 @@ class ArtEditor(ttk.Frame):
         row = ttk.Frame(parent, padding=3, relief="groove")
         pick = a.art_replace.get(target)
         pending = FA.art_source(pick) if pick else None
-        self._thumb(row, pending or p["path"], box=box, crop=None if pending else p.get("crop")).grid(
+        slot = FA.select_slot(a.mod) if a.mod and FA.is_select_map(target) else None
+        self._thumb(row, pending or p["path"], box=box, crop=None if pending else p.get("crop"), slot=slot).grid(
             row=0, column=0, rowspan=4, sticky="n")
         title = ttk.Label(row, text=p["label"], font=("", 9, "bold"), wraplength=wrap)
         if slim:
@@ -348,8 +351,12 @@ class ArtEditor(ttk.Frame):
         note = p.get("note") or ""
         if p.get("symbol") and new and new != src_faction:
             note = note.split(" - ")[0]              # the template's sheet; the new faction's own is below
-        text = "%s\n%s" % (note if p.get("symbol") else os.path.basename(target) if short else target,
-                           self._need(p["size"], target))
+        need = self._need(p["size"], target)
+        if slot:
+            need = ("the screen's box: %d x %d (the mod's menu layout); the game shows the picture at its own size "
+                    "in the box's middle - a bigger one is fitted in whole with black bars on Replace, nothing cut"
+                    % slot)
+        text = "%s\n%s" % (note if p.get("symbol") else os.path.basename(target) if short else target, need)
         if p.get("symbol") and new and new != src_faction:
             text += "\n%s gets a copy of its own (%s's until you replace it)" % (new, src_faction)
         if note and not p.get("symbol"):
@@ -475,6 +482,9 @@ class ArtEditor(ttk.Frame):
                    if src.lower().endswith((".zip", ".7z", ".rar")) else str(e))
             messagebox.showerror("Replace", "Cannot read %s: %s" % (os.path.basename(src), why))
             return
+        slot = FA.select_slot(self.app.mod) if FA.is_select_map(target) else None
+        if FA.is_select_map(target):
+            size = None                                  # the game shows it at its own size: nothing resized here
         if size and tuple(got) != tuple(size[:2]):
             if not ask("Replace", "%s is %d x %d; the game's picture is %d x %d.\n\n"
                                                   "Resize it to %d x %d?" % ((os.path.basename(src),) + tuple(got) +
@@ -483,7 +493,12 @@ class ArtEditor(ttk.Frame):
         self.app.remember()
         self.app.art_replace[target] = {"src": src, "extra": extra} if extra else \
             {"src": src, "link": link} if link else src
-        self.app.status.set("%s: %s - Preview, then Apply." % (label, os.path.basename(src)))
+        how = ""
+        if slot:
+            how = (" - bigger than the screen's box (%d x %d): fitted in whole with black bars, nothing cut" % slot
+                   if got[0] > slot[0] or got[1] > slot[1] else
+                   " - kept %d x %d, the game shows it in the middle of its %d x %d box" % (tuple(got) + tuple(slot)))
+        self.app.status.set("%s: %s%s - Preview, then Apply." % (label, os.path.basename(src), how))
         self.load()
 
     def emblem_window(self):

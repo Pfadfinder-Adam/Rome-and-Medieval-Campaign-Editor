@@ -989,6 +989,77 @@ def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     return drawn(tuple(size or (SELECT_SIZE, max(1, round(SELECT_SIZE * H / W)))))
 
 
+# the faction-select screen's map: both engines draw map_<faction>.tga at its own size, centred in the menu
+# layout's UIP_SELECT_FACTION_MAP box, never stretched nor cut (UI_FACTION_MAP sets centred; UI_FACTION_ART::draw,
+# src/game/menu/menu_components.cpp and src/game_rtw/menu/menu_components.cpp) - a picture bigger than the box spills
+# over the screen around it. The box's size is in the mod's own menu layout (.lnt): a mod with its own interface has
+# its own. Pages in the order the campaign screen uses them.
+SELECT_MAP_PAGES = ("ImpCam_choose_faction", "PC_choose_faction_M2", "PC_choose_faction", "ImpCam_choose_faction_v2")
+
+
+def select_slot(mod):
+    """(width, height) of the box the faction-select screen shows the map in, read from the mod's menu layout (its
+    own data/menu first, then the game's); None when there is no layout or no such box."""
+    key = ("select_slot",)
+    cache = getattr(mod, "_cache", None)
+    if cache is not None and key in cache:
+        return cache[key]
+    got = None
+    try:
+        from . import lnt as L
+        path = L.find(mod)
+        if path:
+            with open(path, "rb") as fh:
+                lay = L.Lnt(fh.read().decode("latin-1"))
+            boxes = {}
+            for page in lay.pages():
+                for x in lay.pieces(page):
+                    if x["identifier"] == "UIP_SELECT_FACTION_MAP" and x["width"] and x["height"]:
+                        boxes.setdefault(page, (x["width"], x["height"]))
+            got = next((boxes[p] for p in SELECT_MAP_PAGES if p in boxes), None) or \
+                (max(boxes.values(), key=lambda b: b[0] * b[1]) if boxes else None)
+    except Exception:
+        got = None
+    if cache is not None:
+        cache[key] = got
+    return got
+
+
+def is_select_map(rel):
+    """True for a campaign's faction-select map (world/maps/campaign/<campaign>/map_<faction>.tga)."""
+    r = rel.replace("\\", "/").lower()
+    return "world/maps/campaign/" in r and bool(re.match(r"map_.+\.tga$", r.rsplit("/", 1)[-1])) and \
+        r.rsplit("/", 1)[-1] not in ("map_regions.tga", "map_heights.tga", "map_ground_types.tga", "map_climates.tga",
+                                     "map_features.tga", "map_trade_routes.tga", "map_fog.tga", "map_roughness.tga")
+
+
+def fit_slot(im, slot):
+    """The picture as the game will show it whole: kept as it is when it fits the box; a bigger one made smaller to
+    fit, its shape kept, the rest of the box black bars (as a screen at another resolution) - nothing cut."""
+    from PIL import Image
+    if not slot or (im.width <= slot[0] and im.height <= slot[1]):
+        return im
+    k = min(slot[0] / im.width, slot[1] / im.height)
+    w, h = max(1, round(im.width * k)), max(1, round(im.height * k))
+    small = im.convert("RGBA").resize((w, h), Image.LANCZOS)
+    out = Image.new("RGBA", tuple(slot), (0, 0, 0, 255))
+    out.paste(small, ((slot[0] - w) // 2, (slot[1] - h) // 2), small)
+    return out
+
+
+def in_game_look(im, slot, ground=(40, 40, 40)):
+    """What the screen shows: the box (dark, where the screen's own art is) with the picture at its own size in its
+    middle - a bigger one spilling past the box is cut here only to show the box's edges."""
+    from PIL import Image, ImageDraw
+    if not slot:
+        return im
+    out = Image.new("RGBA", tuple(slot), ground + (255,))
+    pic = im.convert("RGBA")
+    out.paste(pic, ((slot[0] - pic.width) // 2, (slot[1] - pic.height) // 2), pic)
+    ImageDraw.Draw(out).rectangle((0, 0, slot[0] - 1, slot[1] - 1), outline=(200, 170, 60, 255))
+    return out
+
+
 def image_tga(im, like=None):
     """A Pillow image as TGA bytes in the depth of `like` (a TGA file: 24 or 32 bit),
     uncompressed, rows bottom-up as the game's own."""
@@ -1102,11 +1173,16 @@ def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
 # ---------------------------------------------------------------------------
 def replace_picture(plan, src, target, like=None):
     """src (PNG, JPG, TGA...) written over target in the size and depth of `like`
-    (the file it replaces, or the template's picture it is copied from)."""
+    (the file it replaces, or the template's picture it is copied from). A faction-select map keeps its own size
+    and is only fitted whole into the screen's box (fit_slot) - the game shows it at its size, never stretched."""
     from PIL import Image
     info = picture_info(like) if like else None
     im = Image.open(src)
     size = info[:2] if info else None
+    if is_select_map(plan.mod.rel(target)):
+        im = fit_slot(im, select_slot(plan.mod))
+        size = None
+        info = (im.width, im.height) + tuple(info[2:]) if info else None
     if size and im.size != tuple(size):
         im = im.resize(tuple(size), Image.LANCZOS)
     dds = target.lower().endswith((".dds", ".texture"))

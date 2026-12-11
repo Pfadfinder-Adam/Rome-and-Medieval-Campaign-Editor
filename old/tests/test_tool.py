@@ -23746,3 +23746,48 @@ building castle_port
         self.assertEqual([r["region"] for r in of_owner(rows, "england")], ["London_Province", "York_Province"])
         self.assertEqual(len(of_owner(rows, "(all)")), 4)
         self.assertEqual(of_owner(rows, "spain"), [])
+
+
+class SelectMapSlotTest(unittest.TestCase):
+    """The faction-select map: the game draws it at its own size in the middle of the menu layout's
+    UIP_SELECT_FACTION_MAP box (UI_FACTION_ART::draw, centred) - so it is never stretched nor cut here: a picture that
+    fits stays as it is, a bigger one is fitted in whole with black bars (as a screen at another resolution)."""
+
+    def test_fit_and_box(self):
+        try:
+            from PIL import Image
+        except ImportError as e:
+            self.skipTest("no Pillow: %s" % e)
+        from campaign_editor import factionart as FA
+        small = Image.new("RGB", (384, 237), (10, 120, 10))
+        self.assertIs(FA.fit_slot(small, (384, 274)), small)            # fits: untouched
+        big = Image.new("RGB", (800, 400), (200, 0, 0))
+        got = FA.fit_slot(big, (384, 274))
+        self.assertEqual(got.size, (384, 274))                          # the box
+        self.assertEqual(got.getpixel((192, 137))[:3], (200, 0, 0))     # the whole picture in the middle
+        self.assertEqual(got.getpixel((192, 2))[:3], (0, 0, 0))         # black bars above and below
+        tall = FA.fit_slot(Image.new("RGB", (300, 600), (0, 0, 200)), (384, 274))
+        self.assertEqual(tall.getpixel((2, 137))[:3], (0, 0, 0))        # bars at the sides
+        self.assertEqual(tall.getpixel((192, 137))[:3], (0, 0, 200))
+        self.assertTrue(FA.is_select_map("world/maps/campaign/imperial_campaign/map_julii.tga"))
+        self.assertFalse(FA.is_select_map("world/maps/campaign/imperial_campaign/map_regions.tga"))
+        self.assertFalse(FA.is_select_map("world/maps/base/map_heights.tga"))
+
+    def test_box_from_the_mods_layout(self):
+        """The box comes from the mod's own menu layout: a mod with its own interface has its own size."""
+        from campaign_editor import factionart as FA
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.makedirs(os.path.join(d, "menu"))
+        with open(os.path.join(d, "menu", "mtw2.lnt"), "w", newline="\r\n") as fh:
+            fh.write("<layout>\n<lpage>ImpCam_choose_faction\n<UI piece>empty_art2\n"
+                     "<identifier>UIP_SELECT_FACTION_MAP</identifier>\n<Parameters>\n<x>33</x>\n<y>200</y>\n"
+                     "<width>512</width>\n<height>320</height>\n</Parameters>\n</UI piece>\n</lpage>\n</layout>\n")
+
+        class Mod:
+            data = d
+            _cache = {}
+
+            def roots(self):
+                return [d]
+        self.assertEqual(FA.select_slot(Mod()), (512, 320))
