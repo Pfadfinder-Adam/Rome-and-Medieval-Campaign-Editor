@@ -197,6 +197,25 @@ class ReviewTest(unittest.TestCase):
             sys.setswitchinterval(was)
         self.assertEqual(errors, [])
 
+    def test_raze_plugin_never_squeezes_the_capture_scroll_s_buttons_twice(self):
+        """Plugin Raze Settlement: the game's three capture-scroll buttons were made lower each time the plugin lost
+        sight of the Exterminate button for one frame (its 'made room' mark was dropped, and the next frame laid the
+        already lower buttons out again from where they stood). The layout it gave is now remembered; buttons
+        found there are left alone, and only the game's own layout is made room in."""
+        import re
+        from campaign_editor import addons as A
+        text = A.by_key("raze_settlement").template()
+        code = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', re.sub(r"//[^\n]*", "", text))
+        self.assertEqual(code.count("{"), code.count("}"))
+        self.assertEqual(code.count("("), code.count(")"))
+        fit = code[code.index("function raze_fit_buttons"):]
+        fit = fit[:fit.index("\nfunction ")]
+        self.assertIn("raze_fit_is_ours(els)", fit)
+        self.assertLess(fit.index("raze_fit_is_ours(els)"), fit.index("el.height = h2"))
+        self.assertIn("raze_fit_given = given", fit)
+        ours = code[code.index("function raze_fit_is_ours"):]
+        self.assertIn("raze_fit_given[i][1]", ours[:ours.index("\nfunction ")])
+
 
 if __name__ == "__main__":
     unittest.main()

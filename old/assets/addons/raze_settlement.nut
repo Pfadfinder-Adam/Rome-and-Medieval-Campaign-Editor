@@ -249,6 +249,7 @@ local RAZE_BUTTON_TIP = "Raze: about {gold} florins - {buildings} buildings pull
 local RAZE_FIT_BUTTONS = true
 local raze_button_font = null        // M2EX's Verdana, else the face picked from RAZE_BUTTON_FACES
 local raze_fitted = false            // the game's three buttons made room for the 4th in this opening
+local raze_fit_given = null          // [[y, height] x 3]: where raze_fit_buttons put the game's three last time
 local raze_force_region = null       // region the Raze button asked for
 local raze_button_canvas = null
 local raze_button_art = null          // { l, m, r, dl, dm, dr } text-button sprites
@@ -1266,6 +1267,22 @@ function raze_face_name(face) {
 // margins is shared by four buttons and five smaller margins: each button a little lower, the order and the width
 // the game's own. Written in the game's own units (UiElement y / height); the Raze button is drawn from where
 // Exterminate then stands, one step under it.
+// The three already where it put them (each within a unit) - the same three seen again after the Exterminate
+// button did not answer for a frame: never squeezed a second time.
+function raze_fit_is_ours(els) {
+    if (raze_fit_given == null) {
+        return false
+    }
+    for (local i = 0; i < 3; i++) {
+        local dy = els[i].y - raze_fit_given[i][0]
+        local dh = els[i].height - raze_fit_given[i][1]
+        if (dy > 1 || dy < -1 || dh > 1 || dh < -1) {
+            return false
+        }
+    }
+    return true
+}
+
 function raze_fit_buttons() {
     if (!RAZE_FIT_BUTTONS || raze_fitted) {
         return
@@ -1279,6 +1296,9 @@ function raze_fit_buttons() {
         }
     }
     try {
+        if (raze_fit_is_ours(els)) {
+            return                                 // laid out from the game's own rects already
+        }
         local h = els[0].height
         local m = els[1].y - (els[0].y + h)
         if (h <= 0 || m < 0 || els[1].height != h || els[2].height != h) {
@@ -1294,11 +1314,14 @@ function raze_fit_buttons() {
                 + ") - the Raze button stays under Exterminate")
         }
         local y = top + m2
+        local given = []
         foreach (el in els) {
             el.height = h2
             el.y = y
+            given.append([y, h2])
             y += h2 + m2
         }
+        raze_fit_given = given
         raze_log("the capture scroll's three buttons made room for Raze (height " + h + " -> " + h2 + ", gap " + m + " -> "
             + m2 + ")")
     } catch (err) {
