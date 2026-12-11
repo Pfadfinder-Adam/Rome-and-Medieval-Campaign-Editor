@@ -2549,11 +2549,12 @@ class RecordEditor(ttk.Frame):
         now = {b[1]: b[0] for b in (E.unit_blocks(g) if self.kind == "unit" else E.building_blocks(g))}
         adds = [dict(op, block=now.get(op["at"], op["block"])) for op in self.adds]
         E.restructure(plan, path, self.kind, adds, sorted(self.removes))
-        from .roster import copy_cards, dictionary, _find_unit, own_unit
+        from .roster import copy_cards, dictionary, _find_unit, own_unit, recruit_of
         for op in self.adds:                            # a recruit line's factions that do not own the unit
-            if not op.get("own"):
+            got = recruit_of(op["text"]) if op.get("own") else None
+            if not got:                                 # recruit_pool / retrain lines too (Medieval II, REX)
                 continue
-            unit = E.re.match(r'\s*recruit\s+"([^"]+)"', op["text"]).group(1)
+            unit = got[1]
             edu = plan.edit(mod.file("edu"))
             blk = _find_unit(edu, unit)
             facs = dict(mod.factions())

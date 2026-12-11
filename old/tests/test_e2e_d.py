@@ -1,0 +1,96 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""End-to-end checks of the Units and Buildings editors: what a button writes is whole and loads in the game."""
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from campaign_editor.moddata import ModData                 # noqa: E402
+from campaign_editor.plan import Plan                       # noqa: E402
+from campaign_editor.minimod import write, make as make_minimod  # noqa: E402
+
+EDB_POOL = """building barracks
+{
+    levels militia_drill_square
+    {
+        militia_drill_square city requires factions { alpha, }
+        {
+            capability
+            {
+                recruit_pool "alpha general"  1   0.5   4  0  requires factions { alpha, }
+            }
+            material wooden
+            construction  2
+            cost  400
+            settlement_min town
+            upgrades
+            {
+            }
+        }
+    }
+    plugins
+    {
+    }
+}
+"""
+
+
+def read(path):
+    with open(path, encoding="latin-1") as fh:
+        return fh.read()
+
+
+class E2EUnitsBuildingsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_minimod(self.root)
+        self.data = os.path.join(self.root, "data")
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def _app(self):
+        try:
+            from campaign_editor import gui
+            return gui.App()
+        except Exception as e:                          # no tkinter / display: not tested here
+            self.skipTest("no window: %s" % e)
+
+    def test_added_recruit_pool_line_is_written(self):
+        """Buildings > Add line... > Recruit a unit on a Medieval II file (recruit_pool) with 'factions named here
+        that do not own the unit get it' ticked (as it starts): Apply stopped on an error and wrote nothing - only a
+        Rome 'recruit' line was read for its unit."""
+        from unittest import mock
+        from campaign_editor import settings
+        write(os.path.join(self.data, "export_descr_buildings.txt"), EDB_POOL)
+        app = self._app()
+        try:
+            with mock.patch.object(settings, "put", lambda k, v: None), \
+                    mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showerror"):
+                app.v_path.set(self.data)
+                app.load()
+                app.v_work.set("buildings")
+                app.work_changed()
+                ed = app.editor()
+                ed.lb.selection_set(0)
+                ed.show()
+                name, a, _ = ed.current
+                line = 'recruit_pool "rebel spear"  1   0.5   4  0  requires factions { alpha, }'
+                ed.adds.append({"at": a, "block": name, "place": "capability", "level": "militia_drill_square",
+                                "key": None, "text": line, "own": ["alpha"]})
+                ed._changed()
+                ed.make_plan().apply()
+            self.assertIn('recruit_pool "rebel spear"', read(os.path.join(self.data, "export_descr_buildings.txt")))
+            edu = read(os.path.join(self.data, "export_descr_unit.txt"))
+            self.assertIn("alpha", edu[edu.index("type\t\trebel spear"):])       # alpha owns it now
+        finally:
+            app.destroy()
+
+
+if __name__ == "__main__":
+    unittest.main()
