@@ -184,6 +184,38 @@ class NewFactionFixesTest(unittest.TestCase):
         clone.unit_cards(plan)
         self.assertIn(os.path.join(mod.data, "ui", "units", "beta", "#culture_unit.tga"), [d for _, d in plan.copies])
 
+    def test_unit_cards_the_game_holds_already_are_used(self):
+        """A mod over the game: the game's data under it has the new faction's cards already, so the game shows
+        them - New Faction warned 'no picture found anywhere' and copied another folder's card over them."""
+        from campaign_editor import clone
+        from campaign_editor.newmod import create_mod
+        game = self._game()
+        gd = os.path.join(game, "data")
+        write(os.path.join(gd, "ui", "units", "beta", "#beta_slingers.tga"), "card")
+        write(os.path.join(gd, "ui", "unit_info", "beta", "beta_slingers_info.tga"), "info")
+        write(os.path.join(gd, "ui", "units", "construction", "#beta_slingers.tga"), "another card")
+        data, _ = create_mod(gd, "Beta")
+        mod = ModData(data)
+        plan = Plan(mod, "alpha", "beta", {})
+        edu = plan.edit(mod.file("edu"))
+        edu.raw.extend(edu.make(x) for x in ["", "type beta slingers", "dictionary beta_slingers", "ownership beta"])
+        clone.unit_cards(plan)
+        self.assertFalse([w for _, w in plan.warnings if "beta_slingers" in w], plan.warnings)
+        self.assertFalse([c for c in plan.copies if "beta_slingers" in c[1]], plan.copies)
+
+    def test_unit_cards_count_a_card_written_in_this_plan(self):
+        """The cards of a brought unit are written by the same plan as new pictures, and New Faction still warned
+        'no picture found anywhere under data/ui' for every one of them."""
+        from campaign_editor import clone
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        edu = plan.edit(mod.file("edu"))
+        edu.raw.extend(edu.make(x) for x in ["", "type brought_unit", "dictionary brought_unit", "ownership beta"])
+        for rel in (("units", "beta", "#brought_unit.tga"), ("unit_info", "beta", "brought_unit_info.tga")):
+            plan.binary(os.path.join(mod.data, "ui", *rel), b"card")
+        clone.unit_cards(plan)
+        self.assertFalse([w for _, w in plan.warnings if "brought_unit" in w], plan.warnings)
+
 
 if __name__ == "__main__":
     unittest.main()

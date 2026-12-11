@@ -1046,7 +1046,8 @@ def unit_cards(plan):
         elif tk[:1] == ["ownership"] and cur and owners & {w.rstrip(",").lower() for w in tk[1:]}:
             dicts.append(cur)
             cur = None
-    planned = {os.path.normcase(d) for _, d in plan.copies}
+    # queued copies and new pictures alike (a brought unit's cards come as pictures written by the same plan)
+    planned = {os.path.normcase(d) for _, d in plan.copies} | {os.path.normcase(p) for p in plan.binaries}
     missing = []
     for folder, pattern, label in CARD_KINDS:
         # the cards may lie in the mod or, for a mod that keeps the game's own, in the game's data; copies go to the mod
@@ -1075,6 +1076,8 @@ def unit_cards(plan):
             nd = os.path.normcase(dst)
             if os.path.exists(dst) or any(nd == p or nd.startswith(p + os.sep) for p in planned):
                 continue
+            if plan.mod.find("ui/%s/%s/%s" % (folder, new, name)):
+                continue                    # the game's data under the mod has it in new's folder: the game shows it
             src = card(name)
             if src:
                 plan.copy(src, dst)
