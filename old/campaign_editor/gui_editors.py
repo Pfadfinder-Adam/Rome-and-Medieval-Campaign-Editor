@@ -1268,7 +1268,7 @@ class RecordEditor(ttk.Frame):
         if self.kind != "unit" or not self.current:
             return None
         cat, lines = self._model_catalogue(), self._unit_lines()
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # a REX / M2EX soldiers list: its first model
         info = cat.get(slots[0][2].lower()) if slots else None
         if info is None:
             messagebox.showinfo("3D", "%s has no battle model this mod knows - nothing to show." % self.current[0])
@@ -1318,7 +1318,7 @@ class RecordEditor(ttk.Frame):
                         side="left", padx=6)
             return
         seat = MO.unit_seat(self.mod, lines)
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # REX / M2EX: the men's models of a soldiers list
         if not slots:
             ttk.Label(box, text="no soldier line - nothing to show").grid(sticky="w")
             return
@@ -1336,7 +1336,9 @@ class RecordEditor(ttk.Frame):
         for r, (key, idx, model) in enumerate(slots):
             info = cat.get(model.lower())
             self._texture_card(box, r, info, MO.model_texture(self.mod, info, facs), facs)
-            txt = "%s: %s" % ("Soldiers" if key == "soldier" else "Officer %d" % (idx + 1), model)
+            listed = key == "soldiers"                      # one model of a REX / M2EX soldiers list
+            txt = "%s: %s" % ("Soldiers" if key == "soldier" else "Soldiers (list, model %d)" % (idx + 1) if listed
+                              else "Officer %d" % (idx + 1), model)
             about, problems = "", []
             if info is None:
                 problems = [(True, "not in this mod's battle models - the game cannot show the unit")]
@@ -1352,6 +1354,8 @@ class RecordEditor(ttk.Frame):
             head.pack(anchor="w")
             ttk.Label(head, text=txt, font=("", 9, "bold")).pack(side="left")
             ug = MO.armour_models(lines) if key == "soldier" else []
+            if listed:
+                about += " One of the models of the unit's soldiers list (REX / M2EX): each man wears one of them."
             if ug:                                         # Medieval II: each armour level its own model
                 about += " Armour upgrades: %s - View in 3D shows each (Armour)." % ", ".join(
                     "%s (level %s)" % (m, lv) if lv else m for lv, m in ug)
@@ -1363,19 +1367,22 @@ class RecordEditor(ttk.Frame):
                     anchor="w")
             bar = ttk.Frame(cell)
             bar.pack(anchor="w", pady=(2, 0))
-            ttk.Button(bar, text="Replace model...",
-                       command=lambda k=key, i=idx, m=model: self.replace_model(k, i, m)).pack(side="left")
+            if not listed:                                  # Replace / Your own files rewrite a soldier line
+                ttk.Button(bar, text="Replace model...",
+                           command=lambda k=key, i=idx, m=model: self.replace_model(k, i, m)).pack(side="left")
             if info is not None:
                 # Medieval II: the armour upgrades (each level its own model) picked in the 3D window
                 ups = [("level %s - %s" % (lv, m) if lv else m, cat.get(m.lower()))
                        for lv, m in MO.armour_models(lines)] if key == "soldier" else []
-                ttk.Button(bar, text="View in 3D...", command=lambda i=info, k=key, u=ups: self.view_model(
-                    i, mount=mount if k == "soldier" else None, unit=k == "soldier", upgrades=u)).pack(
+                men = key in ("soldier", "soldiers")
+                ttk.Button(bar, text="View in 3D...", command=lambda i=info, m=men, u=ups: self.view_model(
+                    i, mount=mount if m else None, unit=m, upgrades=u)).pack(
                     side="left", padx=4)
                 ttk.Button(bar, text="Save its files...", command=lambda i=info: self.save_model_files(i)).pack(
                     side="left")
-                ttk.Button(bar, text="Your own files...", command=lambda k=key, i=idx, m=model: self.own_files(
-                    k, i, m)).pack(side="left", padx=(4, 0))
+                if not listed:
+                    ttk.Button(bar, text="Your own files...", command=lambda k=key, i=idx, m=model: self.own_files(
+                        k, i, m)).pack(side="left", padx=(4, 0))
                 # every armour upgrade's own model in the list too, each viewed by itself (a modder, R-20261020-4B454C:
                 # 'show all the models the unit really has - soldiers, armour upgrades, mounts, officers')
                 for (lv, m), (words, uinfo) in zip(MO.armour_models(lines) if key == "soldier" else [], ups):

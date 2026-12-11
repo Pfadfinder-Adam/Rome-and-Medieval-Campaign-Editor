@@ -201,6 +201,20 @@ def unit_slots(lines):
     return out
 
 
+def men_slots(lines):
+    """unit_slots, or - for a unit whose men are a REX / M2EX `soldiers` list ({ } block of models, no soldier line)
+    - [('soldiers', i, model)] of the list's models, each once, in order."""
+    slots = unit_slots(lines)
+    if any(k == "soldier" for k, _, _ in slots):
+        return slots
+    from .packs import soldiers_block
+    seen = []
+    for _, role, name in soldiers_block(lines or []):
+        if role == "model" and name.lower() not in [n.lower() for n in seen]:
+            seen.append(name)
+    return [("soldiers", i, m) for i, m in enumerate(seen)] + slots
+
+
 def armour_models(lines):
     """Medieval II: [(armour level, model)] of the unit's armour upgrades (armour_ug_levels / armour_ug_models, in
     the same order - the first its own armour); [] when it has no more than one model (a modder: 'an option to see
@@ -251,8 +265,29 @@ def unit_mount(mod, lines):
         return kind, None
     f = mod.load(path)
     span = next((sp for name, sp in type_blocks(f).items() if name.lower() == kind.lower()), None)
-    model = _values(_block_lines(f, span), "model") if span else None
-    return kind, (model[0][0] if model and model[0] else None)
+    if not span:
+        return kind, None
+    bl = _block_lines(f, span)
+    model = _values(bl, "model")
+    if model and model[0] and model[0][0]:
+        return kind, model[0][0]
+    return kind, _block_first_model(bl)          # REX / M2EX: 'models { skeleton X  <model> ... }'
+
+
+def _block_first_model(bl):
+    """The first model a REX / M2EX `models { skeleton X  <model> ... }` block names (descr_mount.txt,
+    descr_animals.txt), or None."""
+    inside = False
+    for line in bl:
+        t = line.split(";")[0].replace("{", " { ").replace("}", " } ").split()
+        for w in t:
+            if w == "{":
+                inside = True
+            elif w == "}":
+                inside = False
+            elif inside and t[0].lower() != "skeleton" and w.lower() != "models":
+                return w
+    return None
 
 
 # EDU 'animal' word -> descr_animals.txt type: the engine maps the word itself, whatever the file names it ('wardogs'
@@ -281,17 +316,7 @@ def unit_animal(mod, lines):
     model = _values(bl, "model")
     if model and model[0] and model[0][0]:
         return word, kind, model[0][0]
-    inside = False
-    for line in bl:                                 # models { skeleton X  <model> ... }
-        t = line.split(";")[0].replace("{", " { ").replace("}", " } ").split()
-        for w in t:
-            if w == "{":
-                inside = True
-            elif w == "}":
-                inside = False
-            elif inside and t[0].lower() != "skeleton" and w.lower() != "models":
-                return word, kind, w
-    return word, kind, None
+    return word, kind, _block_first_model(bl)       # models { skeleton X  <model> ... }
 
 
 def model_texture(mod, info, factions=()):
@@ -705,7 +730,7 @@ def set_faction_sprite(plan, info, faction, ref):
     plan.notes.append((ref, "battle model %s: %s's far-away sprite -> its own" % (info.name, faction)))
 
 
-__all__ = ["SEATS", "ModelInfo", "source", "catalogue", "skeleton_seats", "unit_lines", "unit_slots",
+__all__ = ["SEATS", "ModelInfo", "source", "catalogue", "skeleton_seats", "unit_lines", "unit_slots", "men_slots",
            "mount_classes", "unit_seat", "fit_problems", "texture_image", "replace"]
 
 

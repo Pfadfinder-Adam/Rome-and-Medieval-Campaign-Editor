@@ -250,6 +250,25 @@ class FixesTest(unittest.TestCase):
         self.assertIn("the game crashes", said)
         self.assertNotIn("Medieval II", said)
 
+    # ---- U8: the unit editor's battle models of a soldiers list and of a mount's models list ----
+    def test_soldiers_list_and_mount_models_list_are_shown(self):
+        from campaign_editor import models as MO
+        lines = ["type\t\tbarb warband", "dictionary\tbarb_warband", "category\tcavalry", "mount\theavy horse",
+                 "soldiers        50, 0, 1.8, 0.4, 1.7", "{", "\tskeleton\tceltic_heavy_infantry", "\tdefault", "\t{",
+                 "\t\tceltic_heavy_infantry", "\t\tceltic_light", "\t}", "\tarmour 1", "\t{",
+                 "\t\tceltic_heavy_infantry", "\t}", "}", "officer\t\tcaptain", "ownership\talpha"]
+        self.assertEqual(MO.unit_slots(lines), [("officer", 0, "captain")])          # no soldier line
+        self.assertEqual(MO.men_slots(lines), [("soldiers", 0, "celtic_heavy_infantry"), ("soldiers", 1, "celtic_light"),
+                                               ("officer", 0, "captain")])
+        plain = ["type a", "soldier\tmen, 40, 0, 1", "officer\tcaptain"]
+        self.assertEqual(MO.men_slots(plain), MO.unit_slots(plain))
+        write(os.path.join(self.root, "data", "descr_mount.txt"),
+              "type             heavy horse\nclass            horse\nmodels\n{\n    skeleton     mount_heavy_horse\n"
+              "    mount_heavy_horse_grey  mount_heavy_horse\n}\nradius 1\n\ntype pony\nclass horse\nmodel pony_m\n")
+        mod = ModData(self.root)
+        self.assertEqual(MO.unit_mount(mod, lines), ("heavy horse", "mount_heavy_horse_grey"))
+        self.assertEqual(MO.unit_mount(mod, ["mount pony"]), ("pony", "pony_m"))
+
 
 if __name__ == "__main__":
     unittest.main()
