@@ -1232,8 +1232,14 @@ def rename_dictionary(plan, old, new):
     """A unit's dictionary renamed: its names and descriptions and its cards are
     copied under the new name (the old ones stay; nothing else reads them)."""
     mod = plan.mod
-    copy_text_entries(plan, _text_file(mod, "export_units.txt"), {
-        old: new, old + "_descr": new + "_descr", old + "_descr_short": new + "_descr_short"})
+    renames = {old: new, old + "_descr": new + "_descr", old + "_descr_short": new + "_descr_short"}
+    txt = _text_file(mod, "export_units.txt")
+    if txt:
+        copy_text_entries(plan, txt, renames)
+    else:                       # Medieval II's compiled export_units.txt.strings.bin alone: a .txt made from it
+        have = {k.lower(): v for k, v in _bin_texts(mod, "export_units.txt").items()}
+        from .strtables import write_texts
+        write_texts(plan, "export_units.txt", {n: have[o.lower()] for o, n in renames.items() if o.lower() in have})
     from .moddata import _ci
     for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
         for fac, _ in mod.listing("ui/" + sub):                     # the mod's folders and the game's under it

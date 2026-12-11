@@ -2564,8 +2564,12 @@ class RecordEditor(ttk.Frame):
         for src, targets, size in self.imports:
             E.import_picture(plan, src, targets, size)
         if self.text_edits:                              # names and descriptions players read
-            E.set_text_values(plan, mod.text_file("export_buildings.txt" if self.kind == "building" else
-                                                  "export_units.txt"), dict(self.text_edits))
+            table = "export_buildings.txt" if self.kind == "building" else "export_units.txt"
+            if mod.text_file(table):
+                E.set_text_values(plan, mod.text_file(table), dict(self.text_edits))
+            else:                                       # Medieval II's .strings.bin alone: a .txt made from it
+                from .strtables import write_texts
+                write_texts(plan, table, dict(self.text_edits))
         for src, new, d in self.copy_ops:                 # after the field changes: copies add lines
             E.write_new_record(plan, self.kind, src, new, d)
         for name in getattr(self, "deletes", []):        # last: what the other changes did to it goes with it

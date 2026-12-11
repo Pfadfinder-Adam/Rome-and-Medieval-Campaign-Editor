@@ -40,6 +40,26 @@ EDB_POOL = """building barracks
 """
 
 
+def strings_bin(entries):
+    """Medieval II's compiled string table of entries."""
+    import struct
+    out = struct.pack("<HHI", 2, 2048, len(entries))
+    for k, v in entries.items():
+        for t in (k, v):
+            out += struct.pack("<H", len(t)) + t.encode("utf-16-le")
+    return out
+
+
+def bin_only(data, name, entries):
+    """data/text's <name> replaced by its .strings.bin alone."""
+    text = os.path.join(data, "text")
+    for n in os.listdir(text):
+        if n.lower().startswith(name.lower()):
+            os.remove(os.path.join(text, n))
+    with open(os.path.join(text, name + ".strings.bin"), "wb") as fh:
+        fh.write(strings_bin(entries))
+
+
 def read(path):
     with open(path, encoding="latin-1") as fh:
         return fh.read()
@@ -138,15 +158,7 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
         """Units / Buildings > New (a copy) on a Medieval II mod whose names live only in the game's compiled
         export_units.txt.strings.bin / export_buildings.txt.strings.bin (as the game ships them): the new unit's and
         levels' names and descriptions were not written at all. They are now, into a .txt made from the .bin."""
-        import struct
         from campaign_editor import editors as E
-
-        def strings_bin(entries):
-            out = struct.pack("<HHI", 2, 2048, len(entries))
-            for k, v in entries.items():
-                for t in (k, v):
-                    out += struct.pack("<H", len(t)) + t.encode("utf-16-le")
-            return out
         text = os.path.join(self.data, "text")
         for n in os.listdir(text):
             if n.lower().startswith(("export_units", "export_buildings")):
@@ -186,6 +198,25 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
         plan.apply()
         self.assertIn('unit_limit "alpha lord" 2', read(edb))
         self.assertIn("unit_limit rebel_x 1", read(edb))
+
+    def test_dictionary_renamed_and_texts_in_one_apply_on_strings_bin(self):
+        """Units: a dictionary renamed, a name typed and a New unit in one Apply on a Medieval II mod with only
+        export_units.txt.strings.bin: the renamed dictionary got no names, and each write made the .txt from the
+        .bin again, so only the last one's texts were left."""
+        from campaign_editor import editors as E
+        from campaign_editor.strtables import write_texts
+        bin_only(self.data, "export_units.txt", {"rebel_spear": "Spearmen", "rebel_spear_descr": "Long\nlines",
+                                                 "alpha_general": "General"})
+        plan = Plan(ModData(self.root), "u", "u")
+        E.rename_dictionary(plan, "rebel_spear", "rebel_spear2")
+        write_texts(plan, "export_units.txt", {"alpha_general": "Lord"})
+        E.copy_unit(plan, "rebel spear", "rebel pike", "rebel_pike", texts={"name": "Pikemen"})
+        plan.apply()
+        with open(os.path.join(self.data, "text", "export_units.txt"), encoding="utf-16") as fh:
+            units = fh.read()
+        for line in ("{rebel_spear2}\tSpearmen", "{rebel_spear2_descr}\tLong\nlines", "{alpha_general}\tLord",
+                     "{rebel_pike}\tPikemen", "{rebel_pike_descr}\tLong\nlines"):
+            self.assertIn(line, units)
 
 
 if __name__ == "__main__":
