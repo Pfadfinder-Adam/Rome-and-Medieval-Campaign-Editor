@@ -183,6 +183,12 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad("%s: its block in descr_strat.txt is in none of the playable / unlockable / nonplayable lists at the "
             "file's top - the game stops at the start ('Faction %s not listed in playable/nonplayable header section.'); add it "
             "to one of the lists (Edit faction: tick Playable)" % (n, n))
+    for why in faction_block_problems(s):
+        bad(why)
+    for why in faction_name_key_problems(mod):
+        bad(why)
+    for why in export_buildings_key_problems(mod, eng):
+        bad(why)
     from .strat import undiscovered_playable
     for n in undiscovered_playable(s):
         # M2EX logs it and leaves the faction discovered - the tester saw the plain game's
@@ -309,14 +315,11 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     types = {u.type for u in units}
     say("UNITS: %d in export_descr_unit.txt (%d mercenaries, %d ships)" % (
         len(units), sum(u.mercenary for u in units), sum(u.category == "ship" for u in units)))
-    no_owner = [u.type for u in units if not u.ownership]
-    if no_owner:
-        # not an error in any of the games: 'Ownership missing from unit type '%s'. using all.' (RomeTW.exe,
-        # medieval2.exe, REX, M2EX) - every faction may have it
-        say("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
-            "missing ... using all'), e.g. %s" % (len(no_owner), ", ".join(no_owner[:3])))
     from .units import edu_problems, officers_over
     from .limits import engine_of, game_kind
+    no_owner = no_ownership_words([u.type for u in units if not u.ownership], engine_of(mod))
+    if no_owner:
+        (bad if no_owner[0] else say)(no_owner[1])
     from .units import projectile_names, unit_card
     from .models import mount_classes
     unit_problems = edu_problems(mod.load(mod.file("edu")).texts(), facs, game_kind(mod), engine_of(mod),
@@ -325,11 +328,13 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(m)
     if len(unit_problems) > 12:
         bad("... and %d more export_descr_unit.txt problem(s) of the same kinds (the game stops at the start on each)" % (len(unit_problems) - 12))
-    if engine_of(mod):                              # REX / M2EX keep 3 officers and ignore the rest
-        many = officers_over(mod.load(mod.file("edu")).texts())
+    if engine_of(mod):                              # REX keeps 9 officers, M2EX 3, the rest ignored
+        from .limits import officers_kept
+        kept = officers_kept(mod)
+        many = officers_over(mod.load(mod.file("edu")).texts(), kept)
         if many:
-            say("    note: %d unit(s) with more than 3 officer lines - %s keeps the first 3 and ignores the rest "
-                "(a log line, no stop), e.g. %s" % (len(many), engine_of(mod)[:-4], ", ".join(many[:3])))
+            say("    note: %d unit(s) with more than %d officer lines - %s keeps the first %d and ignores the rest "
+                "(a log line, no stop), e.g. %s" % (len(many), kept, engine_of(mod)[:-4], kept, ", ".join(many[:3])))
     no_card = [u.type for u in units if u.category != "non_combatant" and not unit_card(mod, u)]
     if no_card:                                     # not a crash: logs/missing_images.txt + the generic card
         say("    note: %d unit(s) without a card of their own - the game shows its generic card (and lists them in "
@@ -608,8 +613,9 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         squares = [s for s in shapes if s[0] == "square"]
         loops = [s for s in shapes if s[0] == "loop"]
         if squares:
-            say("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides say "
-                "the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
+            from .limits import game_kind as _gk
+            fault, words = river_square_words(squares, _gk(mod))
+            (bad if fault else say)(words)
         if loops:
             say("    note: map_features.tga: %d river(s) rejoining themselves round land (first at %d, %d) - the "
                 "guides warn of it, yet HLR runs with 6" % (len(loops), loops[0][1], loops[0][2]))
@@ -892,7 +898,7 @@ def building_tree_problems(mod):
     """[message] on the shape of export_descr_buildings.txt, each with its line: a chain named twice, a chain without
     levels, a level the 'levels' line names but no block holds, an 'upgrades' naming no level of its chain, a
     convert_to naming no chain (Medieval II) or no level of it, a 'building_present(_min_level)' naming no chain or
-    no level of it."""
+    no level of it (not after 'not': that one is always met)."""
     import re
     if not mod.file("edb"):
         return []
@@ -933,9 +939,11 @@ def building_tree_problems(mod):
                     words = words[:words.index("requires")]
                 upgrades.extend((n, cur, w) for w in words)
         # level names may hold '+' / '-' (HLR's granary: grain+1 .. grain+4)
-        for m in re.finditer(r"\bbuilding_present_min_level\s+([\w+\-]+)\s+([\w+\-]+)|\bbuilding_present\s+([\w+\-]+)",
-                             code):
-            presents.append((n, m.group(1) or m.group(3), m.group(2)))
+        # 'not building_present X' naming a building the mod lacks is always met: only the plain ones are said
+        for m in re.finditer(r"(\bnot\s+)?(?:\bbuilding_present_min_level\s+([\w+\-]+)\s+([\w+\-]+)|"
+                             r"\bbuilding_present\s+([\w+\-]+))", code):
+            if not m.group(1):
+                presents.append((n, m.group(2) or m.group(4), m.group(3)))
         depth += code.count("{") - code.count("}")
         if depth < 3:
             in_up = False
@@ -985,9 +993,9 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     """[(message, fault)] - the counts against the game's limits: factions against the engine's own
     max_factions (limits.faction_limit), the rest against the original exe's hard limits
     (limits.HARD_LIMITS). Over a limit is a fault on the original exe; with REX / M2EX beside the data only what
-    the engine keeps is said: officers 3, rebel unit types 20, stacks 20
+    the engine keeps is said: officers 3 (REX 9), rebel unit types 20, stacks 20
     / 40 - the rest grows."""
-    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind
+    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind, officers_kept
     kind = game_kind(mod)
     hard = HARD_LIMITS.get(kind, {})
     lim = faction_limit(mod)
@@ -999,8 +1007,8 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     if engine:                  # REX / M2EX: what the engine lifts grows; what it keeps is said
         out = [("LIMITS with %s beside the game: regions, map size, units, religions, building "
                 "chains, levels, hidden resources - no limit; max_factions follows the factions on every Apply. "
-                "Kept: 3 officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
-                "stacks of 20 (40 with the Army Size option)" % engine[:-4], False)]
+                "Kept: %d officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
+                "stacks of 20 (40 with the Army Size option)" % (engine[:-4], officers_kept(mod)), False)]
         big = big_stacks(mod, campaign)
         if big:
             how = ("Options > Game Settings > Army Size = 40 units, before a NEW campaign" if kind != "rome" else
@@ -1503,6 +1511,94 @@ def mod_summary(mod, campaign=None):
         return "%d: %s" % (sum(tops.values()), ", ".join("%s %d" % kv for kv in tops.most_common(12)))
     part("own files", own_files)
     return "\n".join(out)
+
+
+def faction_block_problems(s):
+    """[message] for a faction offered to play (playable / unlockable list of descr_strat.txt, s a Strat) that has
+    no faction block in the file: the start screen offers it and the game crashes as the campaign opens for it."""
+    from .strat import playable_without_block
+    return ["%s: in the playable (or unlockable) list at the top of descr_strat.txt, but the file has no block for "
+            "it - the start screen offers it and the game crashes as the campaign opens for it; give it a block "
+            "with a town (Edit faction) or take it out of the list" % n for n in playable_without_block(s)]
+
+
+def _table_where(mod, name):
+    """The string table the game reads for name, in words: the mod's path of the .txt, else the .strings.bin's."""
+    p = mod.text_file(name)
+    return mod.rel(p) if p else "text/%s(.strings.bin)" % name
+
+
+def faction_name_key_problems(mod):
+    """Medieval II: [message] for the factions of descr_sm_factions.txt whose {FACTION} name line the expanded.txt
+    the game reads (.txt, else .strings.bin) lacks - the campaign screen shows that line as the faction symbol's
+    tooltip with no check and crashes the moment the pointer is on the symbol. [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "expanded.txt")
+    if not have:
+        return []
+    lacking = [n for n, _ in mod.factions() if n.upper() not in have]
+    if not lacking:
+        return []
+    keys = ["{%s}" % n.upper() for n in lacking]
+    return ["%s has no name line for %s (%s) - the game crashes on the campaign screen the moment the pointer is "
+            "on that faction's symbol; add a line such as %s My Faction to it"
+            % (_table_where(mod, "expanded.txt"), ", ".join(lacking), ", ".join(keys), keys[0])]
+
+
+BUILDING_KEYS = ("generic_repair", "generic_repair_desc", "generic_dismantle", "generic_dismantle_desc")
+BUILDING_KEYS_M2EX = ("generic_convert", "generic_convert_desc", "generic_downgrade", "generic_downgrade_desc",
+                      "generic_sidegrade", "generic_sidegrade_desc")
+
+
+def export_buildings_key_problems(mod, engine):
+    """Medieval II: [message] for the fixed keys the game reads from export_buildings.txt (the table it reads: .txt,
+    else .strings.bin) that the table lacks - the game closes while it loads ('Expected localised string ...').
+    M2EX reads six more (convert, downgrade, sidegrade and their descriptions). [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "export_buildings.txt")
+    if not have:
+        return []
+    m2ex = engine == "M2EX.exe"
+    lack = [k for k in BUILDING_KEYS + (BUILDING_KEYS_M2EX if m2ex else ()) if k.upper() not in have]
+    if not lack:
+        return []
+    return ["%s lacks {%s} - the game closes while it loads ('Expected localised string %s'); add %s (the game's "
+            "own %s has them)" % (_table_where(mod, "export_buildings.txt"), "}, {".join(lack), lack[0],
+                                  "that line" if len(lack) == 1 else "those %d lines" % len(lack),
+                                  "M2EX export_buildings.txt" if m2ex else "file")]
+
+
+def no_ownership_words(no_owner, engine):
+    """(fault, words) for the units with no ownership line, or None. Every game logs 'Ownership missing from unit
+    type ... using all.'; REX / M2EX then fail the whole unit file and the game does not start (their unit
+    readers), so it is a fault there; the original exes' next step is not known - a note."""
+    if not no_owner:
+        return None
+    if engine:
+        return True, ("export_descr_unit.txt: %d unit(s) without an ownership line, e.g. %s - %s stops loading the "
+                      "units ('Ownership missing from unit type ... using all' and then the game does not start); "
+                      "give each an 'ownership' line" % (len(no_owner), ", ".join(no_owner[:3]), engine[:-4]))
+    return False, ("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
+                   "missing ... using all'; REX / M2EX stop loading there - give each an 'ownership' line), e.g. %s"
+                   % (len(no_owner), ", ".join(no_owner[:3])))
+
+
+def river_square_words(squares, kind):
+    """(fault, words) for the 2 x 2 blocks of river tiles [('square', x, y)]: Medieval II stops building the map
+    ('WORLD_MAP river crossroads are forbidden' - its river check, world_map.cpp), Rome has that check switched off
+    - a note there."""
+    if kind == "medieval2":
+        return True, ("map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - Medieval II stops "
+                      "building the map ('WORLD_MAP river crossroads are forbidden'); make the river one tile wide "
+                      "there (Terrain editor, Rivers)" % (len(squares), squares[0][1], squares[0][2]))
+    return False, ("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides "
+                   "say the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
 
 
 def river_problems(mod, campaign):

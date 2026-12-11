@@ -1182,7 +1182,7 @@ building smith
         got = engine_limits(mod, "test", many, [], [], img)
         self.assertIn("REX beside the game", got[0][0])
         self.assertIn("no limit", got[0][0])                             # what the engine lifts
-        self.assertIn("Kept: 3 officers", got[0][0])                     # and what it keeps
+        self.assertIn("Kept: 9 officers", got[0][0])                     # and what it keeps (REX: 9)
         self.assertFalse(any(fault for _, fault in got))
         from campaign_editor.limits import lifted
         for key in ("regions", "chains", "levels", "hidden_resources", "units", "religions", "map_size"):

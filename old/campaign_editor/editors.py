@@ -972,6 +972,8 @@ def check_text(mod, kind, text, chain=None, levels=()):
             for c, a, b in building_blocks(f):
                 chains[c] = [lv["name"] for lv in chain_tree(f, a, b)["levels"]]
         for m in RE_PRESENT.finditer(s):
+            if re.search(r"\bnot\s+$", s[:m.start()]):
+                continue                    # 'not building_present X' of a building the mod lacks is always met
             if m.group(1) not in chains:
                 out.append((True, "no building chain '%s'" % m.group(1)))
             elif m.group(2) and "_min_level" in m.group(0) and m.group(2) not in chains[m.group(1)]:
@@ -1251,9 +1253,9 @@ def room_for(f, kind, block, place, level, key, limits, pending=0, mod=None):
     cap = GAME_CAPS.get((kind, k))
     if cap and have >= cap:
         from .limits import engine_of
-        if not (mod is not None and engine_of(mod)):   # REX / M2EX take it and ignore past 3 (Check mod files says so)
+        if not (mod is not None and engine_of(mod)):   # REX keeps 9, M2EX 3, the rest ignored (Check mod files says so)
             return "the original game takes at most %d '%s' lines - more stops it (REX / M2EX not found beside the " \
-                   "game; they keep 3 and ignore the rest)" % (cap, k)
+                   "game; REX keeps 9 and M2EX 3, the rest ignored)" % (cap, k)
     return None
 
 
