@@ -222,6 +222,32 @@ class ArtUiTest(unittest.TestCase):
             lifted = MV.pose_mesh(mesh, MV.Pose(rot, [(0, 2.5, 0)] + [None] * 19), sk)   # the man a step higher
             for got, want in zip(lifted.positions[2], (0.2, 4.5, -0.3)):
                 self.assertAlmostEqual(got, want, places=5)
+    def test_view_in_3d_opens_rome_models_it_dropped(self):
+        """View in 3D (Rome): siege engines, map resources, towers and some Barbarian Invasion men did not open, and
+        shields, weapons and banner poles of some models were missing. Read as the game files are laid out: the
+        root bone written 'Scene_Root', an empty text after each bone's record, a frame time that looks like a count,
+        a part hung on a bone with no place of its own after it, a part whose normals are not all unit long, a
+        texture repeated many times over a part (u v past 4)."""
+        import struct
+        from campaign_editor import meshview as MV
+
+        def text(t):
+            b = t.encode() + b"\0"
+            return struct.pack("<I", len(b)) + b
+        head = struct.pack("<f", 3.18) + b"\0" * 40 + bytes([2]) + struct.pack("<2I", 0, 0)
+        head += struct.pack("<I", 1) + struct.pack("<f", 0.0)             # one frame, its time 0
+        bones = b"".join(text(n) + struct.pack("<5I", 0, 0, 0, 0, 0) + b"\0" * 4 for n in ("Scene_Root", "bone_a"))
+        rest = struct.pack("<6f", 0, 0, 0, 0, 1, 0)
+        pos = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+        nrm = [(0, 0, 1), (0, 0, 1), (0.3, 0.3, 0.3)]                      # two of three unit long
+        uv = [(0, 0), (10, 0), (0, 10)]
+        body = struct.pack("<2H2B", 3, 1, 1, 0) + b"".join(struct.pack("<3f", *v) for v in pos + nrm)
+        body += struct.pack("<3H", 0, 1, 2) + b"\0" * 4 + b"".join(struct.pack("<2f", *t) for t in uv)
+        part = text("plank") + struct.pack("<I", 1) + body                  # hung on bone_a, no floats
+        m = MV.read_cas(head + bones + rest + part + b"\0" * 16)
+        self.assertEqual([g.name for g in m.groups], ["plank"])
+        self.assertEqual(m.positions, [(0.0, 1.0, 0.0), (1.0, 1.0, 0.0), (0.0, 2.0, 0.0)])   # from bone_a's place
+        self.assertEqual(m.uvs[1], (10.0, 0.0))
 
 
 def _display():

@@ -359,6 +359,9 @@ def _cas_string(d, p, text=True):
     return b, p + 4 + n
 
 
+UV_REACH = 32.0                 # the farthest a part's u v may reach (a texture repeated over it)
+
+
 def _cas_body(d, r, nbones):
     """The vertex data from r: 2-byte vertex and triangle counts, two flag bytes, [a bone per vertex], positions,
     normals, triangles, [a few bytes], texture u v. None unless the normals are unit long (the check that the
@@ -379,12 +382,13 @@ def _cas_body(d, r, nbones):
                 continue
             q += 4 * nv
         # a rigid part may keep 4 more bytes a vertex before its normals: the layout whose normals are unit long
-        # the most wins, at least 0.8 of them (HLR's heads keep a few that are not - barb_body: 62 of 69; at 0.9
-        # the whole head was dropped and the men stood faceless - a tester)
+        # the most wins, at least half of them (HLR's heads keep a few that are not - barb_body: 62 of 69; at 0.9
+        # the whole head was dropped and the men stood faceless - a tester; at 0.8 shields, weapons and banner poles
+        # of some models were dropped, and the siege engines' parts)
         score = {e: sum(abs(x * x + y * y + z * z - 1) < 0.05 for x, y, z in struct.iter_unpack(
             "<3f", d[q + 12 * nv + e:q + 24 * nv + e])) for e in (0, 4 * nv) if q + 24 * nv + e + 6 * nt + 8 * nv <= len(d)}
         extra = max(score, key=lambda e: (score[e], -e)) if score else None
-        if extra is not None and score[extra] < 0.8 * nv:
+        if extra is not None and score[extra] < 0.5 * nv:
             extra = None
         if extra is None:
             continue
@@ -396,12 +400,15 @@ def _cas_body(d, r, nbones):
         if max(tris) >= nv:
             continue
         q += 6 * nt
-        for gap in (4, 0, 8, 12, 16):                # u v after a 4-byte 0 in the vanilla files
-            if q + gap + 8 * nv > len(d):
-                continue
-            uv = list(struct.iter_unpack("<2f", d[q + gap:q + gap + 8 * nv]))
-            if all(math.isfinite(a) and -4 < a < 4 for v in uv for a in v) and len(set(uv)) > min(2, nv - 1):
-                return vb, pos, tris, uv, q + gap + 8 * nv
+        # u v after a 4-byte 0 in the vanilla files; a texture repeated many times over a part (a siege tower's
+        # planks, a tower's walls) reaches past 4: tried after the usual reach
+        for reach in (4.0, UV_REACH):
+            for gap in (4, 0, 8, 12, 16):
+                if q + gap + 8 * nv > len(d):
+                    continue
+                uv = list(struct.iter_unpack("<2f", d[q + gap:q + gap + 8 * nv]))
+                if all(math.isfinite(a) and -reach < a < reach for v in uv for a in v) and len(set(uv)) > min(2, nv - 1):
+                    return vb, pos, tris, uv, q + gap + 8 * nv
     return None
 
 
@@ -425,7 +432,7 @@ def _cas_part(d, p, nbones):
         body = _cas_body(d, q, nbones)
         if body:
             return (name, 0, None) + body
-        for floats in (7, 6):
+        for floats in (7, 6, 0):                      # 0: the bone it hangs on and straight its points
             r = q + 4 + 4 * floats
             if r > len(d):
                 continue
@@ -567,21 +574,33 @@ def cas_skeleton(data):
         raise MeshError("not a Rome model (too short)")
     root = data.find(b"Scene Root\x00")
     if root < 8:
+        root = data.find(b"Scene_Root\x00")           # some models write the name with an underscore
+    if root < 8:
         raise MeshError("not a Rome model (no skeleton)")
     # before the bone records: the frame count and the frame times; before those each bone's parent, and before
     # those the bone count (at byte 50, or 49 in the 3.02 files - found from the end, not the start)
-    at = next((root - 8 - 4 * n for n in range(0, 5000)
-               if root - 8 - 4 * n >= 0 and struct.unpack_from("<I", data, root - 8 - 4 * n)[0] == n), None)
-    def fits(n):          # the count's byte just before the parents (1 or 2 bytes before), every parent earlier
-        if at is None or at - 4 * n - 2 < 0 or n not in (data[at - 4 * n - 1], data[at - 4 * n - 2]):
+
+    def fits(at, n):      # the count's byte just before the parents (1 or 2 bytes before), every parent earlier
+        if at - 4 * n - 2 < 0 or n not in (data[at - 4 * n - 1], data[at - 4 * n - 2]):
             return False
         ps = struct.unpack_from("<%dI" % n, data, at - 4 * n)
         return all(ps[i] < i for i in range(1, n))
-    nb = next((n for n in range(1, 201) if fits(n)), None)
+    # the frame count is the first number counting back that matches - unless no bone count fits before it (a frame
+    # time that happens to equal its place: the search goes on to the next one)
+    at, nb = None, None
+    for k in range(0, 5000):
+        cand = root - 8 - 4 * k
+        if cand < 0:
+            break
+        if struct.unpack_from("<I", data, cand)[0] == k:
+            nb = next((n for n in range(1, 201) if fits(cand, n)), None)
+            if nb:
+                at = cand
+                break
     if not nb:
         raise MeshError("the model's bone count does not look right")
     parents = struct.unpack_from("<%dI" % nb, data, at - 4 * nb)
-    p, bones, names = root - 4, [], []
+    p, bones, names, empty_texts = root - 4, [], [], False
     for _ in range(nb):
         s = _cas_string(data, p)
         if not s or s[1] + 20 > len(data):
@@ -599,9 +618,16 @@ def cas_skeleton(data):
         if not _cas_string(data, p) and p + 4 <= len(data):
             # the properties text straight after the record (no flag byte before it: a trebuchet's arm)
             n = struct.unpack_from("<I", data, p)[0]
-            if 80 < n < 4000 and p + 4 + n <= len(data) and b" = " in data[p + 4:p + 4 + n] and all(
-                    32 <= c < 127 or c in (9, 10, 13, 0) for c in data[p + 4:p + 4 + n]):
+            text = data[p + 4:p + 4 + n]
+            if 80 < n < 4000 and p + 4 + n <= len(data) and (b" = " in text or b":\t" in text) and all(
+                    32 <= c < 127 or c in (9, 10, 13, 0) for c in text):
                 p += 4 + n
+        if not _cas_string(data, p) and p + 4 <= len(data) and struct.unpack_from("<I", data, p)[0] == 0 and (
+                _cas_string(data, p + 4) or (len(names) == nb and empty_texts)):
+            # an empty text (4 zero bytes) after each record (some Barbarian Invasion men): the next bone's name
+            # after it - after the last bone, when the others had one too
+            p += 4
+            empty_texts = True
     base = p
     # the places at rest after the last key of any bone (two bones with the same offset: the one with keys counts -
     # a bombard's 'moving' read its balls' keys as the rest)
