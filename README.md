@@ -119,5 +119,10 @@ with this line:
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 ```
 
+Each release also becomes [MIT](https://opensource.org/license/mit) 6 months after it is built
+([PolyForm Countdown 1.0.0](https://polyformproject.org/licenses/countdown/1.0.0)). The exact date is in that
+release's LICENSE.txt (in Assets). From that date the release may be used under the MIT License; newer releases keep
+their own date.
+
 An unofficial fan tool, not made, approved or supported by SEGA or Creative Assembly. Total War, Rome: Total War and
 Medieval II: Total War are trademarks of their owners; REX and M2EX belong to their authors.
