@@ -158,6 +158,52 @@ class BringFactionFixesTest(unittest.TestCase):
             self.assertIn(c, got)
         self.assertNotIn("building unused", got)
 
+    def test_brought_agents_and_generals_wear_their_own_cards(self):
+        """A brought faction's general's / diplomat's / admiral's cards on the campaign map and its agents' recruit
+        pictures were its frame's: they are its own from the other mod now (its frame's where it has none)."""
+        from campaign_editor import factionbring as FB
+        from campaign_editor import stratmodels as SM
+        cultures = ("culture\t\teastern\n{\nvillage\n{\n\tcard\tdata/ui/x.tga\n}\n}\n"
+                    "spy\t\tspy.tga\t\tspy_info.tga\t\t%s\t350\t1\t1\n"
+                    "diplomat\tdiplomat.tga\tdiplomat_info.tga\tdiplomat.tga\t250\t1\t1\n")
+        write(os.path.join(self.data, "descr_cultures.txt"), cultures % "spy.tga")
+        write(os.path.join(self.data, "ui", "units", "alpha", "diplomat.tga"), "ALPHA DIPLOMAT")
+        write(os.path.join(self.data, "ui", "units", "alpha", "spy.tga"), "ALPHA SPY")
+        src = self._src_like_this("faction\t\tzz\nculture\t\teastern\n;;;;\n")
+        write(os.path.join(self.sdata, "descr_cultures.txt"), cultures % "spy_card.tga")
+        write(os.path.join(self.sdata, "ui", "units", "zz", "spy_card.tga"), "ZZ SPY")
+        write(os.path.join(self.sdata, "ui", "units", "zz", "catholic_spy_card.tga"), "ZZ CATHOLIC SPY")
+        write(os.path.join(self.sdata, "ui", "unit_info", "zz", "spy_info.tga"), "ZZ SPY INFO")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        plan.edit(mod.file("sm_factions")).insert(0, ["faction\t\tbeta", "culture\t\teastern", ";;;;", ""])
+        self.assertEqual(FB.bring_agent_cards(plan, src, "zz", "beta"), 4)
+        got = {os.path.relpath(b, self.data).replace("\\", "/"): os.path.relpath(a, self.src).replace("\\", "/")
+               for a, b in plan.copies}
+        self.assertEqual(got, {"ui/units/beta/spy.tga": "data/ui/units/zz/spy_card.tga",
+                               "ui/units/beta/catholic_spy.tga": "data/ui/units/zz/catholic_spy_card.tga",
+                               "ui/unit_info/beta/spy_info.tga": "data/ui/unit_info/zz/spy_info.tga",
+                               "ui/units/beta/diplomat.tga": os.path.relpath(
+                                   os.path.join(self.data, "ui", "units", "alpha", "diplomat.tga"), self.src)})
+        # the general's card on the campaign map: the brought faction's own, its entry split from the frame's
+        write(os.path.join(self.data, "descr_character.txt"),
+              "type\t\tgeneral\nwage_base\t0\n\nfaction\t\talpha, beta\ndictionary\t15\n"
+              "strat_card\t\tdata/ui/alpha_card.tga\nstrat_model\tgeneral\n")
+        write(os.path.join(self.sdata, "descr_character.txt"),
+              "type\t\tgeneral\nwage_base\t0\n\nfaction\t\tzz\ndictionary\t15\n"
+              "strat_card\t\tbi/data/ui/zz_card.tga\nstrat_model\tgeneral\n")
+        write(os.path.join(self.sdata, "ui", "zz_card.tga"), "ZZ CARD")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        sf = src.load(src.file("character"))
+        e = SM._entries(sf)[0]
+        self.assertEqual(FB._bring_strat_card(plan, src, sf, e, "general", "beta"), 1)
+        got = [x for x in plan.edit(mod.file("character")).texts() if x.strip()]
+        self.assertEqual(got[got.index("faction\t\talpha"):], [
+            "faction\t\talpha", "dictionary\t15", "strat_card\t\tdata/ui/alpha_card.tga", "strat_model\tgeneral",
+            "faction\t\tbeta", "dictionary\t15", "strat_card\t\tdata/ui/zz_card.tga", "strat_model\tgeneral"])
+        self.assertEqual([os.path.relpath(b, self.data).replace("\\", "/") for _, b in plan.copies], ["ui/zz_card.tga"])
+
 
 if __name__ == "__main__":
     unittest.main()

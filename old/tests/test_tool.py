@@ -10885,7 +10885,7 @@ building smith
         src = SimpleNamespace(culture=lambda f: None)
         stubs = dict(bring_units=lambda *a: ([], [], {}), start_of=lambda *a: None, bring_sm_files=lambda *a: None, bring_horde=lambda *a: None,
                      bring_battle_textures=lambda *a: 0, bring_buildings=lambda *a: (0, []), bring_texts=lambda *a: 0,
-                     bring_cards=lambda *a: 0, bring_sm_ways=lambda *a: 0,
+                     bring_cards=lambda *a: 0, bring_agent_cards=lambda *a: 0, bring_sm_ways=lambda *a: 0,
                      own_select_map=lambda *a: None, bring_characters=lambda *a: None, bring_figures=lambda *a: None,
                      bring_names=lambda *a: called.append(a))
         with mock.patch.multiple(FB, **stubs), mock.patch("campaign_editor.moddata.ModData", lambda p: src), \
