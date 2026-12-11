@@ -174,7 +174,9 @@ def sm_factions_json(plan):
         raise ValueError("faction '%s' already exists in descr_sm_factions.json" % new)
     span = entry(t)
     if not span:
-        plan.warn(f, "template not found in the JSON file - left unchanged")
+        # a mod's descr_sm_factions.json may lack factions (HLR's lists 24 of its 31: the game reads the .txt) -
+        # nothing wrong, nothing to warn about
+        plan.note(f, "%s has no entry in the JSON file (the game reads descr_sm_factions.txt) - left unchanged" % t)
         return
     block = lines[span[0]:span[1]]
     T, N = t.upper(), new.upper()

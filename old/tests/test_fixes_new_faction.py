@@ -485,6 +485,16 @@ class NewFactionFixesTest(unittest.TestCase):
         plan = edit(mod, "test", "alpha", {"short_name": "Alphia"})
         self.assertTrue(any("short name 'Alphia' is not written" in w for _, w in plan.warnings), plan.report())
 
+    def test_template_missing_from_the_json_is_no_warning(self):
+        """A mod's descr_sm_factions.json may list fewer factions than descr_sm_factions.txt (HLR: 24 of 31) - the
+        game reads the .txt. New Faction warned 'descr_sm_factions.json: template not found'."""
+        write(os.path.join(self.d, "descr_sm_factions.json"),
+              '{\n  "factions": {\n    "slave": {\n      "culture": "barbarian"\n    }\n  }\n}\n')
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Boris"}}})
+        self.assertFalse([w for _, w in plan.warnings if "JSON" in w or "json" in w], plan.warnings)
+        self.assertIn("no entry in the JSON file", plan.report())
+
 
 if __name__ == "__main__":
     unittest.main()
