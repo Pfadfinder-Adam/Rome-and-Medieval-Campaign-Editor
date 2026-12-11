@@ -149,5 +149,35 @@ class Events(Base):
         self.assertEqual([(e["date"], e["position"]) for e in EV.read(f)], [("3", (4, 5))])
 
 
+class CampaignRules(Base):
+    def test_dates_of_a_thin_mod_campaign_are_written_as_its_own_copy(self):
+        """Campaign rules on a mod New mod folder made from the plain game (it holds only its changes): the
+        campaign's start date changed is written as the mod's own descr_strat.txt - it was refused with 'not in the
+        mod' - and the game's file stays as it was."""
+        from campaign_editor import campaignrules as CR, newmod as NM
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        put(os.path.join(self.root, "RomeTW.exe"))
+        put(os.path.join(self.root, "data", "descr_sm_factions.txt"), "faction slave\n")
+        game_strat = os.path.join(self.root, "data", "world", "maps", "campaign", "imperial_campaign",
+                                  "descr_strat.txt")
+        put(game_strat, "campaign\t\timperial_campaign\nplayable\n\tslave\nend\nstart_date\t-270 summer\n"
+                        "end_date\t14 summer\ntimescale\t0.5\n\nresource\tiron, 1, 1\n")
+        before = read(game_strat)
+        data, _ = NM.create_mod(os.path.join(self.root, "data"), "Thin")
+        # an earlier change (Events) gave the mod a campaign folder of its own, without descr_strat.txt in it
+        put(os.path.join(data, "world", "maps", "campaign", "imperial_campaign", "descr_events.txt"), "\n")
+        mod = ModData(data)
+        name, _, own, base = next(x for x in CR.files(mod, "imperial_campaign") if x[0] == "descr_strat.txt")
+        self.assertIsNone(own)
+        rule = next(r for r in CR.read(base, medieval2=False) if r.key == "start_date")
+        plan = Plan(mod, "r", "r", {})
+        CR.apply(plan, name, {rule: "-280 summer"}, own, base)
+        plan.apply()
+        mine = os.path.join(data, "world", "maps", "campaign", "imperial_campaign", "descr_strat.txt")
+        self.assertIn(b"start_date\t-280 summer", read(mine))
+        self.assertEqual(read(game_strat), before)
+
+
 if __name__ == "__main__":
     unittest.main()
