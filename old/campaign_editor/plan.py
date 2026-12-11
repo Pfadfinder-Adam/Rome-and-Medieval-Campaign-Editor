@@ -211,6 +211,39 @@ class Plan:
                                    "(the game builds map.rwm again from the mod's whole map; the rest stays the game's)"
                                    % n))
 
+    # every file the game builds map.rwm from (its list of inputs: the map layers, descr_beliefs, the 16-bit heights)
+    RWM_INPUTS = MAP_LAYERS | {"descr_beliefs.txt", "map_heights_ex.png"}
+
+    def _stale_map_cache(self):
+        """A write that changes a file the game builds map.rwm from removes the map.rwm built from it (backed up; the
+        game builds it again): the original exes use a map.rwm they find and skip every map file, so a region's new
+        resources, rebels or creator, a painted climate... were never seen. The map.rwm beside the changed file goes;
+        a file of world/maps/base also takes the map.rwm of every campaign folder that reads that file from base
+        (one without its own copy of it)."""
+        from .moddata import _ci
+        touched = list(self.changed_files()) + [d for _, d in self.copies]
+        folders = set()
+        for p in touched:
+            n = os.path.basename(p).lower()
+            if n in self.RWM_INPUTS or n.endswith(".hgt"):
+                folders.add((os.path.dirname(p), n))
+        done = {os.path.normcase(os.path.abspath(p)) for p in self.deletions}
+        for folder, name in sorted(folders):
+            where = [folder]
+            if os.path.basename(folder).lower() == "base":
+                camp = _ci(os.path.dirname(folder), "campaign")
+                try:
+                    subs = sorted(os.listdir(camp)) if camp else []
+                except OSError:
+                    subs = []
+                where += [os.path.join(camp, s) for s in subs
+                          if os.path.isdir(os.path.join(camp, s)) and not _ci(os.path.join(camp, s), name)]
+            for d in where:
+                rwm = _ci(d, "map.rwm") if os.path.isdir(d) else None
+                if rwm and os.path.normcase(os.path.abspath(rwm)) not in done:
+                    done.add(os.path.normcase(os.path.abspath(rwm)))
+                    self.delete(rwm, "built from the changed %s - the game builds it again on the next start" % name)
+
     def binary(self, path, data):
         """A whole new content for a (binary) file, backed up like any edit (a file of the game's data under a mod
         that holds only its changes: the mod's own copy)."""
@@ -564,6 +597,7 @@ class Plan:
         self.stale_sounds()
         self._whole_map_folders()
         self._campaign_pictures_follow()
+        self._stale_map_cache()
         sm = self.mod.file("sm_factions")
         if sm and sm in self.files and self.touched(sm):   # Rome: a 'faction destroyed' picture for every faction
             # (eventimages.py) - only when the faction list is really changed or the mod's own
