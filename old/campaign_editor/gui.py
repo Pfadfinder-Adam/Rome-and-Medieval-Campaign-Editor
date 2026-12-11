@@ -5058,11 +5058,35 @@ class App(tk.Tk):
         with a backup; a no is remembered for this mod."""
         from . import gamefix
         self._fix_queued = False
-        try:
-            found = gamefix.problems(ModData(self.mod.data), on_load=True)    # the files as they are now
-        except Exception as e:
-            log.write("setup check failed: %s" % e)
+        if not self.mod:
             return
+        # read in the background: on a big mod on a slow computer the check held the window ('not responding')
+        data, got = self.mod.data, {}
+
+        def work():
+            try:
+                got["found"] = gamefix.problems(ModData(data), on_load=True)    # the files as they are now
+            except Exception as e:
+                got["error"] = e
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+
+        def wait():
+            if th.is_alive():
+                self.after(200, wait)
+                return
+            if "error" in got:
+                log.write("setup check failed: %s" % got["error"])
+                return
+            if not self.mod or os.path.normcase(os.path.abspath(self.mod.data)) != os.path.normcase(
+                    os.path.abspath(data)):
+                return                              # another mod loaded meanwhile: its own check runs
+            self._offer_found(got["found"])
+        wait()
+
+    def _offer_found(self, found):
+        """offer_fixes' question, once the check has found its problems."""
+        from . import gamefix
         declined = settings.get("fixes_declined") or {}
         if not isinstance(declined.get(self.mod.data, []), list):      # another version's form
             declined = dict(declined, **{self.mod.data: []})
@@ -5303,7 +5327,7 @@ class App(tk.Tk):
             self.strat = Strat(self.mod.load(self.mod.campaign_file(c, "descr_strat.txt")))
             self.regions = self.mod.regions(c)
             self.mod.city_tiles(c)
-            self.cb_way_region["values"] = EM.rising_regions(self.mod, c)
+            self.cb_way_region["values"] = EM.rising_regions(self.mod, c, self.strat)
             self.cb_way["values"] = [WAY_LABELS[WAY_KEYS.index(k)] for k in EM.ways_for(self.mod)]
         except Exception as e:
             messagebox.showerror(APP, "Could not read the campaign: %s" % e)

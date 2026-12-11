@@ -20,7 +20,7 @@ import re
 
 from .textio import tokens
 
-RE_RGB = re.compile(r"red\s+(\d+)\s*,\s*green\s+(\d+)\s*,\s*blue\s+(\d+)", re.I)
+RE_RGB = re.compile(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s+(\d+)", re.I)
 SAT_MIN = 0.28          # below: grey, white, skin - not a faction colour
 SAT_REL = 0.5           # a part must be at least this share as saturated as the source colour
 VAL_MIN = 0.10          # below: shadow
@@ -119,7 +119,7 @@ def masks(im, source, others=(), plain=True):
     rgb = im.convert("RGB")
     H, S, V = rgb.convert("HSV").split()
     lit = V.point(lambda v: 255 if v >= VAL_MIN * 255 else 0)
-    diffs = []
+    diffs, copies = [], []
     # how far a pixel must differ: DIFF in the light, less in the shade (a dark green and a dark blue fold are
     # near in numbers though plainly other colours - the shaded half of a cloak stayed in the old colour)
     need = V.point(lambda v: max(12, min(DIFF, int(v * 0.4))))
@@ -130,6 +130,7 @@ def masks(im, source, others=(), plain=True):
         d = ImageChops.lighter(ImageChops.lighter(d[0], d[1]), d[2])
         d = ImageChops.subtract(d, need).point(lambda x: 255 if x > 0 else 0)
         diffs.append((d, cols or ()))
+        copies.append(o.convert("RGB").convert("HSV").split())
     gap = int(HUE_GAP * 255)
     dists = [H.point(_hue_dist_lut(hsv(c)[0])) if c and coloured(c) else None for c in source]
     out = []
@@ -203,14 +204,71 @@ def masks(im, source, others=(), plain=True):
             # a cloak another faction happens to wear in a like shade in places would come out in patches: what the
             # comparison kept spreads over the rest of its own colour next to it (never into what most copies share)
             m = _spread(m, ImageChops.subtract(strict, same))
+        # the ground under the men: the other factions' copies are other renders that differ a little everywhere,
+        # so the same-pixel test above does not see the grass as shared - but there it keeps its own hue in the
+        # copies of factions that wear no colour like it, while a faction's part changes hue with the faction
+        # (a green faction's recolour painted the grass of its unit pictures)
+        hue_uses = [copies[i] for i, (dd, cols) in enumerate(diffs)
+                    if not any(_hue_near(source[k], c, HUE_GAP / 2.0) for c in cols)
+                    and dd.histogram()[255] >= 0.01 * im.size[0] * im.size[1]]
+        kept = _kept_hue(H, hue_uses, gap) if hue_uses else None
+        if kept is not None:
+            m = ImageChops.subtract(m, kept)
         g = _grow(m, H, S, V, d, gap, closer)
         if skin is not None:
             g = ImageChops.subtract(g, skin)        # the rim grown in never takes a face either
+        if kept is not None:
+            g = ImageChops.subtract(g, kept)
         out.append(ImageChops.subtract(g, same) if same is not None else g)
     if len(out) > 1:                             # grown into each other: the primary keeps its own
         from PIL import ImageChops as _C
         out[1] = _C.subtract(out[1], out[0])
     return out
+
+
+def _hue_near(a, b, gap):
+    """Whether colour b has a hue (coloured) within gap of colour a's hue (of the wheel, 0..0.5)."""
+    if not a or not b or not coloured(b):
+        return False
+    d = abs(hsv(a)[0] - hsv(b)[0]) % 1.0
+    return min(d, 1 - d) <= gap
+
+
+KEEP_MOST = 2           # of the 9 pixels around a pixel in a copy, how many keep its hue for 'not a part'
+
+
+def _shifted(im, dx, dy, fill=0):
+    """im moved so that pixel (x, y) shows im's (x + dx, y + dy); what falls outside the picture is fill."""
+    from PIL import Image
+    w, h = im.size
+    out = Image.new("L", im.size, fill)
+    box = (max(0, dx), max(0, dy), w + min(0, dx), h + min(0, dy))
+    if box[2] > box[0] and box[3] > box[1]:
+        out.paste(im.crop(box), (max(0, -dx), max(0, -dy)))
+    return out
+
+
+def _kept_hue(H, copies, gap):
+    """Where most of the copies (H, S, V of the same picture in other factions' colours) keep the pixel's own hue:
+    coloured and lit there, within half the hue gap. A render's grass moves by a pixel or two, so a copy keeps the
+    hue when KEEP_MOST of the 9 pixels around it do. 255 = not a part of the faction's colour."""
+    from PIL import ImageChops
+    half = gap // 2
+    near = [255 if min(d, 256 - d) <= half else 0 for d in range(256)]
+    votes = None
+    for oh, os_, ov in copies:
+        ok = ImageChops.multiply(os_.point(lambda s: 255 if s >= SAT_MIN * 255 else 0),
+                                 ov.point(lambda v: 255 if v >= VAL_MIN * 255 else 0))
+        count = None
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                hue = ImageChops.difference(H, _shifted(oh, dx, dy)).point(near)
+                one = ImageChops.multiply(hue, _shifted(ok, dx, dy)).point(lambda x: 1 if x else 0)
+                count = one if count is None else ImageChops.add(count, one)
+        keeps = count.point(lambda n: 1 if n >= KEEP_MOST else 0)
+        votes = keeps if votes is None else ImageChops.add(votes, keeps)
+    need = max(1, (len(copies) + 1) // 2)
+    return votes.point(lambda v: 255 if v >= need else 0)
 
 
 def _skin_colour(rgb):

@@ -13,7 +13,7 @@ import re
 
 from .textio import tokens
 
-RE_RGB = re.compile(r"red\s*(\d+)\s*,\s*green\s*(\d+)\s*,\s*blue\s*(\d+)")
+RE_RGB = re.compile(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s*(\d+)")
 PICTURE_EXT = (".tga", ".dds", ".png", ".bmp")
 
 

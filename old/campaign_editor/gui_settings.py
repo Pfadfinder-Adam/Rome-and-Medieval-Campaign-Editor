@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from . import log, settings
-from .gui_util import one_window, hint
+from .gui_util import one_window, hint, window_body
 
 
 
@@ -39,9 +39,9 @@ class SettingsWindow(tk.Toplevel):
         self.app = app
         self.title("Settings")
         self.transient(app)
-        self.resizable(True, True)
-        body = ttk.Frame(self, padding=10)
-        body.pack(fill="both", expand=True)
+        # never taller than the screen (its task bar too): the boxes scroll inside a window that can be made smaller,
+        # Close on a bar at the bottom always in sight (the window ran under the task bar, Close out of reach)
+        body, bar = window_body(self, width=760, height=self.winfo_screenheight(), padding=10)
         self._look(body)
         self._language(body)
         self._game(body)
@@ -50,7 +50,13 @@ class SettingsWindow(tk.Toplevel):
         self._updates(body)
         self._fixes(body)
         self._folders(body)
-        ttk.Button(body, text="Close", command=self.destroy).pack(side="bottom", anchor="e", pady=(8, 0))
+        ttk.Button(bar, text="Close", command=self.destroy).pack(side="right")
+        try:                                # as wide as its rows of buttons ask (inside the screen)
+            self.update_idletasks()
+            want = min(max(760, body.winfo_reqwidth() + 40), self.winfo_screenwidth() - 40)
+            self.geometry("%dx%d" % (want, self.winfo_screenheight() - 100))      # window_body fits it after
+        except tk.TclError:
+            pass
 
     def _box(self, parent, title, help_text=None):
         lf = ttk.LabelFrame(parent, text=title, padding=6)

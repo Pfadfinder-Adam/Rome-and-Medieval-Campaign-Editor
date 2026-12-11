@@ -861,7 +861,33 @@ SELECT_SIZE = 384                 # Rome's campaign-select pictures: 384 wide (3
 FILL = 0.5           # the faction's colour over its land on the select map (75 % still looked a full fill)
 
 
-def map_drawing(mod, campaign, regions, colour, size=None):
+def select_view(frame, inner, land, size, margin=0.1):
+    """(sx, sy, dx, dy): where the drawn map goes in a select picture so the faction's land is in sight. frame: where
+    the map lies in the campaign's own select pictures; inner: the part inside their decorated frame (select_inner);
+    land: the faction's land (left, top, right, bottom) in tiles, or None; size: the map (W, H) in tiles. The land
+    is kept `margin` off the frame's edge (the map shrunk when it is too big for that, never below filling the
+    frame one way), centred where the map is bigger than the frame - a mod whose select pictures show another part
+    of the world (Stainless Steel's Fatimids) had the faction's land on the edge, half under the frame."""
+    sx, sy, dx, dy = frame
+    if not land:
+        return sx, sy, dx, dy
+    x0, y0, x1, y1 = land
+    l, t, r, b = inner
+    iw, ih = r - l, b - t
+    w, h = size
+    k = min(1.0, (1 - 2 * margin) * iw / max(1e-9, (x1 - x0) * sx), (1 - 2 * margin) * ih / max(1e-9, (y1 - y0) * sy))
+    k = max(k, min(1.0, max(iw / (w * sx), ih / (h * sy))))
+    sx, sy = sx * k, sy * k
+
+    def place(lo, hi, a0, a1, s, n):
+        if n * s <= hi - lo:
+            return lo + (hi - lo - n * s) / 2.0
+        want = (lo + hi) / 2.0 - (a0 + a1) / 2.0 * s
+        return min(lo, max(hi - n * s, want))
+    return sx, sy, place(l, r, x0, x1, sx, w), place(t, b, y0, y1, sy, h)
+
+
+def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     """The faction-select map drawn from the campaign map itself: the map seen from above in the game's own ground
     textures (minimap.top_view: relief, rivers, the sea's depths - the user: 'like our snapshot'), the
     faction's regions filled with its colour at FILL (the land shows through - a full fill 'looked ugly') inside a
@@ -869,7 +895,8 @@ def map_drawing(mod, campaign, regions, colour, size=None):
     land's own coast). Without the heights picture: the editor's map picture (ground colours, relief, rivers).
     Where the campaign's other select pictures have a frame round the map (Medieval II), the drawing goes where the
     map lies in them; else the whole picture is the map, `size` (the other pictures' size, else 384 wide in the
-    map's shape). Pillow RGB image, or None without Pillow."""
+    map's shape). outline: the faction's secondary colour - the line round its land, as the game draws it (without
+    one: dark round a bright colour, light round a dark one). Pillow RGB image, or None without Pillow."""
     try:
         from PIL import Image, ImageChops, ImageFilter
     except ImportError:
@@ -909,6 +936,8 @@ def map_drawing(mod, campaign, regions, colour, size=None):
         edge = (20, 20, 20) if on_colour(rgb) == "black" else (245, 245, 245)
     except ImportError:                             # no tkinter: the same rule by the light of the colour
         edge = (20, 20, 20) if 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140 else (245, 245, 245)
+    if outline:
+        edge = tuple(max(0, min(255, int(c))) for c in outline)
 
     def drawn(size):                                # at its final size: shrunk from the big picture, line drawn there
         big = base.resize(size, Image.LANCZOS)
@@ -924,9 +953,11 @@ def map_drawing(mod, campaign, regions, colour, size=None):
         bg, _ = got
         frame = select_frame(mod, campaign, bg.size) or (bg.size[0] / W, bg.size[1] / H, 0, 0)
         sx, sy, dx, dy = frame if len(frame) == 4 else (frame[0], frame[0], frame[1], frame[2])
-        whole = bg.copy()
-        whole.paste(drawn((max(1, round(W * sx)), max(1, round(H * sy)))), (int(dx), int(dy)))
         inner = select_inner(bg)                       # the drawing replaces the map only; the frame stays the game's
+        # the faction's land in sight inside the frame, wherever the campaign's own pictures look
+        sx, sy, dx, dy = select_view((sx, sy, dx, dy), inner, m.getbbox(), (W, H))
+        whole = Image.new("RGB", bg.size, (34, 44, 56))
+        whole.paste(drawn((max(1, round(W * sx)), max(1, round(H * sy)))), (int(round(dx)), int(round(dy))))
         out = bg.copy()
         out.paste(whole.crop(inner), inner[:2])
         return out
@@ -984,6 +1015,31 @@ def own_select_map(plan, campaign, faction, regions, colour):
         plan.copies[:] = [c for c in plan.copies if os.path.normcase(os.path.abspath(c[1])) != drawn]
 
 
+def secondary_colour(plan, faction):
+    """The faction's secondary colour (r, g, b) as the plan leaves descr_sm_factions.txt (a new faction's, a colour
+    just picked), else None."""
+    from .recolour import RE_RGB
+    from .textio import tokens
+    mod = plan.mod
+    p = mod.file("sm_factions")
+    if not p:
+        return None
+    try:
+        lines = (plan.files[p] if p in plan.files else mod.load(p)).texts()
+    except Exception:
+        return None
+    cur = None
+    for l in lines:
+        t = tokens(l)
+        if t[:1] == ["faction"] and len(t) > 1:
+            cur = t[1].rstrip(",")
+        elif cur == faction and t[:1] == ["secondary_colour"]:
+            m = RE_RGB.search(l)
+            if m:
+                return tuple(int(x) for x in m.groups())
+    return None
+
+
 def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
     """map_<faction>.tga drawn from its regions (a note says so), on the map as the plan
     leaves it: lit on the campaign's own select background, or with from_map (or when the campaign has no select
@@ -1004,7 +1060,7 @@ def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
                     size = o.size
             except Exception:
                 size = None
-        im = map_drawing(fut, campaign, regions, tuple(colour), size)
+        im = map_drawing(fut, campaign, regions, tuple(colour), size, secondary_colour(plan, faction))
         how = "drawn from the campaign map (relief, rivers, its land one solid patch)"
         if im is None:
             return False

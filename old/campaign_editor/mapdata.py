@@ -536,7 +536,7 @@ def faction_colours(mod):
         if t[:1] == ["faction"] and len(t) > 1:
             cur = t[1]
         elif t[:1] == ["primary_colour"] and cur:
-            m = re.search(r"red\s*(\d+)\s*,\s*green\s*(\d+)\s*,\s*blue\s*(\d+)", l)
+            m = re.search(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s*(\d+)", l)
             if m:
                 out[cur] = tuple(int(v) for v in m.groups())
     return out
