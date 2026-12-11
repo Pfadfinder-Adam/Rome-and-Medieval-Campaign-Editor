@@ -242,7 +242,7 @@ class NewModFromPackedMod(Base):
 
 class BiggerMapSplit(Mini):
     """A map split between the campaign's folder (map_regions.tga) and world/maps/base (the heights, REX / M2EX's
-    16-bit heights, descr_terrain.txt, the custom battle map tiles)."""
+    16-bit heights, descr_terrain.txt, a custom battle map tiles file the game does not read there)."""
 
     def setUp(self):
         super().setUp()
@@ -274,8 +274,8 @@ class BiggerMapSplit(Mini):
         with open(os.path.join(self.camp, "descr_terrain.txt"), encoding="latin-1") as fh:
             self.assertIn("width 12", fh.read())
         self.assertEqual(self.png_size(os.path.join(self.camp, "map_heights_ex.png")), (25, 25, 16))
-        with open(os.path.join(self.camp, "custom_tiles_db.txt"), encoding="latin-1") as fh:
-            self.assertIn("ford 4 7 ford.wfc", fh.read())
+        # the game reads custom_tiles_db.txt only from the campaign's folder: the one in base stays unread, no copy
+        self.assertFalse(os.path.exists(os.path.join(self.camp, "custom_tiles_db.txt")))
 
     def test_whole_x3_writes_every_map_file_at_the_new_size(self):
         from campaign_editor import upscale

@@ -3176,24 +3176,21 @@ def terrain_written(plan, files, f):
 
 
 def custom_tiles_moved(plan, campaign, files, xy=None):
-    """custom_tiles_db.txt's tiles moved with the map (each to its block's middle, or by xy): in place, or - the map
-    written into the campaign's folder while the file lies in base - a moved copy there. How many."""
-    from .textio import TextFile
+    """custom_tiles_db.txt's tiles moved with the map (each to its block's middle, or by xy), in place. The game reads
+    the file ONLY from the campaign's own folder (world/maps/campaign/<campaign>/), never from world/maps/base: one
+    lying in base alone is left as it is - a moved copy in the campaign's folder would switch those battle maps on
+    for the first time. How many."""
     mod = plan.mod
     got = _found(mod, campaign, "custom_tiles_db.txt")
     if not got:
         return 0
     path, own = got
-    if own or not gathered(files):
-        f = plan.edit(path)
-        n = move_coordinates(f, (RE_CUSTOM_TILE,), xy)
-    else:
-        write = os.path.join(os.path.dirname(mod.campaign_file(campaign, "descr_strat.txt")), "custom_tiles_db.txt")
-        f = TextFile.load(path)
-        n = move_coordinates(f, (RE_CUSTOM_TILE,), xy)
-        if n:
-            plan.binary(write, f.dump())
-            f = None
+    if not own:
+        plan.note(None, "custom_tiles_db.txt lies in world/maps/base only, where the game never reads it (only in "
+                        "the campaign's own folder) - left as it is")
+        return 0
+    f = plan.edit(path)
+    n = move_coordinates(f, (RE_CUSTOM_TILE,), xy)
     if n:
         plan.note(f, "%d custom battle map tile(s) moved (custom_tiles_db.txt)" % n)
     return n

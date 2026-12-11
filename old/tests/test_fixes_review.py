@@ -390,6 +390,28 @@ class ReviewTest(unittest.TestCase):
             C.write_copy(plan, "dry", "hot", (1, 2, 3), "Hot", "medieval2")
         self.assertTrue(any("not copied" in n for _, n in plan.notes))
 
+    def test_x3_leaves_a_custom_tiles_file_in_base_alone(self):
+        """The game reads custom_tiles_db.txt only from the campaign's own folder, never from world/maps/base. x3
+        wrote a moved copy of a base-only file into the campaign's folder - switching those battle maps on for the
+        first time - and edited a base shared with other campaigns. A base-only file is now left alone; the
+        campaign's own is moved in place."""
+        from campaign_editor import upscale
+        maps = os.path.join(self.root, "data", "world", "maps")
+        base = os.path.join(maps, "base", "custom_tiles_db.txt")
+        write(base, "ford 1 2 ford.wfc\n")
+        plan = Plan(ModData(self.root), "map", "map_x3", {})
+        self.assertEqual(upscale.custom_tiles_moved(plan, "test", {}), 0)
+        self.assertEqual(plan.changed_files(), [])
+        self.assertEqual(plan.binaries, {})
+        self.assertTrue(any("never reads it" in n for _, n in plan.notes))
+        own = os.path.join(maps, "campaign", "test", "custom_tiles_db.txt")
+        write(own, "ford 1 2 ford.wfc\n")
+        plan = Plan(ModData(self.root), "map", "map_x3", {})
+        self.assertEqual(upscale.custom_tiles_moved(plan, "test", {}), 1)
+        plan.apply()
+        self.assertIn("ford 4 7 ford.wfc", read(own))
+        self.assertEqual(read(base), "ford 1 2 ford.wfc\n")
+
 
 if __name__ == "__main__":
     unittest.main()
