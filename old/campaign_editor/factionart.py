@@ -1406,6 +1406,16 @@ def art_source(pick):
     return pick.get("src") if isinstance(pick, dict) else pick
 
 
+def put_pick(picks, p, owner, new, src):
+    """A made picture (Faction emblem, Banner...) put among the Art picks as Replace... puts it: a picture a line
+    names, written under the faction's own name (shared with others, or a new faction's copy), carries that line
+    along - without it the line kept naming the old file and the game never showed the new one (Medieval II's
+    loading-screen logo England shares with the Normans)."""
+    target = picture_target(p, owner, new)
+    picks[target] = {"src": src, "link": list(p["link"])} if p.get("link") and target != p["rel"] else src
+    return target
+
+
 def write_art(plan, faction, rel, pick):
     """One Art pick written to data/rel: the picture made the size and format of the one it
     replaces, or with 'exact' (back to the original) the file's bytes as they are. With

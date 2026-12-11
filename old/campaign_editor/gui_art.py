@@ -630,7 +630,7 @@ class ArtEditor(ttk.Frame):
                     a.art_replace[FA.picture_target(p, src_faction, src_faction)] = {
                         "src": paths[p["rel"]], "extra": [x["kind"], x["ref"]]}
                 else:
-                    a.art_replace[FA.picture_target(p, src_faction, new or src_faction)] = paths[p["rel"]]
+                    FA.put_pick(a.art_replace, p, src_faction, new or src_faction, paths[p["rel"]])
             w.destroy()
             a.status.set("Faction emblem: %d pictures made from %s - Preview, then Apply." % (
                 len(paths), os.path.basename(src)))
@@ -732,7 +732,7 @@ class ArtEditor(ttk.Frame):
                 a.art_replace[FA.picture_target(p, src_faction, src_faction)] = {
                     "src": paths[p["rel"]], "extra": [x["kind"], x["ref"]]}
             else:
-                a.art_replace[FA.picture_target(p, src_faction, new or src_faction)] = paths[p["rel"]]
+                FA.put_pick(a.art_replace, p, src_faction, new or src_faction, paths[p["rel"]])
         a.status.set("Battle banners: %d picture(s) made - Preview, then Apply." % len(paths))
         self.load()
 

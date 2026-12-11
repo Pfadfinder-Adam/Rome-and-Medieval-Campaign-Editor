@@ -73,5 +73,54 @@ class DdsKeptTest(unittest.TestCase):
             self.assertEqual(a.getpixel((2, 2))[2], 255)
 
 
+@unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
+class ArtTabTest(unittest.TestCase):
+    def setUp(self):
+        from campaign_editor.minimod import make
+        self.root = tempfile.mkdtemp()
+        self.data = make(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_an_emblem_picture_of_a_shared_loading_logo_is_shown_by_the_game(self):
+        """Faction emblem / Banner... put their pictures among the Art picks without the line that names them: a
+        loading-screen logo the faction shares (Medieval II: England and the Normans) was written as the faction's
+        own copy while its loading_logo line kept naming the old file - the game never showed it. The made picture
+        is a pick like Replace...'s: written in the old one's size and depth, the faction's line pointed at it,
+        the other faction's left on the old file."""
+        from PIL import Image
+        from campaign_editor import factionart as FA
+        from campaign_editor.edit import edit
+        from campaign_editor.minimod import SM, write
+        from campaign_editor.moddata import ModData
+        logo = "loading_logo\t\tloading_screen/symbols/symbol128_alpha.tga\n"
+        write(os.path.join(self.data, "descr_sm_factions.txt"), SM.replace(
+            "blue 6\n", "blue 6\n" + logo).replace("barbarian\n", "barbarian\n" + logo))
+        old = os.path.join(self.data, "loading_screen", "symbols", "symbol128_alpha.tga")
+        os.makedirs(os.path.dirname(old))
+        Image.new("RGBA", (128, 128), (1, 2, 3, 0)).save(old)
+        src = os.path.join(self.root, "emblem.png")
+        Image.new("RGBA", (128, 128), (200, 10, 10, 255)).save(src)
+        mod = ModData(self.data)
+        p = next(p for p in FA.faction_pictures(mod, "test", "alpha") if p.get("link") == ["sm_factions",
+                                                                                              "loading_logo"])
+        picks = {}
+        target = FA.put_pick(picks, p, "alpha", "alpha", src)
+        self.assertNotEqual(target, p["rel"])
+        edit(mod, "test", "alpha", {"art": picks}).apply()
+        with open(os.path.join(self.data, "descr_sm_factions.txt"), encoding="latin-1") as fh:
+            lines = [l.split() for l in fh.read().splitlines() if l.startswith("loading_logo")]
+        self.assertEqual(lines[0][1], target)
+        self.assertEqual(lines[1][1], "loading_screen/symbols/symbol128_alpha.tga")
+        with Image.open(os.path.join(self.data, *target.split("/"))) as im:
+            self.assertEqual((im.size, im.mode), ((128, 128), "RGBA"))
+            self.assertEqual(im.getpixel((5, 5)), (200, 10, 10, 255))
+        picks = {}
+        mine = dict(p, shared=[], link=["sm_factions", "loading_logo"])      # its own: the file itself, no line
+        self.assertEqual(FA.put_pick(picks, mine, "alpha", "alpha", src), p["rel"])
+        self.assertEqual(picks[p["rel"]], src)
+
+
 if __name__ == "__main__":
     unittest.main()
