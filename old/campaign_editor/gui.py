@@ -1016,6 +1016,8 @@ class App(tk.Tk):
         from . import plan as _plan
         _plan.WRITTEN.append(lambda bdir, p: self.after_idle(lambda: self._written(bdir, p)))
         _plan.BEFORE.append(self._own_folder_first)
+        _plan.ASK_LOWER.append(self._ask_lower_walls)
+        self._walls_kept = set()                     # mods whose old walls the modder chose to keep (this session)
         self._own_folder_asked = set()
         self._own_folder_wanted = set()              # roots the modder chose to leave clean (his own mod folder first)
         self.status_line = ttk.Label(srow, anchor="w", justify="left")
@@ -1913,6 +1915,9 @@ class App(tk.Tk):
         st["baseline"] = getattr(self, "_baseline", None)
         st["victory"] = (self.victory.faction, copy.deepcopy(self.victory.cond))
         st["zero"] = copy.deepcopy(self.zero)
+        # the faction brought from another mod (New, Edit, New again: it was forgotten on the way and made as a
+        # plain copy of the template)
+        st["bring"] = (copy.deepcopy(getattr(self, "bring", None)), self.lbl_bring.cget("text"))
         return st
 
     def _bring_side(self, st):
@@ -1938,6 +1943,14 @@ class App(tk.Tk):
                 setattr(self, k, st[k])
         self.editing_now, self._baseline = st["editing_now"], st["baseline"]
         self.zero = st.get("zero")
+        bring, label = st.get("bring") or (None, "")
+        if bring and not self.editing():
+            self.bring = bring
+            self.lbl_bring.configure(text=label)
+            if not self.b_unbring.winfo_manager():
+                self.b_unbring.pack(side="left", padx=(6, 0))
+            self.lbl_template.configure(text="From zero (lists like)")
+            self.cb_template.state(["disabled"])
         self._from_zero_look()
         t = self.v["template"].get().strip()
         if t:
@@ -5105,6 +5118,35 @@ class App(tk.Tk):
         self.status.set("%d untouched copies of the game's files taken out of the mod (backup made - Restore puts "
                         "them back); the game reads its own." % len(found))
 
+    def _ask_lower_walls(self, plan, new, was):
+        """A write meets characters' values the original exe does not take (a skill over 10, Rome's age over 120 - it
+        stops at the start): one click sets them to the most it takes, in this write. Made by this write: 'Set to 10
+        and write' or Cancel (refused as before). The mod's own from before: set them, or write as it is (not asked
+        again for that mod in this session)."""
+        from . import gui_util
+        import threading
+        if threading.current_thread() is not threading.main_thread():
+            return False
+        key = os.path.normcase(os.path.abspath(plan.mod.data))
+        if not new and key in self._walls_kept:
+            return False
+        said = "\n".join("    " + w.split(": ", 1)[-1] for w in (new or was))
+        if new:
+            text = ("This write would leave values the original game exe does not take - the game stops at the start "
+                    "with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, Rome's age 120) in this "
+                    "write? A backup is made first; Undo this write puts everything back. (REX / M2EX read on and take "
+                    "a skill over 10 as 10 anyway.)" % said)
+            choices = ["Set to 10 and write", "Cancel"]
+        else:
+            text = ("Your mod already has values the original game exe does not take (not made by this change) - the "
+                    "game stops at the start with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, "
+                    "Rome's age 120) in this write too?" % said)
+            choices = ["Set to 10 and write", "Write as it is"]
+        pick = gui_util.ask_choice(self, APP, text, choices, default=0, cancel=1)
+        if pick != 0 and not new:
+            self._walls_kept.add(key)
+        return pick == 0
+
     def _own_folder_first(self, plan):
         """Before the first write into a mod the editor did not make (the game's own data, a downloaded mod - no
         CampaignEditor_mod.json): asked once, 'Make your own mod folder first?' (recommended: the game / that mod stays
@@ -5459,6 +5501,18 @@ class App(tk.Tk):
             pools = keep_used(self.mod, faction, pools)[0]
         if pools:
             return {p: [key_of(n) for n in v] for p, v in pools.items() if v}
+        b = getattr(self, "bring", None)
+        if b and not self.editing() and faction == self.v["template"].get().strip():
+            # a faction brought from another mod is named from ITS own lists (Apply brings them): the template's
+            # were offered and its own names refused
+            key = (b["src"], b["faction"])
+            if getattr(self, "_bring_pool", (None,))[0] != key:
+                try:
+                    self._bring_pool = (key, ModData(b["src"]).name_pool(b["faction"]) or {})
+                except (OSError, ValueError):
+                    self._bring_pool = (key, {})
+            if self._bring_pool[1]:
+                return {p: list(v) for p, v in self._bring_pool[1].items()}
         return self.mod.name_pool(faction) or {} if self.mod else {}     # no mod loaded yet: no names
 
     def leader_pool(self):
@@ -6808,6 +6862,9 @@ class App(tk.Tk):
         way = self.way()
         if not leader and way == "map":
             raise ValueError("the faction needs a leader - pick a first name")
+        if way == "map" and not self.editing() and not self.chosen:
+            # said at once, not after the whole faction was made (a brought faction took minutes)
+            raise ValueError("pick at least one starting settlement (Towns on the map... on this tab)")
         if way == "event" and not self.v_way_region.get():
             raise ValueError("pick the region where it rises (Comes into the campaign)")
         if way in ("shadow", "revolt") and not self.v_way_of.get():

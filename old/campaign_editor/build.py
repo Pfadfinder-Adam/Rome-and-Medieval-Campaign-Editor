@@ -150,6 +150,10 @@ def build(mod, campaign, template, new, opts):
         # New faction > From zero: only the units its culture shares, not the template's own (Roster gives its own)
         from .fromzero import take_template_units
         take_template_units(plan, campaign, opts.get("culture") or mod.culture(template))
+    if opts.get("from_zero") and not opts.get("bring"):
+        # ... and its settings are its culture's: no papal role, horde or other line of the template's own
+        from .fromzero import zero_settings
+        zero_settings(plan, opts.get("culture") or mod.culture(template))
     clone.texture_lines(plan, "model_battle")
     clone.texture_lines(plan, "model_strat")
     from .modeldb import plan_add_faction
@@ -212,6 +216,7 @@ def build(mod, campaign, template, new, opts):
         primary = None
     apply_art(plan, campaign, new, list(opts["start"].get("regions") or []), primary,
               towns_changed=opts.get("copy_art", True), own_map=opts.get("copy_art", True))
+    discovered(plan, campaign, new)
     from .traces import plan_note
     plan_note(plan)
     validate(plan, campaign)
@@ -250,8 +255,31 @@ def _into_campaign(plan, campaign, opts):
     plan.note(plan.edit(plan.mod.campaign_file(campaign, "descr_strat.txt")),
               "%s is a faction of the mod already: brought into the campaign %s - its own files (descr_sm_factions, "
               "units, names, pictures) stay as they are" % (new, campaign))
+    discovered(plan, campaign, new)
     validate(plan, campaign)
     return plan
+
+
+def discovered(plan, campaign, new):
+    """A new faction takes no 'undiscovered' line from its template (Medieval II's Aztecs are undiscovered until their
+    script brings them) when it is playable or starts with towns: Medieval II refuses a playable undiscovered faction,
+    and an undiscovered one gets no leader nor armies and its towns go to the rebels (dead on the first turn)."""
+    from .strat import undiscovered_line
+    sp = plan.mod.campaign_file(campaign, "descr_strat.txt")
+    if not sp or sp not in plan.files:
+        return
+    f = plan.files[sp]
+    s = Strat(f)
+    fb = s.faction(new)
+    i = undiscovered_line(f.texts(), fb) if fb else None
+    if i is None:
+        return
+    listed = {n.rstrip(",") for x in (s.playable, s.unlockable) if x for _, n in x["items"]}
+    if new not in listed and not any(o == new for o in s.owners().values()):
+        return                                       # neither: kept as the template has it (a script may bring it)
+    f.delete(i, i + 1)
+    plan.note(f, "%s: the 'undiscovered' line of %s not taken - with it the game gives %s no leader nor armies and its "
+                 "towns to the rebels" % (new, plan.template, new))
 
 
 def validate(plan, campaign):
@@ -267,8 +295,9 @@ def validate(plan, campaign):
     if depth != 0:
         plan.warn(f, "braces do not balance (%+d)" % depth)
     s = Strat(f)
+    from .limits import game_kind
     from .strat import characters_after_tree
-    for name in characters_after_tree(s):
+    for name in characters_after_tree(s, game_kind(mod) == "medieval2"):
         raise ValueError("internal check failed - a character would follow the family tree of %s "
                          "(the game crashes on that); nothing written" % name)
     from .strat import fix_names

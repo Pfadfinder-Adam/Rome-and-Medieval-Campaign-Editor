@@ -22,6 +22,11 @@ WRITTEN = []
 # asked before every write, nothing written yet: fn(the plan) may raise WriteError to stop it (the window's 'make your
 # own mod folder first?' - asked once per mod the editor did not make)
 BEFORE = []
+# asked when a write meets character values over the original exes' walls (a skill over 10, Rome's age over 120) that
+# the game itself would take at their most: fn(the plan, the new ones, the ones the mod had) -> True = set them to the
+# most in this write and go on; False = as before (the new ones refused, the old ones written as they are). The window
+# offers 'Set to 10 and write' (no window: nothing asked)
+ASK_LOWER = []
 
 class _Owned(dict):
     """A dict of paths whose keys are the mod's own places: a file of the game's data under a mod that holds only
@@ -120,13 +125,62 @@ class Plan:
         name = name.lower()
         return name in self.MAP_LAYERS or name.endswith(".hgt")
 
+    # the faction-select screen's pictures of a campaign (map_<faction>.tga, leader_pic_<faction>.tga)
+    RE_SELECT_PICTURE = re.compile(r"^(?:map|leader_pic)_(.+)\.tga$", re.I)
+    # the campaign map's mini-map (radar_map_background.tga, radar_map2.tga ...), read from the campaign folder the
+    # world is read from - the mod's own once it has one
+    RE_RADAR_PICTURE = re.compile(r"^radar_map[^.]*\.tga$", re.I)
+
+    def _campaign_pictures_follow(self):
+        """A mod that holds only its changes, the first time it gets a campaign folder of its own: every faction's
+        select map and leader's face and the mini-map pictures of the game's folder come into it. The game looks for
+        them ONLY in the mod's campaign folder once it has one (then world/maps/base, then the stand-in map_FE.tga /
+        leader_pic_FE.tga) - never in the game's campaign folder: every other faction showed the empty stand-in on
+        the select screen, the mini-map stayed empty."""
+        if len(self.mod.roots() if hasattr(self.mod, "roots") else ()) < 2:
+            return
+        camp_root = os.path.normcase(os.path.abspath(os.path.join(self.mod.data, "world", "maps", "campaign")))
+        written = {os.path.normcase(os.path.abspath(p)) for p in self.changed_files()} | \
+            {os.path.normcase(os.path.abspath(p)) for p in self.binaries} | \
+            {os.path.normcase(os.path.abspath(d)) for _, d in self.copies}
+        folders = set()
+        for w in written:
+            if w.startswith(camp_root + os.sep):
+                part = os.path.relpath(w, camp_root).split(os.sep)
+                if len(part) >= 2:
+                    folder = os.path.join(self.mod.data, "world", "maps", "campaign", part[0])
+                    if not os.path.isdir(folder):          # its first own file there: the game's pictures follow
+                        folders.add(folder)
+        try:
+            factions = {n.lower() for n, _ in self.mod.factions()}
+        except Exception:
+            factions = set()
+        factions |= {"fe"} | {str(x).lower() for x in (self.new, self.template) if x}   # FE: the game's stand-in
+        for folder in sorted(folders):
+            n = 0
+            for name, src in self.mod.listing(os.path.relpath(folder, self.mod.data).replace("\\", "/")):
+                d = os.path.join(folder, name)
+                m = self.RE_SELECT_PICTURE.match(name)
+                wanted = (m and m.group(1).lower() in factions) or self.RE_RADAR_PICTURE.match(name)
+                if not wanted or not os.path.isfile(src) or os.path.normcase(os.path.abspath(d)) in written:
+                    continue
+                self.copies.append((src, d))
+                written.add(os.path.normcase(os.path.abspath(d)))
+                n += 1
+            if n:
+                self.notes.append((self.mod.rel(folder), "%d select-screen and mini-map picture(s) of the game copied "
+                                   "into the mod's own campaign folder (every faction's map_ and leader_pic_, the "
+                                   "radar_map pictures) - with a folder of its own the game looks for them only "
+                                   "there" % n))
+
     def _whole_map_folders(self):
         """A mod that holds only its changes (ModData.under, a thin New mod folder): the first time it gets its own
         copy of a map layer (map_regions.tga, the heights, descr_regions, descr_terrain... MAP_LAYERS), the other map
         layers of that folder of the game come into the mod with it - but map.rwm - as the mod's own copies (Restore
         removes them). The game then builds map.rwm from the mod's whole map - never the mod's new map with the game's
-        old map.rwm. Nothing else of the folder comes: a campaign's descr_strat, events, scripts, texts and pictures
-        (a redrawn map_<faction>.tga too) stay the game's, read from there, so they never shadow the modder's own."""
+        old map.rwm. Nothing else of the folder comes: a campaign's descr_strat, events, scripts and texts stay the
+        game's, read from there, so they never shadow the modder's own (its select-screen pictures follow a campaign
+        folder of the mod's own: _campaign_pictures_follow)."""
         under = getattr(self.mod, "under", None)
         if not under:
             return
@@ -291,7 +345,10 @@ class Plan:
         self.stale_sounds()
         lines = []
         bad = self.crash_problems()
-        if bad:                                     # said in Preview, not only when Apply is pressed (a report)
+        if bad and set(bad) <= set(self._walls()[0]) and self.lowerable_walls():
+            lines += ["APPLY WILL ASK FIRST - the original game exe could not read it; Apply offers to set these to "
+                      "the most it takes (a skill 10, Rome's age 120):"] + ["    " + m for m in bad] + [""]
+        elif bad:                                   # said in Preview, not only when Apply is pressed (a report)
             lines += ["APPLY WILL REFUSE THIS - the game could not read it:"] + ["    " + m for m in bad] + [""]
         by = {}
         for rel, msg in self.notes:
@@ -300,7 +357,7 @@ class Plan:
             lines.append(rel or "(files)")
             for msg in by[rel]:
                 lines.append("    " + msg)
-        warnings = list(self.warnings) + [("", m) for m in self.tile_notes()]
+        warnings = list(self.warnings) + [("", m) for m in self.tile_notes() + self.wall_notes()]
         ro = self.readonly_note()
         if ro:
             warnings.append(("", ro))
@@ -352,32 +409,90 @@ class Plan:
                 out.append("%s: two armies on one tile (%d, %d) - the game stops reading the campaign there "
                            "('trying to attach ... to the army of' / 'Cannot attach 2 armies together'); move one of "
                            "them" % (" and ".join("%s (%s)" % n for n in names), xy[0], xy[1]))
+            out += self._rising_problems(path, old, Strat(f))
         out += self._wall_problems(changed)
         return out
 
+    def _rising_problems(self, path, old, new):
+        """A faction that comes later by an event (descr_events.txt: emergent_faction ... region R) rises on rebel
+        land; R given to a faction by this write: it is killed as the campaign loads and the game crashes. One held
+        so before is the mod's own and stays."""
+        from . import events as EV
+        try:
+            ev = EV.path_of(self.mod, os.path.basename(os.path.dirname(path)))   # a thin mod's: the game's
+            f = (self.files.get(ev) or self.mod.load(ev)) if ev else None
+            rising = [(e["name"], e["region"]) for e in (EV.read(f) if f is not None else [])
+                      if e["kind"] == "emergent_faction" and e.get("region")]
+        except Exception:
+            return []
+        had, now = (old.owners() if old else {}), new.owners()
+        return ["%s: %s rises in %s by an event (descr_events.txt) - a faction coming in on another faction's town "
+                "is killed as the campaign loads and the game crashes; give %s another town, or move the event to "
+                "another rebel region first (Events and later factions)" % (r, fac, r, now[r])
+                for fac, r in rising if now.get(r) not in (None, "slave") and had.get(r) in (None, "slave")]
+
     def _wall_problems(self, changed):
         """The original exes' walls this write would cross (none with REX / M2EX): a character's skill over 10,
-        Rome's age over 120, a trait with more than 10 levels - each a Script Error, the game stops."""
+        Rome's age over 120, a trait with more than 10 levels - each a Script Error, the game stops. One the mod
+        has already is its own: said by wall_notes, not refused (a faction rename was stopped by a skill of 20 the
+        mod had before)."""
+        return self._walls()[0]
+
+    def _walls(self):
+        """(new, had): the original exes' walls in the descr_strat.txt / export_descr_character_traits.txt this run
+        changes - those the write would make, those the files had before (judged on what the plan read, also for a
+        thin mod's file written as its own copy for the first time). ([], []) with REX / M2EX: they read on (they log
+        the Script Error and take a skill as 10)."""
         from .limits import engine_of, game_kind
         from .strat import character_walls, trait_level_walls
         if engine_of(self.mod):
-            return []
-        out, kind = [], game_kind(self.mod)
-        for path, f in self.files.items():
-            if path not in changed:
+            return [], []
+        new, was, kind = [], [], game_kind(self.mod)
+        for path in self.changed_files():
+            f = self.files.get(path)
+            if f is None:
                 continue
             base = os.path.basename(path).lower()
-            old = TextFile.load(path).texts() if os.path.exists(path) else []
+            old = TextFile.from_bytes(path, self.originals[path]).texts() if path in self.originals else []
             if base == "descr_strat.txt":
                 had = set(character_walls(old, kind))
-                for w in [w for w in character_walls(f.texts(), kind) if w not in had][:8]:
-                    out.append("descr_strat.txt: the game stops ('%s'); the original exe takes no more" % w)
+                for w in character_walls(f.texts(), kind):
+                    (was if w in had else new).append("descr_strat.txt: the game stops ('%s'); the original exe "
+                                                      "takes no more" % w)
             elif base == "export_descr_character_traits.txt":
                 had = set(trait_level_walls(old))
-                for name, n in [w for w in trait_level_walls(f.texts()) if w not in had]:
-                    out.append("%s: the trait %s has %d levels - the game stops ('Too many levels for trait(%s). Max "
-                               "is 10.')" % (base, name, n, name))
-        return out
+                for name, n in trait_level_walls(f.texts()):
+                    (was if (name, n) in had else new).append(
+                        "%s: the trait %s has %d levels - the game stops ('Too many levels for trait(%s). Max is "
+                        "10.')" % (base, name, n, name))
+        return new[:8], was[:8]
+
+    def wall_notes(self):
+        """The walls the mod had before this write (not refused - its own): plain words for Preview."""
+        return ["already in the mod, the original exe stops there: %s" % w.split(": ", 1)[-1]
+                for w in self._walls()[1]]
+
+    def lowerable_walls(self):
+        """Whether every wall this run's files cross is a character's value the game itself would take at its
+        most (a skill 10, Rome's age 120) - what 'Set to the most' fixes; a trait's levels are not."""
+        new, was = self._walls()
+        return bool(new or was) and all(w.startswith("descr_strat.txt:") for w in new + was)
+
+    def lower_walls(self):
+        """Every character value over the original exes' walls in this run's descr_strat.txt files set to the most
+        they take, in this same write (its backup holds the old file, Undo puts it back). Returns how many."""
+        from .limits import game_kind
+        from .strat import lower_character_walls
+        n = 0
+        for path in self.changed_files():
+            f = self.files.get(path)
+            if f is not None and os.path.basename(path).lower() == "descr_strat.txt":
+                k = lower_character_walls(f, game_kind(self.mod))
+                if k:
+                    self.note(f, "%d value(s) over the original exe's walls set to the most it takes (a skill 10, "
+                                 "Rome's age 120)" % k)
+                n += k
+        return n
 
     def _engine_takes(self, names):
         """REX / M2EX place another faction's army standalone on a taken tile (their reader);
@@ -402,8 +517,15 @@ class Plan:
         return out
 
     def _no_empty_army(self):
-        """Refused before anything is written: what crash_problems names (Preview has said it already)."""
+        """Refused before anything is written: what crash_problems names (Preview has said it already). Characters'
+        values over the original exes' walls - new or the mod's own - are offered to be set to the most they take
+        first (ASK_LOWER), when nothing else stops the write."""
         bad = self.crash_problems()
+        new, was = self._walls()
+        if set(bad) <= set(new) and self.lowerable_walls():      # nothing else stops it: one click puts it right
+            if any(fn(self, new, was) for fn in list(ASK_LOWER)):
+                self.lower_walls()
+                bad = self.crash_problems()
         if bad:
             raise WriteError("\n".join(bad) + "\n\nNothing was changed.")
 
@@ -420,6 +542,7 @@ class Plan:
         self.stale_bins()
         self.stale_sounds()
         self._whole_map_folders()
+        self._campaign_pictures_follow()
         sm = self.mod.file("sm_factions")
         if sm and sm in self.files and self.touched(sm):   # Rome: a 'faction destroyed' picture for every faction
             # (eventimages.py) - only when the faction list is really changed or the mod's own

@@ -174,7 +174,9 @@ def sm_factions_json(plan):
         raise ValueError("faction '%s' already exists in descr_sm_factions.json" % new)
     span = entry(t)
     if not span:
-        plan.warn(f, "template not found in the JSON file - left unchanged")
+        # a mod's descr_sm_factions.json may lack factions (HLR's lists 24 of its 31: the game reads the .txt) -
+        # nothing wrong, nothing to warn about
+        plan.note(f, "%s has no entry in the JSON file (the game reads descr_sm_factions.txt) - left unchanged" % t)
         return
     block = lines[span[0]:span[1]]
     T, N = t.upper(), new.upper()
@@ -214,7 +216,7 @@ def faction_blocks(plan, key, braced=False, heads=("faction", "type")):
     while i < len(f):
         tk = tokens(f.text(i))
         if tk[:1] == ["faction"] and t in tk[1:]:
-            if len(tk) > 2:
+            if len(tk) > 2 and key != "character":
                 # "faction a, b, c": add the new name to the list
                 f.set(i, _replace_word(f.text(i), t, "%s, %s" % (t, new)))
                 count += 1
@@ -231,8 +233,15 @@ def faction_blocks(plan, key, braced=False, heads=("faction", "type")):
                         break
             else:
                 j = _block_end(f, i, heads)
+            # descr_character.txt: a block of its own even where the template shares one ("faction a, b, c") - the
+            # game gives a captain's card and portrait by the block's PLACE (block n gets captain_card /
+            # captain_portrait of faction n), so a faction past the last block got none: a pink square
             copy = list(f.raw[i:j])
-            copy[0] = _replace_word(copy[0], t, new)
+            if len(tk) > 2:
+                head = f.text(i)
+                copy[0] = f.make(head[:len(head) - len(head.lstrip())] + "faction " + new)
+            else:
+                copy[0] = _replace_word(copy[0], t, new)
             lead_blank = [] if f.text(j - 1).strip() == "" else [f.make("")]
             f.insert_raw(j, lead_blank + copy)
             i = j + len(copy) + len(lead_blank)
@@ -346,6 +355,17 @@ def edb_factions(plan):
     t, new = plan.template, plan.new
     f = plan.edit(path)
     n = 0
+    # New faction > From zero: a building, unit or bonus is its culture's when the list names more than half of the
+    # culture's factions - one the template has alone or with few (the Pope's, a horde's) is theirs, not the new
+    # faction's (as its units: the template's all kept when the modder unticked it, or the culture shares too few)
+    zero = plan.opts.get("from_zero") and not plan.opts.get("bring") and plan.opts.get("common_units", True)
+    culture = (plan.opts.get("culture") or plan.mod.culture(t)) if zero else None
+    kin = [x for x, c in plan.mod.factions() if c == culture and x != "slave"] if zero else []
+    if kin:
+        from .fromzero import MIN_COMMON, template_units
+        if len(template_units(plan.mod, t, culture)[1]) < MIN_COMMON:
+            kin = []
+    skipped = [0]
     for i in range(len(f)):
         text = f.text(i)
         if "factions" not in text or t not in text:
@@ -354,6 +374,9 @@ def edb_factions(plan):
             inner = m.group(1)
             items = [x.strip() for x in inner.split(",")]
             if t not in items or new in items:
+                return m.group(0)
+            if len(kin) > 1 and culture not in items and len(set(items) & set(kin)) * 2 <= len(kin):
+                skipped[0] += 1
                 return m.group(0)
             body = inner.rstrip()
             if body.endswith(","):
@@ -364,6 +387,9 @@ def edb_factions(plan):
             f.set(i, out)
             n += 1
     plan.note(f, "%d requirement(s) extended to %s" % (n, new))
+    if skipped[0]:
+        plan.note(f, "%d requirement(s) not extended: %s has them with half of the %s factions or fewer - its own, "
+                     "not the culture's (Roster > By buildings gives them)" % (skipped[0], t, culture))
 
 
 def texture_lines(plan, key):
@@ -467,17 +493,17 @@ def win_conditions(plan, campaign):
         return
     t, new = plan.template, plan.new
     f = plan.edit(path)
-    for i in range(len(f)):
-        text = strip_comment(f.text(i))
-        if text.strip() == t and not text[:1].isspace():
-            j = i + 1
-            while j < len(f) and f.text(j).strip() != "":
-                j += 1
-            copy = list(f.raw[i:j])
-            copy[0] = _replace_word(copy[0], t, new)
-            f.insert_raw(j, [f.make("")] + copy)
-            plan.note(f, "win conditions copied from %s" % t)
-            return
+    from .wincond import blocks
+    # the blocks as the game reads them: a faction named in another's outlive list is no block of its own (the copy
+    # went in there, cut that block, and the game stopped reading the file)
+    span = blocks(f).get(t)
+    if span:
+        i, j = span
+        copy = list(f.raw[i:j])
+        copy[0] = _replace_word(copy[0], t, new)
+        f.insert_raw(j, [f.make("")] + copy)
+        plan.note(f, "win conditions copied from %s" % t)
+        return
     plan.warn(f, "no win conditions for %s - add them by hand" % t)
 
 
@@ -1018,16 +1044,29 @@ def unit_cards(plan):
     edu = plan.files.get(plan.mod.file("edu"))
     if edu is None:
         return
+    # an ownership line may name a culture (Rome reads a culture name there as every faction of it): the faction owns
+    # those units too - a new Roman faction got grey peasant and town watch cards ('ownership roman')
+    owners = {new}
+    smp = plan.mod.file("sm_factions")
+    sm = plan.files.get(smp) if smp else None
+    cur_f = None
+    for l in (sm.texts() if sm is not None else (plan.mod.load(smp).texts() if smp else [])):
+        tk = tokens(l)
+        if tk[:1] == ["faction"] and len(tk) > 1:
+            cur_f = tk[1]
+        elif cur_f == new and tk[:1] == ["culture"] and len(tk) > 1:
+            owners.add(tk[1].lower())
     dicts = []
     cur = None
     for l in edu.texts():
         tk = tokens(l)
         if tk[:1] == ["dictionary"] and len(tk) > 1:
             cur = tk[1]
-        elif tk[:1] == ["ownership"] and cur and new in tk[1:]:
+        elif tk[:1] == ["ownership"] and cur and owners & {w.rstrip(",").lower() for w in tk[1:]}:
             dicts.append(cur)
             cur = None
-    planned = {os.path.normcase(d) for _, d in plan.copies}
+    # queued copies and new pictures alike (a brought unit's cards come as pictures written by the same plan)
+    planned = {os.path.normcase(d) for _, d in plan.copies} | {os.path.normcase(p) for p in plan.binaries}
     missing = []
     for folder, pattern, label in CARD_KINDS:
         # the cards may lie in the mod or, for a mod that keeps the game's own, in the game's data; copies go to the mod
@@ -1056,6 +1095,8 @@ def unit_cards(plan):
             nd = os.path.normcase(dst)
             if os.path.exists(dst) or any(nd == p or nd.startswith(p + os.sep) for p in planned):
                 continue
+            if plan.mod.find("ui/%s/%s/%s" % (folder, new, name)):
+                continue                    # the game's data under the mod has it in new's folder: the game shows it
             src = card(name)
             if src:
                 plan.copy(src, dst)
