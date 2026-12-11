@@ -59,6 +59,22 @@ class TestE2EG(unittest.TestCase):
         _write(os.path.join(self.mod, "data", "ui", "wonders", "pharos.tga"), data=b"y")
         self.assertTrue(W.info(ModData(self.mod), "pharos")["image"].startswith(os.path.join(self.mod, "data")))
 
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
+    def test_card_save_a_copy_into_a_refusing_place_says_so(self):
+        """Make a card... > Save a copy... into a folder that is not there (or as a kind Pillow cannot write): a
+        message saying it was not saved - not the editor's fault window."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from PIL import Image
+        from campaign_editor import gui_cardmaker as GC
+        fake = SimpleNamespace(what="card", picture=lambda: Image.new("RGBA", (48, 64)))
+        for out in (os.path.join(self.tmp, "no", "such", "card.png"), os.path.join(self.tmp, "card.xyz")):
+            with mock.patch.object(GC.filedialog, "asksaveasfilename", return_value=out), \
+                    mock.patch.object(GC.messagebox, "showerror") as said:
+                GC.CardMaker.save_copy(fake)
+            self.assertEqual(said.call_count, 1, out)
+            self.assertIn("could not be saved", said.call_args[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()

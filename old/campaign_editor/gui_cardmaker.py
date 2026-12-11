@@ -447,4 +447,7 @@ class CardMaker(tk.Toplevel):
         out = filedialog.asksaveasfilename(parent=self, title="Save the %s" % self.what, defaultextension=".png",
                                            filetypes=[("PNG", "*.png"), ("TGA", "*.tga")])
         if out:
-            pic.save(out)
+            try:
+                pic.save(out)
+            except (OSError, ValueError, KeyError) as e:    # a folder that refuses it, a kind Pillow cannot write
+                messagebox.showerror("Make a %s" % self.what, "%s could not be saved: %s" % (out, e), parent=self)
