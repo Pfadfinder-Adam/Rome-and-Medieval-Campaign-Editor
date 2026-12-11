@@ -153,9 +153,11 @@ def make(root):
     write(os.path.join(d, "descr_names.txt"), NAMES)
     write(os.path.join(d, "export_descr_unit.txt"), EDU)
     write(os.path.join(d, "export_descr_buildings.txt"), EDB)
-    write(os.path.join(d, "text", "test_regions_and_settlement_names.txt"), "{Alpha}\t\tAlpha region\n", utf16=True)
+    # each text table starts with a comment line (\u00ac), as the games' own: REX / M2EX skip the first line unread
+    write(os.path.join(d, "text", "test_regions_and_settlement_names.txt"), "\u00ac\n{Alpha}\t\tAlpha region\n",
+          utf16=True)
     write(os.path.join(d, "text", "expanded_bi.txt"),
-          "{ALPHA}\t\tAlphan Kingdom\n{ALPHA_DESCR}\t\tAlphans ride\n{EMT_ALPHA_SPY}\t\tAlphan Spy\n"
+          "\u00ac\n{ALPHA}\t\tAlphan Kingdom\n{ALPHA_DESCR}\t\tAlphans ride\n{EMT_ALPHA_SPY}\t\tAlphan Spy\n"
           "{TEST_ALPHA_DESCR}\t\tThe long Alphan story\n", utf16=True)
     camp = os.path.join(d, "world", "maps", "campaign", "test")
     write(os.path.join(camp, "descr_strat.txt"), STRAT)

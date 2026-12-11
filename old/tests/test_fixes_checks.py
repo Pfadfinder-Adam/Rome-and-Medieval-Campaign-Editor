@@ -306,6 +306,16 @@ class FixesTest(unittest.TestCase):
         self.assertEqual(lnt.piece("main_menu", "main_single")["object"], "empty_push_button")
         self.assertEqual(lnt.dump(), raw)
 
+    # ---- D23: the tiny mod's text tables start with the comment line REX / M2EX need ----
+    def test_tiny_mods_text_tables_start_with_a_comment_line(self):
+        from campaign_editor import strtables
+        mod = ModData(self.root)
+        for name in ("expanded_bi.txt", "test_regions_and_settlement_names.txt"):
+            with open(mod.text_file(name), "rb") as fh:
+                text = fh.read().decode("utf-16")
+            self.assertTrue(text.startswith("\u00ac"), name)
+        self.assertEqual(strtables.strings(mod, "expanded_bi.txt")["ALPHA"], "Alphan Kingdom")
+
 
 if __name__ == "__main__":
     unittest.main()
