@@ -171,5 +171,46 @@ class ArtUiTest(unittest.TestCase):
         self.assertEqual(shown, ["picture"])
 
 
+def _display():
+    try:
+        import tkinter as tk
+        r = tk.Tk()
+        r.destroy()
+        return True
+    except Exception:
+        return False
+
+
+@unittest.skipUnless(_display(), "needs a display (run under xvfb-run with a small screen to see it)")
+class SettingsWindowTest(unittest.TestCase):
+    def test_settings_window_stays_inside_the_screen(self):
+        """Settings grew taller than the screen, ran under the task bar with Close out of reach: it opens inside
+        the screen, its boxes scroll, Close stays in sight at the bottom, and it can be made smaller."""
+        import tkinter as tk
+        from campaign_editor import gui_settings
+        root = tk.Tk()
+        try:
+            root.mod, root.map_view = None, None
+            w = gui_settings.SettingsWindow(root)
+            root.after(400, root.quit)
+            root.mainloop()
+            root.update()
+            self.assertLessEqual(w.winfo_height(), w.winfo_screenheight() - 80)
+            self.assertEqual(w.resizable(), (True, True))
+            close = [b for b in _all(w) if b.winfo_class() == "TButton" and b.cget("text") == "Close"][0]
+            self.assertLessEqual(close.winfo_rooty() + close.winfo_height(), w.winfo_rooty() + w.winfo_height())
+        finally:
+            root.destroy()
+
+
+def _all(w):
+    out, stack = [], [w]
+    while stack:
+        x = stack.pop()
+        out.append(x)
+        stack.extend(x.winfo_children())
+    return out
+
+
 if __name__ == "__main__":
     unittest.main()
