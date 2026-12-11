@@ -194,6 +194,21 @@ class SpeedTest(unittest.TestCase):
         self.assertEqual(cores.run_all(pow, [(2, 3), (3, 2), (5, 1)], workers=2), [8, 9, 5])
         self.assertEqual(cores.workers_for(1), 1)
 
+    def test_max_filter_by_rows_and_columns_is_pillows(self):
+        """The faction-select map's 'near the sea' band: the wide max filter worked out by rows then columns gives
+        Pillow's MaxFilter byte for byte (the edges too), on masks and on any grey."""
+        try:
+            import numpy as np
+            from PIL import Image, ImageFilter
+        except ImportError as e:
+            self.skipTest(str(e))
+        from campaign_editor.factionart import max_filtered
+        rng = np.random.default_rng(7)
+        for shape, size in (((37, 53), 5), ((120, 90), 25), ((7, 9), 11), ((1, 1), 7), ((64, 3), 3)):
+            for a in ((rng.random(shape) > 0.97).astype(np.uint8) * 255, rng.integers(0, 256, shape, dtype=np.uint8)):
+                im = Image.fromarray(a)
+                self.assertEqual(max_filtered(im, size).tobytes(), im.filter(ImageFilter.MaxFilter(size)).tobytes())
+
     def _app(self):
         try:
             from campaign_editor import gui

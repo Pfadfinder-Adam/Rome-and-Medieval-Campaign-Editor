@@ -887,6 +887,29 @@ def select_view(frame, inner, land, size, margin=0.1):
     return sx, sy, place(l, r, x0, x1, sx, w), place(t, b, y0, y1, sy, h)
 
 
+def max_filtered(im, size):
+    """Pillow's MaxFilter(size) of a grey picture ('L'), the same pixels: each the brightest of the size x size square
+    round it, the picture's edge pixels repeated outside it. Worked out by rows then columns (Pillow sorts every
+    square: seconds for the wide filter over a big map picture); Pillow's own way without numpy."""
+    from PIL import Image, ImageFilter
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    if np is None or im.mode != "L" or size < 5:
+        return im.filter(ImageFilter.MaxFilter(size))
+    r = size // 2
+    a = np.pad(np.asarray(im, dtype=np.uint8), r, mode="edge")
+    h, w = im.size[1], im.size[0]
+    rows = a[:, 0:w].copy()
+    for d in range(1, size):
+        np.maximum(rows, a[:, d:d + w], out=rows)
+    out = rows[0:h].copy()
+    for d in range(1, size):
+        np.maximum(out, rows[d:d + h], out=out)
+    return Image.fromarray(out)
+
+
 def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     """The faction-select map drawn from the campaign map itself: the map seen from above in the game's own ground
     textures (minimap.top_view: relief, rivers, the sea's depths - the user: 'like our snapshot'), the
@@ -925,7 +948,7 @@ def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     smooth = m.resize(base.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(k * 0.9)).point(
         lambda v: 255 if v >= 128 else 0)               # rounded, not stair steps
     water = ImageChops.invert(land)
-    near_sea = water.filter(ImageFilter.MaxFilter(2 * max(1, round(k * 1.5)) + 1))
+    near_sea = max_filtered(water, 2 * max(1, round(k * 1.5)) + 1)
     sharp = m.resize(base.size, Image.NEAREST)          # along the sea the land's own coast is the line
     smooth = ImageChops.lighter(smooth, ImageChops.multiply(sharp, ImageChops.multiply(land, near_sea)))
     smooth = ImageChops.multiply(smooth, land)          # never out into the water
