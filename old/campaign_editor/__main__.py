@@ -3,7 +3,10 @@
 import multiprocessing
 import sys
 
+from .devmode import take_arg
+
 multiprocessing.freeze_support()              # a process the deep Check started does its piece and nothing else
+take_arg(sys.argv)                  # --dev: the live-edit mode (devmode.py), the word taken out
 if len(sys.argv) > 1:
     from .cli import main
     sys.exit(main())

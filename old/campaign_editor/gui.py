@@ -8357,6 +8357,9 @@ def main():
         return
     app = App()
     lastwords.watch(app)
+    from . import devmode
+    if devmode.on():                              # --dev: restarts itself on a change of its own code
+        devmode.start(app)
 
     def close():
         builder = app.editors.get("builder")
