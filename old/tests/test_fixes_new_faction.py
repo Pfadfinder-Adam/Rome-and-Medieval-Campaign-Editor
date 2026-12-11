@@ -107,6 +107,20 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertIn("undiscovered", self.head_of(plan.files[sp], "alpha"))
         self.assertIn("'undiscovered' line", plan.report())
 
+    def test_a_town_a_faction_rises_in_by_an_event_is_refused(self):
+        """A rebel town a later faction rises in by an event (Barbarian Invasion's Locus_Barbaricum) given to a
+        faction: the rising faction is killed as the campaign loads and the game crashes. Preview says it, Apply
+        refuses, whichever window gave the town."""
+        from campaign_editor.textio import WriteError
+        mod = ModData(self.root)
+        write(os.path.join(os.path.dirname(mod.campaign_file("test", "descr_strat.txt")), "descr_events.txt"),
+              "event\temergent_faction\tgamma\ndate\t10 summer\nregion\tB_R\n")
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Boris"}}})
+        self.assertTrue(any("gamma rises in B_R" in m for m in plan.crash_problems()), plan.crash_problems())
+        with self.assertRaises(WriteError):
+            plan.apply()
+
 
 if __name__ == "__main__":
     unittest.main()

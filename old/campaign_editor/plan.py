@@ -352,8 +352,27 @@ class Plan:
                 out.append("%s: two armies on one tile (%d, %d) - the game stops reading the campaign there "
                            "('trying to attach ... to the army of' / 'Cannot attach 2 armies together'); move one of "
                            "them" % (" and ".join("%s (%s)" % n for n in names), xy[0], xy[1]))
+            out += self._rising_problems(path, old, Strat(f))
         out += self._wall_problems(changed)
         return out
+
+    def _rising_problems(self, path, old, new):
+        """A faction that comes later by an event (descr_events.txt: emergent_faction ... region R) rises on rebel
+        land; R given to a faction by this write: it is killed as the campaign loads and the game crashes. One held
+        so before is the mod's own and stays."""
+        from . import events as EV
+        try:
+            ev = EV.path_of(self.mod, os.path.basename(os.path.dirname(path)))   # a thin mod's: the game's
+            f = (self.files.get(ev) or self.mod.load(ev)) if ev else None
+            rising = [(e["name"], e["region"]) for e in (EV.read(f) if f is not None else [])
+                      if e["kind"] == "emergent_faction" and e.get("region")]
+        except Exception:
+            return []
+        had, now = (old.owners() if old else {}), new.owners()
+        return ["%s: %s rises in %s by an event (descr_events.txt) - a faction coming in on another faction's town "
+                "is killed as the campaign loads and the game crashes; give %s another town, or move the event to "
+                "another rebel region first (Events and later factions)" % (r, fac, r, now[r])
+                for fac, r in rising if now.get(r) not in (None, "slave") and had.get(r) in (None, "slave")]
 
     def _wall_problems(self, changed):
         """The original exes' walls this write would cross (none with REX / M2EX): a character's skill over 10,
