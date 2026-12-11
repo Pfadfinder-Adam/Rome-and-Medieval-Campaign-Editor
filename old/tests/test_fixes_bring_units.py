@@ -197,6 +197,39 @@ class BringUnitsTest(unittest.TestCase):
             plan = Plan(mod, "pack", "pack", {})
             self.assertEqual(packs._fit_accent(plan, ["accent Native"], ["alpha"], None), (["accent Native"], None))
 
+    def test_brought_models_bring_only_the_wearers_textures_and_no_copy_of_the_games(self):
+        """'Heaps of files': a battle model added for the brought units kept the texture entries of every faction of
+        the other mod and brought all their files, and files the game already has came along as copies. Now only the
+        wearers' entries (owners, the look they copy, merc, slave) and their files come; a file the game already has
+        with the same bytes (in its data or its packs) is not copied into the mod."""
+        from campaign_editor import modeldb as MDB, packs
+        mod = ModData(self.root)
+        m = MDB.Model()
+        m.name, m.lods = "knight", [["unit_models/knight_lod0.mesh", "121"]]
+        m.textures = [[f, "unit_models/t/knight_%s.texture" % f, "unit_models/t/knight_norm.texture", "spr.spr"]
+                      for f in ("england", "barons", "zz", "merc")]
+        manifest = {"modeldb": {"knight": MDB.to_dict(m)}, "blocks": {}, "look": "zz",
+                    "units": [{"lines": ["ownership zz"]}]}
+        files = {"unit_models/t/knight_%s.texture" % f: f.encode() for f in ("england", "barons", "zz", "merc")}
+        files["unit_models/t/knight_norm.texture"] = b"n"
+        plan = Plan(mod, "alpha", "beta", {})
+        got = packs._trim_models(plan, manifest, files, ["beta"])
+        self.assertEqual(sorted(got), ["unit_models/t/knight_merc.texture", "unit_models/t/knight_norm.texture",
+                                       "unit_models/t/knight_zz.texture"])
+        self.assertEqual([r[0] for r in manifest["modeldb"]["knight"]["textures"]], ["zz", "merc"])
+        # the same bytes as the game's own file in its packs: no copy; other bytes: copied
+        game_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, game_dir)
+        gdata = os.path.join(game_dir, "data")
+        os.makedirs(gdata)
+        _write_pack(os.path.join(game_dir, "packs", "data_0.pack"), {"data/unit_models/t/same.texture": b"S",
+                                                                     "data/unit_models/t/other.texture": b"X"})
+        mod.roots = lambda: [mod.data, gdata]
+        game = Plan(mod, "alpha", "beta", {})
+        packs._put(game, "unit_models/t/same.texture", b"S")
+        packs._put(game, "unit_models/t/other.texture", b"O")
+        self.assertEqual([os.path.basename(p) for p in game.binaries], ["other.texture"])
+
 
 class BringBuildingsTest(unittest.TestCase):
     def setUp(self):

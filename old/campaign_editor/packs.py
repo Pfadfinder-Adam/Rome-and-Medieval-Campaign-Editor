@@ -1132,6 +1132,46 @@ def _rename_ref(lines, key, old, new):
     return out
 
 
+def _trim_models(plan, manifest, files, owners):
+    """Medieval II: a battle model added for the brought units keeps only the texture entries of the factions that
+    will wear it (the owners, the look the owners copy - look_order -, the mercenaries and the rebels); the files only
+    the other entries name are not brought (else textures of every faction of the other mod came along: 'heaps of
+    files'). A model this mod already has, the same, is left whole - it is shared. -> files."""
+    from . import modeldb as MDB
+    if not manifest.get("modeldb"):
+        return files
+    src, dst = MDB.find(plan.mod)
+    db = MDB._db_in_plan(plan, src, dst) if src else None
+    keep = set(owners) | {"merc", "slave"} | set(look_order(manifest))
+    dropped = []
+    for name, d in list(manifest["modeldb"].items()):
+        m = MDB.from_dict(d)
+        have = db.model(name) if db is not None else None
+        if have is not None and MDB.same(have, m):
+            continue
+        for key in ("textures", "attach"):
+            rows = getattr(m, key)
+            stay = [r for r in rows if r[0] in keep] or rows[:1]      # never none: the game shows no texture
+            dropped += [x for r in rows if r not in stay for x in r[1:] if x]
+            setattr(m, key, stay)
+        manifest["modeldb"][name] = MDB.to_dict(m)
+    if not dropped:
+        return files
+
+    def key(ref):
+        k = _data_rel(ref).lower()
+        return k[:-4] if k.endswith(".dds") else k
+    kept = {key(x) for d in manifest["modeldb"].values() for x in MDB.files_of(MDB.from_dict(d))}
+    kept |= {key(x) for blocks in manifest.get("blocks", {}).values() for lines in blocks.values()
+             for x in _file_refs(lines)}
+    drop = {key(x) for x in dropped} - kept
+    out = {rel: data for rel, data in files.items() if key(rel) not in drop}
+    if len(out) < len(files):
+        plan.note(None, "%d texture file(s) worn only by factions the brought units do not go to - not brought"
+                  % (len(files) - len(out)))
+    return out
+
+
 def _projectiles_found(mod, manifest, names):
     """Refused: a unit (or the engine it pulls) firing a projectile neither the pack brings nor this mod has - the
     game stops at loading ('stat_pri statistic refers to non-existant projectile type'; e.g. a bombard firing
@@ -1272,6 +1312,7 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
     bad = [o for o in owners if known and o not in known]
     if bad:
         raise ValueError("no faction or culture %s in this mod" % ", ".join(bad))
+    files = _trim_models(plan, manifest, files, owners)
     files, moved = unclash_files(mod, manifest, files)
     for old, new in moved.items():
         plan.note(None, "%s: this mod has another file of that name - the brought one goes in as %s" % (old, new))
@@ -1362,9 +1403,16 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
 def _target_bytes(mod, rel):
     """The bytes of data path rel as the target mod reads it (its own folder, then the game's under it), or None."""
     from .moddata import ci_path
-    for root in (mod.roots() if hasattr(mod, "roots") else [mod.data]):
+    roots = mod.roots() if hasattr(mod, "roots") else [mod.data]
+    for root in roots:
         p = ci_path(root, rel)
         if p and os.path.isfile(p):
+            with open(p, "rb") as fh:
+                return fh.read()
+    from .gamepacks import in_packs, unpacked              # Medieval II's own files sit in its packs
+    if in_packs(roots, rel):
+        p = unpacked(roots, rel)
+        if p:
             with open(p, "rb") as fh:
                 return fh.read()
     return None
@@ -1881,6 +1929,8 @@ def _put(plan, rel, data):
                 return
         plan.warn(None, "%s exists with other content - the mod's own is kept" % rel)
         return
+    if _target_bytes(plan.mod, rel) == data:          # the game has it already, the same (its data or its packs):
+        return                                        # no copy into the mod
     plan.binary(path, data)
     plan.notes.append((plan.mod.rel(path), "from the pack"))
 
