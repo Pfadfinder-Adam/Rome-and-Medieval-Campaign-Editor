@@ -104,5 +104,30 @@ class CampaignScript(Base):
         self.assertFalse(plan.warnings)
 
 
+class ModuleBuilder(Base):
+    def test_line_breaks_and_backslashes_keep_the_script_whole(self):
+        """A title or message with a line break or a backslash (pasted in): the head stays comment lines and every
+        string of the script is a whole Squirrel string - before, the rest of a broken comment line was code and
+        a backslash made an escape the engine cannot compile, so the module never ran."""
+        from campaign_editor import modbuilder as MB
+        r = MB.new_recipe("Mine \\ odd")
+        r["dos"] = [MB.item("do", "message", title='A "big"\nnews \\ here', body="two\nlines"),
+                    MB.item("do", "log", text="x \\ y")]
+        code = MB.script(r)
+        head = code.split("\n\n")[0].split("\n")
+        self.assertTrue(all(line.startswith("//") for line in head), head)
+        for line in code.split("\n"):
+            if line.lstrip().startswith("//"):
+                continue
+            s = line.split("//")[0] if '"' not in line else line
+            i = 0
+            while i < len(s):                                   # every backslash inside a string is a known escape
+                if s[i] == "\\":
+                    self.assertIn(s[i + 1], "tabnrvf0\\\"'x", line)
+                    i += 2
+                    continue
+                i += 1
+
+
 if __name__ == "__main__":
     unittest.main()
