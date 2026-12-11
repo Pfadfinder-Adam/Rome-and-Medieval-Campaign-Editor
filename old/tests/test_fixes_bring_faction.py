@@ -204,6 +204,39 @@ class BringFactionFixesTest(unittest.TestCase):
             "faction\t\tbeta", "dictionary\t15", "strat_card\t\tdata/ui/zz_card.tga", "strat_model\tgeneral"])
         self.assertEqual([os.path.relpath(b, self.data).replace("\\", "/") for _, b in plan.copies], ["ui/zz_card.tga"])
 
+    def test_brought_rome_faction_brings_its_townsfolk(self):
+        """Rome: a brought faction's towns were walked in battle by its frame's townsfolk (descr_lbc_db.txt - the
+        Goths had Romans). Its own come in place of the frame's copy, a battle model this mod lacks brought with its
+        files, one neither mod has left out (said)."""
+        from campaign_editor import factionbring as FB
+        lbc = "faction alpha\nmodel roman_peasant\t\t\t 40\nmodel roman_female_peasant   60\n\n%s"
+        write(os.path.join(self.data, "descr_lbc_db.txt"),
+              lbc % "faction beta\nmodel roman_peasant\t\t\t 40\nmodel roman_female_peasant   60\n\n")
+        dmb = ("type\t\t%s\nskeleton\tfs_peasant\nindiv_range\t40\n"
+               "texture\t\tdata/models_unit/textures/%s.tga\nmodel_flexi_m\tdata/models_unit/%s.cas, max\n"
+               "model_tri\t\t400, 0.5f, 0.5f, 0.5f\n\n")
+        write(os.path.join(self.data, "descr_model_battle.txt"),
+              "".join(dmb % (m, m, m) for m in ("roman_peasant", "roman_female_peasant")))
+        self._src_like_this("faction\t\tzz\nculture\t\tbarbarian\n;;;;\n")
+        write(os.path.join(self.sdata, "descr_lbc_db.txt"),
+              "faction zz\nmodel barb_peasant\t 30\nmodel roman_female_peasant 60\nmodel ghost_peasant 10\n")
+        write(os.path.join(self.sdata, "descr_model_battle.txt"),
+              "".join(dmb % (m, m, m) for m in ("roman_peasant", "roman_female_peasant", "barb_peasant")))
+        write(os.path.join(self.sdata, "models_unit", "barb_peasant.cas"), "cas")
+        write(os.path.join(self.sdata, "models_unit", "textures", "barb_peasant.tga.dds"), "dds")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        got = FB.bring_townsfolk(plan, ModData(self.src), "zz", "beta")
+        self.assertEqual(got, ["model barb_peasant\t 30", "model roman_female_peasant 60"])
+        lines = plan.edit(mod.file("lbc_db")).texts()
+        self.assertEqual(lines[lines.index("faction beta"):lines.index("faction beta") + 4],
+                         ["faction beta", "model barb_peasant\t 30", "model roman_female_peasant 60", ""])
+        self.assertIn("model roman_peasant\t\t\t 40", lines)                     # the frame's own stay
+        self.assertIn("type\t\tbarb_peasant", plan.edit(mod.file("model_battle")).texts())
+        self.assertIn("models_unit/barb_peasant.cas",
+                      [os.path.relpath(b, self.data).replace("\\", "/") for b in plan.binaries])
+        self.assertTrue(any("ghost_peasant" in m for _, m in plan.warnings))
+
 
 if __name__ == "__main__":
     unittest.main()

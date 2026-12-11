@@ -1187,6 +1187,88 @@ def _bring_battle_models(plan, src, theirs, new):
     return n
 
 
+def _lbc_sections(f, faction):
+    """[(first, end)] of the faction's sections of descr_lbc_db.txt: its 'faction' line and its 'model' lines (the
+    blank lines after them stay where they are)."""
+    out, i, n = [], 0, len(f)
+    while i < n:
+        t = tokens(f.text(i))
+        if t[:1] == ["faction"] and len(t) > 1 and t[1] == faction:
+            j = i + 1
+            while j < n and tokens(f.text(j))[:1] in ([], ["model"]):
+                j += 1
+            while j > i + 1 and not strip_comment(f.text(j - 1)).strip():
+                j -= 1
+            out.append((i, j))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def bring_townsfolk(plan, src, faction, new):
+    """The people walking its towns in battle (Rome, descr_lbc_db.txt): the brought faction's own models and shares
+    in place of the frame's copy, each battle model this mod lacks brought with its files (Bring units' way); one
+    neither mod has is left out, said. -> the model lines written."""
+    from . import packs
+    from .packs import type_blocks
+    if packs.game_kind(plan.mod) == "medieval2" or not src.file("lbc_db"):
+        return []
+    theirs = src.load(src.file("lbc_db"))
+    want = [theirs.text(i) for a, b in _lbc_sections(theirs, faction) for i in range(a + 1, b)
+            if tokens(theirs.text(i))[:1] == ["model"] and len(tokens(theirs.text(i))) > 1]
+    if not want:
+        return []
+    path = plan.mod.file("lbc_db")
+    if not path:
+        plan.warn(None, "%s's townsfolk stay the game's: this mod has no descr_lbc_db.txt" % new)
+        return []
+    models = list(dict.fromkeys(tokens(x)[1] for x in want))
+    mb = plan.mod.file("model_battle")
+    have = {k.lower() for k in type_blocks(plan.edit(mb))} if mb else set()
+    lack, dropped, renamed = [], [], {}
+    for m in models:
+        if m.lower() in have:
+            continue
+        try:
+            packs.collect_models(src, [m])
+            lack.append(m)
+        except ValueError:
+            dropped.append(m)                           # the other mod lacks it too
+    if dropped:
+        plan.warn(None, "%s's townsfolk: left out, neither mod has the battle model(s) %s" % (new, ", ".join(dropped)))
+    if lack:
+        try:
+            manifest, files = packs.collect_models(src, lack)
+            renamed = packs.import_models(plan, manifest, files, [new]) or {}
+        except ValueError as err:
+            plan.warn(None, "%s's townsfolk: %s - the ones this mod has are used" % (new, err))
+            dropped += lack
+            lack = []
+    lines = []
+    for x in want:
+        m = tokens(x)[1]
+        if m in dropped:
+            continue
+        here = renamed.get(m, m)
+        lines.append(re.sub(r"(?<!\S)%s(?!\S)" % re.escape(m), lambda _: here, x, count=1) if here != m else x)
+    if not lines:
+        return []
+    f = plan.edit(path)
+    spans = _lbc_sections(f, new)
+    for a, b in reversed(spans):
+        f.delete(a, b)
+    block = ["faction %s" % new] + lines
+    if spans:                                           # the frame's copy (clone.faction_blocks): theirs in its place
+        f.insert(spans[0][0], block)
+    else:
+        f.insert(len(f), ([""] if len(f) and f.text(len(f) - 1).strip() else []) + block)
+    plan.note(f, "%s's townsfolk in battle come from %s: %s%s" % (
+        new, faction, ", ".join(renamed.get(m, m) for m in models if m not in dropped),
+        " (brought: %s)" % ", ".join(renamed.get(m, m) for m in lack) if lack else ""))
+    return lines
+
+
 def bring_figures(plan, src, faction, new):
     """descr_model_strat.txt: each campaign-map figure this mod has too gets new's texture line in the brought
     faction's texture (the picture copied in when this mod lacks it). -> how many."""
@@ -1539,6 +1621,7 @@ def overlay(plan, campaign, bring):
         plan.note(None, "%s's name lists: the ones typed in the window (not %s's of the other mod)" % (new, faction))
     bring_characters(plan, src, faction, new)
     bring_figures(plan, src, faction, new)
+    bring_townsfolk(plan, src, faction, new)
     plan.note(None, "brought from %s: %s as %s (made on %s; %d unit(s) shared, %d brought). Not brought: its towns "
                     "and armies (placed on this map), scripts and events naming it" % (
                         os.path.basename(os.path.dirname(os.path.abspath(bring["src"]))) or bring["src"], faction,
