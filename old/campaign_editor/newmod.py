@@ -346,7 +346,8 @@ def untouched_copies(data_dir):
     in): the game reads them from its own data anyway, and a copy in the mod
     only shadows what the modder puts elsewhere (the user). Kept:
     the map layers beside a changed one (Plan.MAP_LAYERS - the game builds
-    map.rwm from the mod's whole map). [] for any other mod (a copy of a mod
+    map.rwm from the mod's whole map) and the select pictures beside a changed
+    campaign file (the game reads them only from the mod's campaign folder). [] for any other mod (a copy of a mod
     holds its base on purpose)."""
     from .plan import Plan
     target = os.path.dirname(os.path.abspath(data_dir))
@@ -368,9 +369,14 @@ def untouched_copies(data_dir):
                 same.append(n)
             elif layer(n):
                 changed_map = True
-        rwm = os.path.relpath(dirpath, data_dir).replace(os.sep, "/").lower() == RWM_DIR
+        rel_dir = os.path.relpath(dirpath, data_dir).replace(os.sep, "/").lower()
+        rwm = rel_dir == RWM_DIR
+        # a campaign folder of the mod's own holding a changed file: the game looks for every faction's select picture
+        # and the mini-map only there (Plan._campaign_pictures_follow) - the game's copies stay
+        own_camp = rel_dir.startswith("world/maps/campaign/") and len(same) < len(filenames)
         out += [os.path.join(dirpath, n) for n in same if not (changed_map and layer(n))
-                and not (rwm and n.lower() in ON_DISK_ONLY)]
+                and not (rwm and n.lower() in ON_DISK_ONLY)
+                and not (own_camp and (Plan.RE_SELECT_PICTURE.match(n) or Plan.RE_RADAR_PICTURE.match(n)))]
     return out
 
 

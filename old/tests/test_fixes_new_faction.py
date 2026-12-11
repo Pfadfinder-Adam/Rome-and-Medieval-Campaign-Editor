@@ -137,6 +137,38 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertEqual(heads, ["alpha, slave", "gamma", "alpha, slave", "gamma"])
         self.assertEqual(texts.count("strat_model\tcaptain"), 2)
 
+    def _game(self):
+        """A game folder (REX.exe, its own data); a thin mod made over it with create_mod."""
+        game = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, game)
+        write(os.path.join(game, "REX.exe"), "exe")
+        shutil.copytree(self.d, os.path.join(game, "data"))
+        return game
+
+    def test_thin_mod_campaign_folder_takes_every_select_picture(self):
+        """A mod that holds only its changes: once it has a campaign folder of its own the game looks for
+        map_<faction>.tga, leader_pic_<faction>.tga and the mini-map's radar_map pictures only there - every other
+        faction showed an empty select map and no leader face, the mini-map was empty. Its first own file there
+        brings those pictures of the game's folder, nothing else."""
+        from campaign_editor.newmod import create_mod
+        game = self._game()
+        camp_game = os.path.join(game, "data", "world", "maps", "campaign", "test")
+        for name in ("map_alpha.tga", "map_slave.tga", "leader_pic_slave.tga", "radar_map2.tga", "map_nobody.tga"):
+            write(os.path.join(camp_game, name), name)
+        write(os.path.join(camp_game, "descr_events.txt"), "; no events\n")
+        data, _ = create_mod(os.path.join(game, "data"), "Beta")
+        plan = Plan(ModData(data), "art", "alpha", {})
+        plan.binary(os.path.join(camp_game, "map_alpha.tga"), b"new picture")
+        plan.apply()
+        camp = os.path.join(data, "world", "maps", "campaign", "test")
+        self.assertEqual(sorted(os.listdir(camp)), ["leader_pic_slave.tga", "map_alpha.tga", "map_slave.tga",
+                                                    "radar_map2.tga"])
+        with open(os.path.join(camp, "map_alpha.tga"), "rb") as fh:
+            self.assertEqual(fh.read(), b"new picture")
+        self.assertIn("select-screen and mini-map picture(s)", plan.report())
+        from campaign_editor.newmod import untouched_copies
+        self.assertEqual([p for p in untouched_copies(data) if p.startswith(camp)], [])   # kept by Check too
+
 
 if __name__ == "__main__":
     unittest.main()

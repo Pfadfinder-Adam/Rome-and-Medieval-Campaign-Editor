@@ -120,13 +120,62 @@ class Plan:
         name = name.lower()
         return name in self.MAP_LAYERS or name.endswith(".hgt")
 
+    # the faction-select screen's pictures of a campaign (map_<faction>.tga, leader_pic_<faction>.tga)
+    RE_SELECT_PICTURE = re.compile(r"^(?:map|leader_pic)_(.+)\.tga$", re.I)
+    # the campaign map's mini-map (radar_map_background.tga, radar_map2.tga ...), read from the campaign folder the
+    # world is read from - the mod's own once it has one
+    RE_RADAR_PICTURE = re.compile(r"^radar_map[^.]*\.tga$", re.I)
+
+    def _campaign_pictures_follow(self):
+        """A mod that holds only its changes, the first time it gets a campaign folder of its own: every faction's
+        select map and leader's face and the mini-map pictures of the game's folder come into it. The game looks for
+        them ONLY in the mod's campaign folder once it has one (then world/maps/base, then the stand-in map_FE.tga /
+        leader_pic_FE.tga) - never in the game's campaign folder: every other faction showed the empty stand-in on
+        the select screen, the mini-map stayed empty."""
+        if len(self.mod.roots() if hasattr(self.mod, "roots") else ()) < 2:
+            return
+        camp_root = os.path.normcase(os.path.abspath(os.path.join(self.mod.data, "world", "maps", "campaign")))
+        written = {os.path.normcase(os.path.abspath(p)) for p in self.changed_files()} | \
+            {os.path.normcase(os.path.abspath(p)) for p in self.binaries} | \
+            {os.path.normcase(os.path.abspath(d)) for _, d in self.copies}
+        folders = set()
+        for w in written:
+            if w.startswith(camp_root + os.sep):
+                part = os.path.relpath(w, camp_root).split(os.sep)
+                if len(part) >= 2:
+                    folder = os.path.join(self.mod.data, "world", "maps", "campaign", part[0])
+                    if not os.path.isdir(folder):          # its first own file there: the game's pictures follow
+                        folders.add(folder)
+        try:
+            factions = {n.lower() for n, _ in self.mod.factions()}
+        except Exception:
+            factions = set()
+        factions |= {"fe"} | {str(x).lower() for x in (self.new, self.template) if x}   # FE: the game's stand-in
+        for folder in sorted(folders):
+            n = 0
+            for name, src in self.mod.listing(os.path.relpath(folder, self.mod.data).replace("\\", "/")):
+                d = os.path.join(folder, name)
+                m = self.RE_SELECT_PICTURE.match(name)
+                wanted = (m and m.group(1).lower() in factions) or self.RE_RADAR_PICTURE.match(name)
+                if not wanted or not os.path.isfile(src) or os.path.normcase(os.path.abspath(d)) in written:
+                    continue
+                self.copies.append((src, d))
+                written.add(os.path.normcase(os.path.abspath(d)))
+                n += 1
+            if n:
+                self.notes.append((self.mod.rel(folder), "%d select-screen and mini-map picture(s) of the game copied "
+                                   "into the mod's own campaign folder (every faction's map_ and leader_pic_, the "
+                                   "radar_map pictures) - with a folder of its own the game looks for them only "
+                                   "there" % n))
+
     def _whole_map_folders(self):
         """A mod that holds only its changes (ModData.under, a thin New mod folder): the first time it gets its own
         copy of a map layer (map_regions.tga, the heights, descr_regions, descr_terrain... MAP_LAYERS), the other map
         layers of that folder of the game come into the mod with it - but map.rwm - as the mod's own copies (Restore
         removes them). The game then builds map.rwm from the mod's whole map - never the mod's new map with the game's
-        old map.rwm. Nothing else of the folder comes: a campaign's descr_strat, events, scripts, texts and pictures
-        (a redrawn map_<faction>.tga too) stay the game's, read from there, so they never shadow the modder's own."""
+        old map.rwm. Nothing else of the folder comes: a campaign's descr_strat, events, scripts and texts stay the
+        game's, read from there, so they never shadow the modder's own (its select-screen pictures follow a campaign
+        folder of the mod's own: _campaign_pictures_follow)."""
         under = getattr(self.mod, "under", None)
         if not under:
             return
@@ -439,6 +488,7 @@ class Plan:
         self.stale_bins()
         self.stale_sounds()
         self._whole_map_folders()
+        self._campaign_pictures_follow()
         sm = self.mod.file("sm_factions")
         if sm and sm in self.files and self.touched(sm):   # Rome: a 'faction destroyed' picture for every faction
             # (eventimages.py) - only when the faction list is really changed or the mod's own
