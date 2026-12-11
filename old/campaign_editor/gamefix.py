@@ -77,10 +77,11 @@ def papal_factions(mod):
 
 def unlock_all(mod):
     """True when REX / M2EX run the mod with 'faction_unlock all' (descr_caps_ex.txt; the engines' default): the
-    unlockable list is playable from the start. 'earned' keeps the original games' unlocking."""
+    unlockable list is playable from the start. Only 'locked' (as written, small letters: the engine compares the
+    word exactly) keeps the original games' unlocking; any other word is unknown to the engine, which then keeps
+    its default, all."""
     from .limits import caps_value, engine_of
-    return bool(engine_of(mod)) and (caps_value(mod, "faction_unlock", "all") or "").lower() not in ("earned",
-                                                                                                    "locked")
+    return bool(engine_of(mod)) and caps_value(mod, "faction_unlock", "all") != "locked"
 
 
 def locked_factions(mod, campaign, unlocked=None):

@@ -2112,7 +2112,7 @@ RULES_LEFT = {
                  "unevenly",
     "show_date_as_turns": "the turn counter keeps showing turns, as the game has it",
     "disable_console": "the console stays on - add-ons are looked at through it",
-    "faction_unlock": "'earned' would hide the test's new factions from the faction list",
+    "faction_unlock": "'locked' would hide the test's new factions from the faction list",
     "portrait_pool": "'isolated' takes the game's portraits away from a mod with none of its own",
     "sprite_format": "names the files the engine loads - another value needs other files",
     "marian_reforms_disabled": "kept with its pair marian_reforms_activated",

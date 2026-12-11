@@ -412,6 +412,22 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("ford 4 7 ford.wfc", read(own))
         self.assertEqual(read(base), "ford 1 2 ford.wfc\n")
 
+    def test_only_faction_unlock_locked_keeps_the_unlockable_factions_locked(self):
+        """REX / M2EX know two words for faction_unlock in descr_caps_ex.txt: 'all' and 'locked' (written so); any
+        other word is unknown and the engine keeps its default, all. The editor took 'earned' (and 'Locked') as
+        locked and offered to open factions the game already opens."""
+        from unittest import mock
+        from campaign_editor import gamefix
+        caps = os.path.join(self.root, "data", "descr_caps_ex.txt")
+        with mock.patch("campaign_editor.limits.engine_of", lambda m: "M2EX.exe"):
+            for word, unlocked in (("all", True), ("locked", False), ("earned", True), ("Locked", True)):
+                write(caps, "faction_unlock %s ; the unlockable factions\n" % word)
+                self.assertEqual(gamefix.unlock_all(ModData(self.root)), unlocked, word)
+            os.remove(caps)
+            self.assertTrue(gamefix.unlock_all(ModData(self.root)))
+        with mock.patch("campaign_editor.limits.engine_of", lambda m: None):
+            self.assertFalse(gamefix.unlock_all(ModData(self.root)))
+
 
 if __name__ == "__main__":
     unittest.main()

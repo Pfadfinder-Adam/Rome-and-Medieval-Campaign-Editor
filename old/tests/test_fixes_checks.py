@@ -207,8 +207,11 @@ class FixesTest(unittest.TestCase):
         mod = ModData(hlr)
         self.assertEqual(gamefix.locked_factions(mod, "test"), [])        # REX's default: faction_unlock all
         self.assertFalse([p for p in gamefix.problems(mod) if p["id"].startswith("locked_factions")])
-        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "; faction_unlock  all\nfaction_unlock  earned\n")
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "; faction_unlock  all\nfaction_unlock  locked\n")
         self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), ["alpha"])
+        # a word the engine does not know ('earned') leaves its default, all
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "faction_unlock  earned\n")
+        self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), [])
         write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "faction_unlock  all\n")
         self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), [])
 
