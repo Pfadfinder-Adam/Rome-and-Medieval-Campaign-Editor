@@ -135,6 +135,24 @@ class FixesTest(unittest.TestCase):
         self.assertIn(old, text)
         write(p, text.replace(old, new, 1))
 
+    # ---- C7: Medieval II, a faction with no {FACTION} line in expanded.txt ----
+    def test_faction_without_its_name_line_in_medieval2(self):
+        from campaign_editor.check import check_mod, faction_name_key_problems
+        write(os.path.join(self.root, "data", "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        write(os.path.join(self.root, "data", "text", "expanded.txt"), "\u00ac\n{ALPHA}\t\tAlphans\n", utf16=True)
+        got = faction_name_key_problems(ModData(self.root))
+        self.assertEqual(len(got), 1)
+        self.assertIn("no name line for slave ({SLAVE})", got[0])
+        found = []
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertIn(got[0], found)
+        write(os.path.join(self.root, "data", "text", "expanded.txt"), "\u00ac\n{ALPHA}\t\tAlphans\n{SLAVE}\tRebels\n",
+              utf16=True)
+        self.assertEqual(faction_name_key_problems(ModData(self.root)), [])
+        os.remove(os.path.join(self.root, "data", "descr_religions.txt"))  # Rome reads no such tooltip line
+        write(os.path.join(self.root, "data", "text", "expanded.txt"), "\u00ac\n{ALPHA}\t\tAlphans\n", utf16=True)
+        self.assertEqual(faction_name_key_problems(ModData(self.root)), [])
+
     # ---- C8: a playable faction with no descr_strat block ----
     def test_playable_faction_without_a_block(self):
         from campaign_editor.check import check_mod

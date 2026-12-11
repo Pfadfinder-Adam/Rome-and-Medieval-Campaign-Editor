@@ -185,6 +185,8 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
             "to one of the lists (Edit faction: tick Playable)" % (n, n))
     for why in faction_block_problems(s):
         bad(why)
+    for why in faction_name_key_problems(mod):
+        bad(why)
     from .strat import undiscovered_playable
     for n in undiscovered_playable(s):
         # M2EX logs it and leaves the faction discovered - the tester saw the plain game's
@@ -1516,6 +1518,32 @@ def faction_block_problems(s):
     return ["%s: in the playable (or unlockable) list at the top of descr_strat.txt, but the file has no block for "
             "it - the start screen offers it and the game crashes as the campaign opens for it; give it a block "
             "with a town (Edit faction) or take it out of the list" % n for n in playable_without_block(s)]
+
+
+def _table_where(mod, name):
+    """The string table the game reads for name, in words: the mod's path of the .txt, else the .strings.bin's."""
+    p = mod.text_file(name)
+    return mod.rel(p) if p else "text/%s(.strings.bin)" % name
+
+
+def faction_name_key_problems(mod):
+    """Medieval II: [message] for the factions of descr_sm_factions.txt whose {FACTION} name line the expanded.txt
+    the game reads (.txt, else .strings.bin) lacks - the campaign screen shows that line as the faction symbol's
+    tooltip with no check and crashes the moment the pointer is on the symbol. [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "expanded.txt")
+    if not have:
+        return []
+    lacking = [n for n, _ in mod.factions() if n.upper() not in have]
+    if not lacking:
+        return []
+    keys = ["{%s}" % n.upper() for n in lacking]
+    return ["%s has no name line for %s (%s) - the game crashes on the campaign screen the moment the pointer is "
+            "on that faction's symbol; add a line such as %s My Faction to it"
+            % (_table_where(mod, "expanded.txt"), ", ".join(lacking), ", ".join(keys), keys[0])]
 
 
 def no_ownership_words(no_owner, engine):
