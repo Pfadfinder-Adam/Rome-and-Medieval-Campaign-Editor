@@ -17,6 +17,7 @@ A pack is read only to take one file out - into a folder of the system's tempora
 import ctypes
 import ctypes.util
 import os
+import shutil
 import struct
 import tempfile
 import zlib
@@ -226,6 +227,58 @@ def _pack_index(f, path):
             n = (size - 1) // CHUNK + 1 if size else 0
             out[name] = ("v3", data, size, stored, sizes[first:first + n])
     return out
+
+
+def rescope_pack(src, dst, old, new):
+    """A copy of the .pack src written at dst with its files' names moved from '<old>/data/' to '<new>/data/' (a mod
+    folder copied under another name: the game reads a mod's packs only under the mod's own folder). The files' bytes
+    are copied as they are; only the name table changes, and every file's offset moves by its change of size. ->
+    the number of names moved (0: nothing written - no name under old, or not a pack of version 3 / 4)."""
+    head_old = (old.replace("\\", "/").strip("/").lower() + "/data/") if old else "data/"
+    head_new = ((new.replace("\\", "/").strip("/") + "/data/") if new else "data/").encode("latin-1")
+    with open(src, "rb") as f:
+        if f.read(4) != b"PACK":
+            return 0
+        version, files, names_size, chunks = struct.unpack("<4I", f.read(16))
+        if version not in (V3, V4) or (version == V4 and chunks):
+            return 0
+        places = struct.unpack("<%dI" % files, f.read(4 * files))
+        sizes = f.read(4 * chunks) if version == V3 else b""
+        table = f.read(names_size)
+        if len(table) != names_size:
+            raise ValueError("%s is cut short" % os.path.basename(src))
+        data_at = f.tell()
+        fixed = 17 if version == V4 else 16
+        recs, changed = [], 0
+        for off in places:
+            end = table.index(b"\0", off + fixed)
+            name = table[off + fixed:end]
+            if fold(name.decode("latin-1")).startswith(head_old):
+                name = head_new + name[len(head_old):]
+                changed += 1
+            recs.append((table[off:off + fixed], name))
+        if not changed:
+            return 0
+        out, new_places = bytearray(), []
+        for head, name in recs:
+            new_places.append(len(out))
+            out += head + name + b"\0"
+        delta = len(out) - len(table)
+        for pos in new_places:                  # each file's offset in the pack: its data comes later by delta
+            if version == V4:
+                struct.pack_into("<Q", out, pos, struct.unpack_from("<Q", out, pos)[0] + delta)
+            else:
+                struct.pack_into("<I", out, pos, struct.unpack_from("<I", out, pos)[0] + delta)
+        part = dst + ".part"
+        with open(part, "wb") as o:
+            o.write(b"PACK" + struct.pack("<4I", version, files, len(out), chunks))
+            o.write(struct.pack("<%dI" % files, *new_places))
+            o.write(sizes)
+            o.write(bytes(out))
+            f.seek(data_at)
+            shutil.copyfileobj(f, o, 1 << 20)
+    os.replace(part, dst)
+    return changed
 
 
 def _pak_index(f):

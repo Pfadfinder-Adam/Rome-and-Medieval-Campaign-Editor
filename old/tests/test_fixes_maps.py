@@ -188,5 +188,50 @@ class NewClimateWater(Mini):
         self.assertIn(("sea hot summer", "sea default", False), got)
 
 
+def v3_pack(files):
+    """A '.pack' of version 3 holding {name: bytes} (each file one stored chunk)."""
+    import struct
+    names = list(files)
+    table, places, sizes, data = b"", [], [], b""
+    head = 20 + 4 * len(names) + 4 * len(names)
+    recs = []
+    for i, n in enumerate(names):
+        recs.append((n, len(data), i, len(files[n])))
+        sizes.append(len(files[n]))
+        data += files[n]
+    size = sum(16 + len(n) + 1 for n in names)
+    for n, at, first, ln in recs:
+        places.append(len(table))
+        table += struct.pack("<4I", head + size + at, first, ln, ln) + n.encode("latin-1") + b"\0"
+    return (b"PACK" + struct.pack("<4I", 0x00030000, len(names), len(table), len(sizes)) +
+            struct.pack("<%dI" % len(places), *places) + struct.pack("<%dI" % len(sizes), *sizes) + table + data)
+
+
+class NewModFromPackedMod(Base):
+    def test_packs_of_the_copied_mod_are_named_after_the_new_folder(self):
+        """New mod folder from a Medieval II mod kept in packs (a Kingdoms campaign): the packed files are named
+        under the new mod's folder, their bytes the same; the old mod's pack is left as it was."""
+        from campaign_editor import gamepacks as G
+        from campaign_editor.newmod import create_mod
+        game = os.path.join(self.root, "m2")
+        put(os.path.join(game, "medieval2.exe"), b"MZ")
+        base = os.path.join(game, "mods", "americas")
+        put(os.path.join(base, "data", "descr_sm_factions.txt"), "x")
+        files = {"mods/americas/data/units/a.txt": b"hello", "mods/americas/data/b.txt": b"world!",
+                 "data/shared.txt": b"plain"}
+        put(os.path.join(base, "packs", "fix.pack"), v3_pack(files))
+        data, st = create_mod(os.path.join(base, "data"), "my_amer")
+        new = os.path.join(game, "mods", "my_amer", "packs", "fix.pack")
+        ix = G.read_index(new)
+        self.assertEqual(sorted(k for k in ix if not k.startswith("data/")),
+                         ["mods/my_amer/data/b.txt", "mods/my_amer/data/units/a.txt"])
+        self.assertEqual(G.read_file(new, ix["mods/my_amer/data/units/a.txt"]), b"hello")
+        self.assertEqual(G.read_file(new, ix["mods/my_amer/data/b.txt"]), b"world!")
+        self.assertEqual(G.read_file(new, ix["data/shared.txt"]), b"plain")
+        old = os.path.join(base, "packs", "fix.pack")
+        self.assertIn("mods/americas/data/b.txt", G.read_index(old))
+        self.assertFalse(os.path.samefile(old, new))
+
+
 if __name__ == "__main__":
     unittest.main()
