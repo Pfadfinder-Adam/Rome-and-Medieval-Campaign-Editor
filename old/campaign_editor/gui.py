@@ -1913,6 +1913,9 @@ class App(tk.Tk):
         st["baseline"] = getattr(self, "_baseline", None)
         st["victory"] = (self.victory.faction, copy.deepcopy(self.victory.cond))
         st["zero"] = copy.deepcopy(self.zero)
+        # the faction brought from another mod (New, Edit, New again: it was forgotten on the way and made as a
+        # plain copy of the template)
+        st["bring"] = (copy.deepcopy(getattr(self, "bring", None)), self.lbl_bring.cget("text"))
         return st
 
     def _bring_side(self, st):
@@ -1938,6 +1941,14 @@ class App(tk.Tk):
                 setattr(self, k, st[k])
         self.editing_now, self._baseline = st["editing_now"], st["baseline"]
         self.zero = st.get("zero")
+        bring, label = st.get("bring") or (None, "")
+        if bring and not self.editing():
+            self.bring = bring
+            self.lbl_bring.configure(text=label)
+            if not self.b_unbring.winfo_manager():
+                self.b_unbring.pack(side="left", padx=(6, 0))
+            self.lbl_template.configure(text="From zero (lists like)")
+            self.cb_template.state(["disabled"])
         self._from_zero_look()
         t = self.v["template"].get().strip()
         if t:

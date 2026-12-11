@@ -258,6 +258,48 @@ class NewFactionFixesTest(unittest.TestCase):
             clone.edb_factions(plan)
             self.assertTrue(all("beta" in x for x in plan.files[mod.file("edb")].texts() if x.strip()))
 
+    def _app(self):
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:                        # no tkinter / no display
+            self.skipTest("no tkinter window: %s" % e)
+        self.addCleanup(app.destroy)
+        return app
+
+    def _loaded(self, app):
+        from unittest import mock
+        errs = []
+        app.report_callback_exception = lambda *a: errs.append(a[1])
+        for name in ("showinfo", "showwarning", "showerror"):
+            p = mock.patch("tkinter.messagebox." + name)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch("tkinter.messagebox.askyesno", return_value=False)
+        p.start()
+        self.addCleanup(p.stop)
+        app.v_path.set(self.d)
+        app.load()
+        app.update()
+        return errs
+
+    def test_brought_faction_kept_over_edit_and_back(self):
+        """New Faction > From Another Mod: after a look at Edit Faction and back to New Faction the faction picked
+        was forgotten and made as a plain copy of the template."""
+        app = self._app()
+        errs = self._loaded(app)
+        app.v_work.set("new")
+        app.work_changed()
+        app.bring = {"src": "/other/mod/data", "faction": "antioch", "campaign": "crusades", "for": self.d}
+        app.lbl_bring.configure(text="antioch of crusades - from zero: only its own things")
+        for w in ("edit", "new"):
+            app.v_work.set(w)
+            app.work_changed()
+            app.update()
+        self.assertEqual((app.bring or {}).get("faction"), "antioch")
+        self.assertIn("antioch", app.lbl_bring.cget("text"))
+        self.assertEqual(errs, [])
+
 
 if __name__ == "__main__":
     unittest.main()
