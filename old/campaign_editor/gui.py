@@ -7207,7 +7207,23 @@ class App(tk.Tk):
         template, name, opts = self.gather()
         # a fresh read, so a previous preview's edits never leak in
         # REX / M2EX: max_factions follows the factions by itself (written in the same plan, said in Preview)
-        return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        if not opts.get("bring"):
+            return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        # a faction brought from another mod takes a while: the status line says the step it is on
+        from . import factionbring
+
+        def step(text):
+            self.status.set("Bringing %s from the other mod: %s..." % (opts["bring"].get("faction", ""), text))
+            self.update_idletasks()
+        before = self.status.get()
+        factionbring.progress = step
+        self.busy(True)
+        try:
+            return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        finally:
+            factionbring.progress = None
+            self.busy(False)
+            self.status.set(before)
 
     def events_window(self):
         """Events... (top row): the campaign's descr_events.txt."""

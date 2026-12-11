@@ -1579,6 +1579,19 @@ def preview(mod, template, new, bring):
     return Preview(plan)
 
 
+# what a brought faction's Apply is busy with, for the window's status line: progress(text) when set (it takes a
+# while on a big mod - minutes on a slow PC with nothing shown)
+progress = None
+
+
+def _step(text):
+    if progress is not None:
+        try:
+            progress(text)
+        except Exception:
+            pass
+
+
 def overlay(plan, campaign, bring):
     """Lay the brought faction (bring = {'src': its data folder, 'faction', 'campaign'}) over plan.new, made on its
     frame (build.build calls this before the start is written)."""
@@ -1589,16 +1602,24 @@ def overlay(plan, campaign, bring):
     if game_kind(src) != game_kind(plan.mod):
         raise ValueError("a faction goes between mods of one game (this one is %s, %s's %s)" % (
             game_kind(plan.mod), faction, game_kind(src)))
+    _step("its culture")
     own_culture(plan, src, faction, new)
+    _step("its units, with their models and cards")
     shared, brought, names = bring_units(plan, src, faction, new)
     recruit_owned(plan, new, shared)
+    _step("its men's textures in battle")
     bring_battle_textures(plan, src, faction, new)
+    _step("its buildings")
     bring_buildings(plan, src, faction, new, names)
+    _step("its texts")
     bring_texts(plan, src, faction, new)
+    _step("its cards")
     bring_cards(plan, src, faction, new, shared)
     bring_agent_cards(plan, src, faction, new)
+    _step("its family")
     plan.bring_start = start_of(plan, src, bring.get("campaign") or campaign, faction, new, names)
     if plan.opts.get("copy_art", True):                 # its pictures where the frame's copies went (yours win)
+        _step("its pictures")
         from . import log
         folder = os.path.join(log.logs_dir() or os.path.expanduser("~"), "brought_pictures")
         art = plan.opts.setdefault("art", {})
@@ -1613,16 +1634,20 @@ def overlay(plan, campaign, bring):
             else:
                 art[rel] = pic                          # a cut-out or another format: made to fit (Art's way)
         blank_frame_pictures(plan, campaign, set(art) | set(picks), folder)
+    _step("its symbol, movies and ways")
     bring_sm_files(plan, src, faction, new)
     bring_sm_ways(plan, src, faction, new)
     bring_horde(plan, src, faction, new, names)
     own_select_map(plan, campaign, new)
+    _step("its names")
     if not plan.opts.get("names"):                      # a name list typed in the window wins (clone.names wrote it):
         bring_names(plan, src, faction, new)            # the other mod's took its place and the leader typed from it
     else:                                               # was refused (report R-20261018-B80774)
         plan.note(None, "%s's name lists: the ones typed in the window (not %s's of the other mod)" % (new, faction))
+    _step("its characters on the campaign map and in battle")
     bring_characters(plan, src, faction, new)
     bring_figures(plan, src, faction, new)
+    _step("its townsfolk")
     bring_townsfolk(plan, src, faction, new)
     plan.note(None, "brought from %s: %s as %s (made on %s; %d unit(s) shared, %d brought). Not brought: its towns "
                     "and armies (placed on this map), scripts and events naming it" % (

@@ -269,6 +269,30 @@ class BringFactionFixesTest(unittest.TestCase):
         self.assertIsNone(FB.own_select_map(plan, "test", "beta"))
         self.assertEqual(plan.opts["art"][mine], "/x/own.png")
 
+    def test_bring_apply_says_the_step_it_is_on(self):
+        """Bring a faction: Apply ran for minutes with nothing shown. Each step of the bring is said (the window puts
+        it on its status line); the costly stand-in drawing of the select map is gone (see the select-map test)."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from campaign_editor import factionbring as FB
+        mod = SimpleNamespace(factions=lambda: [("alpha", "c")], file=lambda k: None)
+        plan = SimpleNamespace(new="beta", template="alpha", mod=mod, opts={"copy_art": False, "names": {"x": 1}},
+                               note=lambda f, m: None, warn=lambda f, m: None, edit=lambda p: None)
+        names = ("own_culture", "bring_units", "recruit_owned", "bring_battle_textures", "bring_buildings",
+                 "bring_texts", "bring_cards", "bring_agent_cards", "start_of", "bring_sm_files", "bring_sm_ways",
+                 "bring_horde", "own_select_map", "bring_names", "bring_characters", "bring_figures", "bring_townsfolk")
+        stubs = {n: (lambda *a: ([], [], {})) if n == "bring_units" else (lambda *a: None) for n in names}
+        said = []
+        with mock.patch.multiple(FB, **stubs), mock.patch("campaign_editor.moddata.ModData", lambda p: mod), \
+                mock.patch("campaign_editor.packs.game_kind", lambda m: "rome"), \
+                mock.patch.object(FB, "progress", said.append):
+            FB.overlay(plan, "test", {"src": "/x/data", "faction": "zz"})
+        self.assertIn("its units, with their models and cards", said)
+        self.assertIn("its buildings", said)
+        self.assertEqual(said[-1], "its townsfolk")
+        self.assertIsNone(FB.progress)                                     # nothing said when nobody listens
+        FB._step("quiet")
+
 
 if __name__ == "__main__":
     unittest.main()
