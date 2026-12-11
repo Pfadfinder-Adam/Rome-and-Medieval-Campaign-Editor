@@ -1126,6 +1126,33 @@ def _rename_ref(lines, key, old, new):
     return out
 
 
+def _projectiles_found(mod, manifest, names):
+    """Refused: a unit (or the engine it pulls) firing a projectile neither the pack brings nor this mod has - the
+    game stops at loading ('stat_pri statistic refers to non-existant projectile type'; e.g. a bombard firing
+    grape_shot, which the source's own projectile file did not have either)."""
+    from .units import projectile_names
+    here = projectile_names(mod, game_kind(mod))
+    if here is None:
+        return
+    blocks = manifest.get("blocks", {})
+    have = {n.lower() for n in here} | {n.lower() for n in (blocks.get("projectile") or {})}
+    bad = []
+    for u in manifest["units"]:
+        for p in _weapon_projectiles(u["lines"]):
+            if p.lower() not in have:
+                bad.append("%s fires %s" % ((names.get(u["type"]) or (u["type"],))[0], p))
+    for e, lines in (blocks.get("engine") or {}).items():
+        for p in _weapon_projectiles(lines):
+            if p.lower() not in have:
+                bad.append("engine %s fires %s" % (e, p))
+    if bad:
+        raise ValueError("%s - neither mod's %s has %s, and the game stops at loading on a unit firing a projectile "
+                         "it does not know. Leave %s out, or add the projectile to this mod first"
+                         % ("; ".join(bad), dep_file(game_kind(mod), "projectile"),
+                            "that projectile" if len(bad) == 1 else "those projectiles",
+                            "that unit" if len(bad) == 1 else "those units"))
+
+
 def _era_lines(lines, known, owners):
     """Medieval II's 'era N a, b, c' lines of a unit from another mod: the engine reads them as faction / culture lists
     like ownership and stops at loading on a name it does not know ('Invalid ownership type'). Names this mod lacks
@@ -1188,6 +1215,7 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
             raise ValueError("a unit '%s' exists in this mod already - give the pack's %s another name" % (t, old))
         if d and (" " in d or not d.strip()):
             raise ValueError("%s: the dictionary name needs letters, digits and _ only" % t)
+    _projectiles_found(mod, manifest, names)
     facs = _factions_here(plan)
     known = set(facs) | {_culture_here(plan, n) for n in facs if _culture_here(plan, n)} | {"all"}
     bad = [o for o in owners if known and o not in known]

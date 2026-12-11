@@ -52,6 +52,25 @@ class BringUnitsTest(unittest.TestCase):
             self.assertIn("era 1\tbeta", got)
             self.assertFalse([w for w in got if "barons" in w or w.startswith("era") and "zz" in w])
 
+    def test_brought_unit_firing_a_projectile_nobody_has_is_refused(self):
+        """A brought bombard fired grape_shot, which neither mod's projectile file had; the unit was still written
+        (only a warning) and the game stopped at loading ('refers to non-existant projectile type')."""
+        from campaign_editor import factionbring as FB
+        mod = ModData(self.root)
+        text = read(mod.file("edu"))
+        write(os.path.join(mod.data, "descr_projectile_new.txt"), "projectile\tarrow\n")
+        with tempfile.TemporaryDirectory() as src:
+            shutil.copytree(self.root, src, dirs_exist_ok=True)
+            unit = "\ntype\t\tbombard\ndictionary\tbombard\ncategory siege\nownership\tzz\n" \
+                   "stat_pri\t 7, 0, %s, 120, 20, missile, artillery, piercing, none, 25, 1\n"
+            write(os.path.join(src, "data", "export_descr_unit.txt"), text + unit % "grape_shot")
+            plan = Plan(mod, "alpha", "beta", {})
+            with self.assertRaises(ValueError) as e:
+                FB.bring_units(plan, ModData(src), "zz", "beta")
+            self.assertIn("bombard fires grape_shot", str(e.exception))
+            write(os.path.join(src, "data", "export_descr_unit.txt"), text + unit % "Arrow")   # any case: known
+            FB.bring_units(Plan(mod, "alpha", "beta", {}), ModData(src), "zz", "beta")
+
 
 class DeleteUnitTest(unittest.TestCase):
     def setUp(self):
