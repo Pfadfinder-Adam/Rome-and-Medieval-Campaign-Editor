@@ -32,6 +32,24 @@ def _make_anim_set(folder, skels):
             fh.write(bytes(data))
 
 
+def _write_pack(path, files):
+    """A Medieval II .pack (version 4, stored, no compression) holding files {name: bytes}."""
+    import struct as _st
+    names = list(files)
+    table, places = b"", []
+    head = 4 + 16 + 4 * len(names)
+    entries = [len(n) + 18 for n in names]
+    data_at = head + sum(entries)
+    for n in names:
+        places.append(len(table))
+        table += _st.pack("<QIIB", data_at, len(files[n]), len(files[n]), 0) + n.encode() + b"\0"
+        data_at += len(files[n])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(b"PACK" + _st.pack("<4I", 0x00040000, len(names), len(table), 0))
+        fh.write(_st.pack("<%dI" % len(names), *places) + table + b"".join(files[n] for n in names))
+
+
 def read(path):
     with open(path, encoding="latin-1") as fh:
         return fh.read()
@@ -126,6 +144,30 @@ class BringUnitsTest(unittest.TestCase):
         for n in ("pack.idx", "pack.dat", "skeletons.idx", "skeletons.dat"):
             os.remove(os.path.join(td, "animations", n))
         self.assertIn("fs_hc_swordsman", packs.known_skeletons(ModData(troot)))
+
+    def test_a_file_a_brought_engine_names_is_taken_out_of_the_source_s_packs(self):
+        """A Kingdoms campaign keeps the mangonel's siege_engines files in its packs: they were 'not in the source
+        mod', not brought, and the game stopped ('Unable to open reference points file'). A file the source keeps in
+        its packs is taken out of them now."""
+        from types import SimpleNamespace
+        from campaign_editor import packs
+        mod_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, mod_dir)
+        data = os.path.join(mod_dir, "data")
+        os.makedirs(data)
+        _write_pack(os.path.join(mod_dir, "packs", "data_0.pack"),
+                    {"data/siege_engines/mangonel.modelreferencepoints": b"POINTS"})
+        got = packs._on_disk(SimpleNamespace(data=data, roots=lambda: [data]),
+                             "siege_engines/mangonel.modelReferencePoints")
+        self.assertIsNotNone(got)
+        self.assertEqual(got[0], "siege_engines/mangonel.modelReferencePoints")
+        with open(got[1], "rb") as fh:
+            self.assertEqual(fh.read(), b"POINTS")
+        self.assertIsNone(packs._on_disk(SimpleNamespace(data=data, roots=lambda: [data]), "siege_engines/ram.mesh"))
+        # the gatherer of Bring units takes it along
+        g = packs._Gather(SimpleNamespace(data=data, roots=lambda: [data], find=lambda n: None, load=None))
+        g.add_ref("siege_engines/mangonel.modelReferencePoints")
+        self.assertEqual(g.files, {"siege_engines/mangonel.modelReferencePoints": b"POINTS"})
 
 
 def _mdb_model(name, skel, first=False):

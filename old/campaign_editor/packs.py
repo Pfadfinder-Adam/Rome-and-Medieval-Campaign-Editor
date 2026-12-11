@@ -235,7 +235,8 @@ def _rebase_line(line, game):
 def _on_disk(mod, ref):
     """(data-relative path, absolute path) of a file a model line names, or None. Rome
     writes 'data/models_unit/x.tga' and keeps x.tga.dds; Medieval II 'unit_models/...'; Barbarian Invasion
-    'bi/data/models_unit/...' (from the game's root)."""
+    'bi/data/models_unit/...' (from the game's root). A file only in the packs the game reads beside the data
+    folders is taken out of them (the absolute path is then a temporary copy)."""
     from .moddata import ci_path
     rel = _data_rel(ref)
     roots = mod.roots() if hasattr(mod, "roots") else [mod.data]       # the mod's own, then the game's under it
@@ -244,6 +245,11 @@ def _on_disk(mod, ref):
             p = ci_path(root, cand)
             if p and os.path.isfile(p):
                 return os.path.relpath(p, root).replace("\\", "/"), p
+    from .gamepacks import unpacked     # Medieval II's Kingdoms campaigns keep some files in their packs (the
+    for cand in (rel, rel + ".dds"):    # mangonel's siege_engines files): taken out of them after the loose look
+        p = unpacked(roots, cand)
+        if p:
+            return cand, p
     return None
 
 
