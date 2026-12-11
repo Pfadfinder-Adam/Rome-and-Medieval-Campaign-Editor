@@ -110,6 +110,24 @@ class FixesTest(unittest.TestCase):
                                                      "nowhere"), [])
         self.assertTrue(check_text(mod, "building", "a city requires factions { all, } and building_present nowhere"))
 
+    # ---- C6: a 2 x 2 river block stops Medieval II ----
+    def test_river_block_is_a_problem_in_medieval2(self):
+        from campaign_editor.check import check_mod
+        from campaign_editor.minimod import write_tga
+        mod = ModData(self.root)
+        camp = os.path.dirname(mod.in_campaign("test", "descr_strat.txt"))
+        k, river = (0, 0, 0), (0, 0, 255)
+        write_tga(os.path.join(camp, "map_features.tga"), 4, 4, [[river, river, k, k], [river, river, k, k],
+                                                                  [k, k, k, k], [k, k, k, k]])
+        found = []
+        report = check_mod(ModData(self.root), "test", found=found)         # Rome: its check is off - a note
+        self.assertIn("note: map_features.tga: 1 block(s) of 2 x 2 river tiles", report)
+        self.assertFalse([p for p in found if "2 x 2" in p])
+        write(os.path.join(self.root, "data", "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        found = []
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertTrue([p for p in found if "2 x 2 river tiles" in p and "crossroads are forbidden" in p], found)
+
 
 if __name__ == "__main__":
     unittest.main()

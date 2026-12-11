@@ -607,8 +607,9 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         squares = [s for s in shapes if s[0] == "square"]
         loops = [s for s in shapes if s[0] == "loop"]
         if squares:
-            say("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides say "
-                "the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
+            from .limits import game_kind as _gk
+            fault, words = river_square_words(squares, _gk(mod))
+            (bad if fault else say)(words)
         if loops:
             say("    note: map_features.tga: %d river(s) rejoining themselves round land (first at %d, %d) - the "
                 "guides warn of it, yet HLR runs with 6" % (len(loops), loops[0][1], loops[0][2]))
@@ -1519,6 +1520,18 @@ def no_ownership_words(no_owner, engine):
     return False, ("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
                    "missing ... using all'; REX / M2EX stop loading there - give each an 'ownership' line), e.g. %s"
                    % (len(no_owner), ", ".join(no_owner[:3])))
+
+
+def river_square_words(squares, kind):
+    """(fault, words) for the 2 x 2 blocks of river tiles [('square', x, y)]: Medieval II stops building the map
+    ('WORLD_MAP river crossroads are forbidden' - its river check, world_map.cpp), Rome has that check switched off
+    - a note there."""
+    if kind == "medieval2":
+        return True, ("map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - Medieval II stops "
+                      "building the map ('WORLD_MAP river crossroads are forbidden'); make the river one tile wide "
+                      "there (Terrain editor, Rivers)" % (len(squares), squares[0][1], squares[0][2]))
+    return False, ("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides "
+                   "say the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
 
 
 def river_problems(mod, campaign):
