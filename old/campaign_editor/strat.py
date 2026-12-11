@@ -448,10 +448,11 @@ def faction_option_words(lines, kind="rome"):
 SKILL_MAX, ROME_AGE_MAX, TRAIT_LEVELS_MAX = 10, 120, 10
 
 
-def character_walls(lines, kind="rome"):
-    """The game's own error text for each character / character_record line over the original exes' walls."""
+def character_wall_items(lines, kind="rome"):
+    """[(line index, the game's error text, word, the most the original exes take)] for each character /
+    character_record value over their walls."""
     out = []
-    for l in lines:
+    for i, l in enumerate(lines):
         t = tokens(l)
         if t[:1] not in (["character"], ["character_record"]):
             continue
@@ -462,11 +463,32 @@ def character_walls(lines, kind="rome"):
             if len(w) != 2 or not w[1].isdigit():
                 continue
             if w[0] in ("command", "influence", "management", "subterfuge") and int(w[1]) > SKILL_MAX:
-                out.append("%s %s attribute(%s) is greater than the maximum permitted level(%d)" % (
-                    name, w[0], w[1], SKILL_MAX))
+                out.append((i, "%s %s attribute(%s) is greater than the maximum permitted level(%d)" % (
+                    name, w[0], w[1], SKILL_MAX), w[0], SKILL_MAX))
             elif w[0] == "age" and kind == "rome" and int(w[1]) > ROME_AGE_MAX:
-                out.append("%s age(%s) is greater than the maximum permitted age(%d)" % (name, w[1], ROME_AGE_MAX))
+                out.append((i, "%s age(%s) is greater than the maximum permitted age(%d)" % (name, w[1], ROME_AGE_MAX),
+                            "age", ROME_AGE_MAX))
     return out
+
+
+def character_walls(lines, kind="rome"):
+    """The game's own error text for each character / character_record line over the original exes' walls."""
+    return [w for _, w, _, _ in character_wall_items(lines, kind)]
+
+
+def lower_character_walls(f, kind="rome"):
+    """Each value of a TextFile's characters over the original exes' walls set to the most they take (a skill to 10,
+    Rome's age to 120) - what the game itself goes on with under REX / M2EX (they log the Script Error and read the
+    skill as 10). The rest of the line as it was. Returns the number changed."""
+    n = 0
+    for i, _, word, top in character_wall_items(f.texts(), kind):
+        t = f.text(i)
+        new = re.sub(r"(?<![A-Za-z0-9_])(%s\s+)(\d+)" % word,
+                     lambda m: m.group(1) + (str(top) if int(m.group(2)) > top else m.group(2)), t, count=1)
+        if new != t:
+            f.set(i, new)
+            n += 1
+    return n
 
 
 def trait_level_walls(lines):

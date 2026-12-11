@@ -409,6 +409,73 @@ class NewFactionFixesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             edit(ModData(self.root), "test", "alpha", {"denari": 1234})
 
+    def _wall_mod(self, subterfuge):
+        self.set_strat("Aaron Alphid, named character, leader, age 40, ,",
+                       "Aaron Alphid, named character, leader, age 40, , subterfuge %d," % subterfuge)
+        mod = ModData(self.root)
+        return mod, mod.campaign_file("test", "descr_strat.txt")
+
+    def _touch(self, mod, strat, lower=None):
+        plan = Plan(mod, "w", "w", {})
+        g = plan.edit(strat)
+        for i in range(len(g.raw)):
+            if lower and "subterfuge" in g.text(i):
+                g.set(i, g.text(i).replace("subterfuge 0", "subterfuge %d" % lower))
+        g.set(len(g.raw) - 1, g.text(len(g.raw) - 1) + " ")
+        return plan
+
+    def test_a_wall_the_mod_had_does_not_stop_a_write(self):
+        """A faction rename refused - 'Belenus subterfuge attribute(20) is greater than the maximum permitted
+        level(10)' - a value the mod had before, not made by the write. The mod's own wall is said in Preview and
+        offered to be set to 10, never a refusal; one the write makes is offered too, refused only on Cancel."""
+        from campaign_editor import plan as P
+        from campaign_editor.strat import lower_character_walls
+        from campaign_editor.textio import WriteError
+        self.addCleanup(setattr, P, "ASK_LOWER", P.ASK_LOWER)
+        mod, strat = self._wall_mod(20)
+        plan = self._touch(mod, strat)
+        self.assertEqual(plan.crash_problems(), [])
+        self.assertTrue(any("already in the mod" in m and "subterfuge attribute(20)" in m for m in plan.wall_notes()))
+        asked = []
+        P.ASK_LOWER = [lambda p, new, was: asked.append((new, was)) or False]
+        plan.apply()                                            # written as it is: the modder's choice
+        self.assertEqual(asked[0][0], [])
+        self.assertIn("subterfuge 20", self.read("world", "maps", "campaign", "test", "descr_strat.txt"))
+        P.ASK_LOWER = [lambda p, new, was: True]
+        self._touch(ModData(self.root), strat).apply()
+        self.assertIn("subterfuge 10", self.read("world", "maps", "campaign", "test", "descr_strat.txt"))
+        # a wall the write makes: refused with no yes, written as 10 with one
+        plan = self._touch(ModData(self.root), strat, lower=None)
+        f = plan.files[strat]
+        for i in range(len(f.raw)):
+            if "subterfuge 10" in f.text(i):
+                f.set(i, f.text(i).replace("subterfuge 10", "subterfuge 15"))
+        self.assertIn("APPLY WILL ASK FIRST", plan.report())
+        P.ASK_LOWER = [lambda p, new, was: False]
+        with self.assertRaises(WriteError):
+            plan.apply()
+        P.ASK_LOWER = [lambda p, new, was: True]
+        plan.apply()
+        self.assertIn("subterfuge 10", self.read("world", "maps", "campaign", "test", "descr_strat.txt"))
+        self.assertTrue(any("set to the most" in m for _, m in plan.notes))
+        f = TextFile.from_bytes("descr_strat.txt", b"character\tA, named character, command 11, age 130, x 1, y 2\r\n")
+        self.assertEqual(lower_character_walls(f, "rome"), 2)
+        self.assertEqual(f.text(0), "character\tA, named character, command 10, age 120, x 1, y 2")
+
+    def test_a_thin_mods_first_copy_keeps_its_old_walls(self):
+        """A file read from the game's data and written as the mod's own for the first time: its walls were judged
+        against no file at all and every old one looked new - judged now on what the plan read."""
+        mod, strat = self._wall_mod(20)
+        plan = Plan(mod, "w", "w", {})
+        f = TextFile.load(strat)
+        mine = os.path.join(os.path.dirname(strat), "own", "descr_strat.txt")     # not on disk yet
+        f.path = mine
+        plan.originals[mine] = f.dump()
+        f.set(len(f.raw) - 1, f.text(len(f.raw) - 1) + " ")
+        plan.files[mine] = f
+        self.assertEqual(plan.crash_problems(), [])
+        self.assertTrue(plan.wall_notes())
+
 
 if __name__ == "__main__":
     unittest.main()

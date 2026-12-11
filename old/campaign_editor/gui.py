@@ -1016,6 +1016,8 @@ class App(tk.Tk):
         from . import plan as _plan
         _plan.WRITTEN.append(lambda bdir, p: self.after_idle(lambda: self._written(bdir, p)))
         _plan.BEFORE.append(self._own_folder_first)
+        _plan.ASK_LOWER.append(self._ask_lower_walls)
+        self._walls_kept = set()                     # mods whose old walls the modder chose to keep (this session)
         self._own_folder_asked = set()
         self._own_folder_wanted = set()              # roots the modder chose to leave clean (his own mod folder first)
         self.status_line = ttk.Label(srow, anchor="w", justify="left")
@@ -5115,6 +5117,35 @@ class App(tk.Tk):
         self.load()
         self.status.set("%d untouched copies of the game's files taken out of the mod (backup made - Restore puts "
                         "them back); the game reads its own." % len(found))
+
+    def _ask_lower_walls(self, plan, new, was):
+        """A write meets characters' values the original exe does not take (a skill over 10, Rome's age over 120 - it
+        stops at the start): one click sets them to the most it takes, in this write. Made by this write: 'Set to 10
+        and write' or Cancel (refused as before). The mod's own from before: set them, or write as it is (not asked
+        again for that mod in this session)."""
+        from . import gui_util
+        import threading
+        if threading.current_thread() is not threading.main_thread():
+            return False
+        key = os.path.normcase(os.path.abspath(plan.mod.data))
+        if not new and key in self._walls_kept:
+            return False
+        said = "\n".join("    " + w.split(": ", 1)[-1] for w in (new or was))
+        if new:
+            text = ("This write would leave values the original game exe does not take - the game stops at the start "
+                    "with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, Rome's age 120) in this "
+                    "write? A backup is made first; Undo this write puts everything back. (REX / M2EX read on and take "
+                    "a skill over 10 as 10 anyway.)" % said)
+            choices = ["Set to 10 and write", "Cancel"]
+        else:
+            text = ("Your mod already has values the original game exe does not take (not made by this change) - the "
+                    "game stops at the start with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, "
+                    "Rome's age 120) in this write too?" % said)
+            choices = ["Set to 10 and write", "Write as it is"]
+        pick = gui_util.ask_choice(self, APP, text, choices, default=0, cancel=1)
+        if pick != 0 and not new:
+            self._walls_kept.add(key)
+        return pick == 0
 
     def _own_folder_first(self, plan):
         """Before the first write into a mod the editor did not make (the game's own data, a downloaded mod - no

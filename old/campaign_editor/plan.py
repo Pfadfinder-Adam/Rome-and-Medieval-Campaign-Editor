@@ -22,6 +22,11 @@ WRITTEN = []
 # asked before every write, nothing written yet: fn(the plan) may raise WriteError to stop it (the window's 'make your
 # own mod folder first?' - asked once per mod the editor did not make)
 BEFORE = []
+# asked when a write meets character values over the original exes' walls (a skill over 10, Rome's age over 120) that
+# the game itself would take at their most: fn(the plan, the new ones, the ones the mod had) -> True = set them to the
+# most in this write and go on; False = as before (the new ones refused, the old ones written as they are). The window
+# offers 'Set to 10 and write' (no window: nothing asked)
+ASK_LOWER = []
 
 class _Owned(dict):
     """A dict of paths whose keys are the mod's own places: a file of the game's data under a mod that holds only
@@ -340,7 +345,10 @@ class Plan:
         self.stale_sounds()
         lines = []
         bad = self.crash_problems()
-        if bad:                                     # said in Preview, not only when Apply is pressed (a report)
+        if bad and set(bad) <= set(self._walls()[0]) and self.lowerable_walls():
+            lines += ["APPLY WILL ASK FIRST - the original game exe could not read it; Apply offers to set these to "
+                      "the most it takes (a skill 10, Rome's age 120):"] + ["    " + m for m in bad] + [""]
+        elif bad:                                   # said in Preview, not only when Apply is pressed (a report)
             lines += ["APPLY WILL REFUSE THIS - the game could not read it:"] + ["    " + m for m in bad] + [""]
         by = {}
         for rel, msg in self.notes:
@@ -349,7 +357,7 @@ class Plan:
             lines.append(rel or "(files)")
             for msg in by[rel]:
                 lines.append("    " + msg)
-        warnings = list(self.warnings) + [("", m) for m in self.tile_notes()]
+        warnings = list(self.warnings) + [("", m) for m in self.tile_notes() + self.wall_notes()]
         ro = self.readonly_note()
         if ro:
             warnings.append(("", ro))
@@ -425,27 +433,66 @@ class Plan:
 
     def _wall_problems(self, changed):
         """The original exes' walls this write would cross (none with REX / M2EX): a character's skill over 10,
-        Rome's age over 120, a trait with more than 10 levels - each a Script Error, the game stops."""
+        Rome's age over 120, a trait with more than 10 levels - each a Script Error, the game stops. One the mod
+        has already is its own: said by wall_notes, not refused (a faction rename was stopped by a skill of 20 the
+        mod had before)."""
+        return self._walls()[0]
+
+    def _walls(self):
+        """(new, had): the original exes' walls in the descr_strat.txt / export_descr_character_traits.txt this run
+        changes - those the write would make, those the files had before (judged on what the plan read, also for a
+        thin mod's file written as its own copy for the first time). ([], []) with REX / M2EX: they read on (they log
+        the Script Error and take a skill as 10)."""
         from .limits import engine_of, game_kind
         from .strat import character_walls, trait_level_walls
         if engine_of(self.mod):
-            return []
-        out, kind = [], game_kind(self.mod)
-        for path, f in self.files.items():
-            if path not in changed:
+            return [], []
+        new, was, kind = [], [], game_kind(self.mod)
+        for path in self.changed_files():
+            f = self.files.get(path)
+            if f is None:
                 continue
             base = os.path.basename(path).lower()
-            old = TextFile.load(path).texts() if os.path.exists(path) else []
+            old = TextFile.from_bytes(path, self.originals[path]).texts() if path in self.originals else []
             if base == "descr_strat.txt":
                 had = set(character_walls(old, kind))
-                for w in [w for w in character_walls(f.texts(), kind) if w not in had][:8]:
-                    out.append("descr_strat.txt: the game stops ('%s'); the original exe takes no more" % w)
+                for w in character_walls(f.texts(), kind):
+                    (was if w in had else new).append("descr_strat.txt: the game stops ('%s'); the original exe "
+                                                      "takes no more" % w)
             elif base == "export_descr_character_traits.txt":
                 had = set(trait_level_walls(old))
-                for name, n in [w for w in trait_level_walls(f.texts()) if w not in had]:
-                    out.append("%s: the trait %s has %d levels - the game stops ('Too many levels for trait(%s). Max "
-                               "is 10.')" % (base, name, n, name))
-        return out
+                for name, n in trait_level_walls(f.texts()):
+                    (was if (name, n) in had else new).append(
+                        "%s: the trait %s has %d levels - the game stops ('Too many levels for trait(%s). Max is "
+                        "10.')" % (base, name, n, name))
+        return new[:8], was[:8]
+
+    def wall_notes(self):
+        """The walls the mod had before this write (not refused - its own): plain words for Preview."""
+        return ["already in the mod, the original exe stops there: %s" % w.split(": ", 1)[-1]
+                for w in self._walls()[1]]
+
+    def lowerable_walls(self):
+        """Whether every wall this run's files cross is a character's value the game itself would take at its
+        most (a skill 10, Rome's age 120) - what 'Set to the most' fixes; a trait's levels are not."""
+        new, was = self._walls()
+        return bool(new or was) and all(w.startswith("descr_strat.txt:") for w in new + was)
+
+    def lower_walls(self):
+        """Every character value over the original exes' walls in this run's descr_strat.txt files set to the most
+        they take, in this same write (its backup holds the old file, Undo puts it back). Returns how many."""
+        from .limits import game_kind
+        from .strat import lower_character_walls
+        n = 0
+        for path in self.changed_files():
+            f = self.files.get(path)
+            if f is not None and os.path.basename(path).lower() == "descr_strat.txt":
+                k = lower_character_walls(f, game_kind(self.mod))
+                if k:
+                    self.note(f, "%d value(s) over the original exe's walls set to the most it takes (a skill 10, "
+                                 "Rome's age 120)" % k)
+                n += k
+        return n
 
     def _engine_takes(self, names):
         """REX / M2EX place another faction's army standalone on a taken tile (their reader);
@@ -470,8 +517,15 @@ class Plan:
         return out
 
     def _no_empty_army(self):
-        """Refused before anything is written: what crash_problems names (Preview has said it already)."""
+        """Refused before anything is written: what crash_problems names (Preview has said it already). Characters'
+        values over the original exes' walls - new or the mod's own - are offered to be set to the most they take
+        first (ASK_LOWER), when nothing else stops the write."""
         bad = self.crash_problems()
+        new, was = self._walls()
+        if set(bad) <= set(new) and self.lowerable_walls():      # nothing else stops it: one click puts it right
+            if any(fn(self, new, was) for fn in list(ASK_LOWER)):
+                self.lower_walls()
+                bad = self.crash_problems()
         if bad:
             raise WriteError("\n".join(bad) + "\n\nNothing was changed.")
 
