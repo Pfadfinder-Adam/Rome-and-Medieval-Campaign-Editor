@@ -419,6 +419,7 @@ def _delete(plan, campaign, gone, waste=()):
             plan.notes.append((_shown(mod, path), "%s: all its land goes off the map with the cut" % region))
     if paint:
         plan.patch_tga(path, paint)
+    _own_maps_follow(plan, campaign, path, gone, waste)
     for folder in {os.path.dirname(path), os.path.join(mod.data, "world", "maps", "base")}:
         plan.delete(os.path.join(folder, "map.rwm"), "the game rebuilds it from the changed map on the next start")
     # descr_regions.txt: a wasteland's settlement line says so (no line moves); then the other blocks go, bottom up
@@ -450,7 +451,9 @@ def _delete(plan, campaign, gone, waste=()):
         sp = mod.campaign_file(c, "descr_strat.txt")
         if sp and sp not in done:
             done.add(sp)
-            _strat(plan, sp, sorted(gone), tiles, tag, {r: (None if r in waste else gone[r][0]) for r in gone})
+            # the rebels on a town's tile: the town's tile on that campaign's own map when it has one
+            _strat(plan, sp, sorted(gone), tiles if c == campaign else mod.city_tiles(c), tag,
+                   {r: (None if r in waste else gone[r][0]) for r in gone})
         hp = mod.campaign_file(c, "descr_harvests.txt")
         if hp and hp not in done and out:
             done.add(hp)
@@ -495,6 +498,72 @@ def _delete(plan, campaign, gone, waste=()):
             if key not in seen:
                 seen.add(key)
                 _comment_script(plan, sp, names)
+
+
+def _own_maps_follow(plan, campaign, path, gone, waste=()):
+    """A campaign that reads this descr_regions.txt but has a map_regions.tga of its own (vanilla Medieval II's
+    norman_prologue: base's descr_regions, its own map) follows the deletion on its map too: a colour left there
+    that no region of descr_regions.txt has any more is land of no region ('cannot find this pixel colour in the
+    region_db', 'Region has no descr_regions.txt entry'). The region's land there goes to its neighbour on that map
+    with the longest border (one that stays), else to the region that takes its land here; a wasteland's town and
+    port pixels take its own colour."""
+    mod = plan.mod
+    regions = mod.regions(campaign)
+    waste = set(waste)
+    leaving = {r for r in gone if r not in waste}
+    done = {os.path.normcase(os.path.abspath(path))}
+    for c in sharing(mod, campaign)[1:]:
+        cp = mod.campaign_file(c, "map_regions.tga")
+        key = os.path.normcase(os.path.abspath(cp)) if cp else None
+        if not cp or key in done:
+            continue
+        done.add(key)
+        paint = {}
+        from .mapedit import ports
+        tiles, harbour = mod.city_tiles(c), ports(mod, c)
+        for region in sorted(gone):
+            if region in waste:
+                px = [tuple(p) for p in (tiles.get(region), harbour.get(region)) if p]
+                paint.update({xy: regions[region]["colour"] for xy in px})
+                continue
+            px = region_pixels(mod, c, region)
+            if not px:
+                continue                            # not on that map
+            to = next((r for r, _ in neighbours(mod, c, region) if r not in leaving), None)
+            if to is None and gone[region][0] and gone[region][0] not in leaving:
+                to = gone[region][0]
+            if to is None:                          # an island there: the nearest region that stays (an exclave)
+                to = _nearest_staying(mod, c, px, leaving)
+            if to is None:
+                plan.warn(None, "%s: the land of %s on its own map_regions.tga has no region left to go to - paint "
+                                "it to a region there (land of no region stops the game)" % (c, region))
+                continue
+            paint.update({xy: regions[to]["colour"] for xy in px})
+            plan.notes.append((_shown(mod, cp), "%d tile(s) of %s -> %s (%s's own map)" % (len(px), region, to, c)))
+        if paint:
+            plan.patch_tga(cp, paint)
+
+
+def _nearest_staying(mod, campaign, px, leaving):
+    """The region that stays whose land on the campaign's map lies nearest to the pixels px (a search outward from
+    them), or None."""
+    from collections import deque
+    img = mod.region_map(campaign)
+    by_colour = mod.region_colours(campaign)
+    seen = set(px)
+    todo = deque(px)
+    while todo:
+        x, y = todo.popleft()
+        for dx, dy in N4:
+            n = (x + dx, y + dy)
+            if n in seen or not (0 <= n[0] < img.width and 0 <= n[1] < img.height):
+                continue
+            seen.add(n)
+            r = by_colour.get(img.get(*n))
+            if r and r not in leaving:
+                return r
+            todo.append(n)
+    return None
 
 
 def _harvests(plan, path, region, tag):
@@ -708,7 +777,14 @@ def wasteland_town(plan, campaign, region, xy, name, owner="slave", label=None):
 
 
 def _names_known(plan, campaign, name, label=None, missing="the name shows as its key"):
-    """The name in the campaign's lookup and its label in the names text (each added only when missing)."""
+    """The name in the campaign's lookup and its label in the names text (each added only when missing) - and in
+    those of every campaign reading the same descr_regions.txt (the game looks up every region's and town's name
+    in the campaign's own names text)."""
+    for c in sharing(plan.mod, campaign):
+        _names_known_one(plan, c, name, label, missing)
+
+
+def _names_known_one(plan, campaign, name, label=None, missing="the name shows as its key"):
     mod = plan.mod
     lk = mod.campaign_file(campaign, "descr_regions_and_settlement_name_lookup.txt")
     if lk:

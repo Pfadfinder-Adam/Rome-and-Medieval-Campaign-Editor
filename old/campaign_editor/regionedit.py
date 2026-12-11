@@ -377,6 +377,13 @@ def apply_regions(plan, campaign, painted, new_regions):
         plan.note(f, "labels for %s" % ", ".join(r["name"] for r in new_regions))
     else:
         plan.warn(None, "no %s_regions_and_settlement_names.txt found - the new names show as keys" % campaign)
+    # another campaign reading the same descr_regions.txt (vanilla Medieval II's norman_prologue reads base's) looks
+    # every region's and town's name up in its own names text too
+    from .regiondelete import _names_known_one, sharing
+    for c in sharing(mod, campaign)[1:]:
+        for r in new_regions:
+            _names_known_one(plan, c, r["name"], r.get("label") or None)
+            _names_known_one(plan, c, r["settlement"], r.get("settlement_label") or None)
     # descr_strat: a settlement for an owner; without one the game makes a rebel village
     sf = plan.edit(mod.campaign_file(campaign, "descr_strat.txt"))
     for r in new_regions:

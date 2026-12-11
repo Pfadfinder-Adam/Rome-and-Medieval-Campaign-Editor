@@ -18,6 +18,22 @@ POINT_BRUSHES = ("pen", "shape", "smooth", "pull", "push")       # the coast bru
 
 
 
+class KeptInt(tk.IntVar):
+    """A whole number typed in a box (the brush's size, the strength): while the box is empty or holds a letter, the
+    last good number - a stroke on the map then never stops on 'expected integer'."""
+
+    def __init__(self, master=None, value=1, name=None):
+        super().__init__(master, value, name)
+        self._good = int(value)
+
+    def get(self):
+        try:
+            self._good = int(super().get())
+        except (tk.TclError, ValueError):
+            pass
+        return self._good
+
+
 class _FeatureLookup:
     """map_features read tile by tile where asked ({(x, y): colour}.get), black for an empty tile or off the picture."""
 
@@ -68,7 +84,7 @@ class TerrainEditor(ttk.Frame):
         self._paint_end = ttk.Frame(top)                 # the Paint radios of the tab on show go before it
         self._paint_end.pack(side="left", padx=(8, 0))
         ttk.Label(self._paint_end, text="brush").pack(side="left")
-        self.v_brush = tk.IntVar(value=1)
+        self.v_brush = KeptInt(value=1)
         self.v_brush.trace_add("write", lambda *_: self._brush_changed())     # typed too, not only the arrows
         self._brush_box = ttk.Spinbox(self._paint_end, from_=1, to=24, width=3, textvariable=self.v_brush,
                                       command=lambda: setattr(self.view, "brush", self.v_brush.get()))
@@ -98,8 +114,8 @@ class TerrainEditor(ttk.Frame):
         self.palette.pack(fill="x")
         self.v_colour = tk.StringVar()
         self.v_tool = tk.StringVar(value="raise")       # the heights brush
-        self.v_strength = tk.IntVar(value=4)
-        self.v_level = tk.IntVar(value=40)
+        self.v_strength = KeptInt(value=4)
+        self.v_level = KeptInt(value=40)
         self.v_coast = tk.StringVar(value="shape_land")    # the land / sea brushes: the shape brush first
         self.v_coast.trace_add("write", lambda *_: self._coast_mode())
         self.v_coast_region = tk.StringVar(value=NEAREST)
