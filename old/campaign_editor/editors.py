@@ -1238,9 +1238,9 @@ def room_for(f, kind, block, place, level, key, limits, pending=0, mod=None):
     cap = GAME_CAPS.get((kind, k))
     if cap and have >= cap:
         from .limits import engine_of
-        if not (mod is not None and engine_of(mod)):   # REX / M2EX take it and ignore past 3 (Check mod files says so)
+        if not (mod is not None and engine_of(mod)):   # REX keeps 9, M2EX 3, the rest ignored (Check mod files says so)
             return "the original game takes at most %d '%s' lines - more stops it (REX / M2EX not found beside the " \
-                   "game; they keep 3 and ignore the rest)" % (cap, k)
+                   "game; REX keeps 9 and M2EX 3, the rest ignored)" % (cap, k)
     return None
 
 

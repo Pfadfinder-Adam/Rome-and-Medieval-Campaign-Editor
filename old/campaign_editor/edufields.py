@@ -93,7 +93,7 @@ ONE = {
     "accent": "Medieval II: the accent of its voice",
     "banner": "Medieval II: a banner it carries - two words: the kind (faction, holy or unit) and the banner's name "
               "(main_infantry, crusade, templars...); the line may repeat",
-    "officer": "an officer's model (up to three officer lines)",
+    "officer": "an officer's model (up to three officer lines; Rome with REX keeps nine)",
     "ship": "the ship it sails, if it is one",
     "engine": "its siege engine",
     "mounted_engine": "Medieval II: an engine it rides, like a war wagon",
@@ -184,7 +184,7 @@ FORMS = {
     "accent": "an accent name   (Medieval II)",
     "banner": "faction|holy|unit  name   (Medieval II; a space between; the line may repeat)",
     "soldier": "model, men, extras, mass[, radius, height]   (commas between)",
-    "officer": "model   (0-3 lines)", "ship": "ship type   (ship units only)",
+    "officer": "model   (0-3 lines, 0-9 with REX)", "ship": "ship type   (ship units only)",
     "engine": "engine type   (siege units only)", "mounted_engine": "engine type   (Medieval II cavalry, before mount)",
     "animal": "wardogs | pigs   (handler units only)", "mount": "mount type   (cavalry only)",
     "mount_effect": "class-or-mount +N, class-or-mount -N   (commas between; up to three)",

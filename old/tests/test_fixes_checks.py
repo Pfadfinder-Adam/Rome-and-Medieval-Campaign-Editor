@@ -1,0 +1,60 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""Fixes of Check the mod, the unit readers, Found on Load, the log reader, the family tree, the license window, the
+Game Interface's own pictures, the tiny mod and the garrison editor - each on a tiny mod in a temp folder."""
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from campaign_editor.minimod import EDU, make as make_minimod, write   # noqa: E402
+from campaign_editor.moddata import ModData                          # noqa: E402
+
+
+class FixesTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_minimod(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def _game(self, exe="REX.exe", medieval2=False):
+        """A game folder with the engine's exe and its own data, and self.root's copy as the mod HLR."""
+        game = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, game)
+        write(os.path.join(game, exe), "exe")
+        if medieval2:
+            write(os.path.join(game, "medieval2.exe"), "exe")
+            write(os.path.join(self.root, "data", "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        shutil.copytree(os.path.join(self.root, "data"), os.path.join(game, "data"))
+        hlr = os.path.join(game, "HLR")
+        shutil.copytree(self.root, hlr)
+        return game, hlr
+
+    def _edu(self, root, text):
+        write(os.path.join(root, "data", "export_descr_unit.txt"), text)
+
+    # ---- C1: REX keeps 9 officers ----
+    def test_rex_keeps_nine_officers(self):
+        from campaign_editor.check import check_mod
+        from campaign_editor.limits import officers_kept
+        game, hlr = self._game()
+        five = "type\t\tmany\ndictionary\tmany\n" + "officer\tx\n" * 5 + "ownership\talpha\n\n"
+        self._edu(hlr, EDU + "\n" + five)
+        mod = ModData(hlr)
+        self.assertEqual(officers_kept(mod), 9)
+        self.assertNotIn("officer lines", check_mod(mod, "test"))
+        self._edu(hlr, EDU + "\n" + five.replace("officer\tx\n" * 5, "officer\tx\n" * 10))
+        report = check_mod(ModData(hlr), "test")
+        self.assertIn("more than 9 officer lines - REX keeps the first 9", report)
+        self.assertIn("Kept: 9 officers per unit", report)
+        self.assertEqual(officers_kept(ModData(self.root)), 3)          # no engine: the game's own 3
+
+
+if __name__ == "__main__":
+    unittest.main()

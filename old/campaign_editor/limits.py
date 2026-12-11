@@ -68,7 +68,7 @@ HARD_LIMITS = {
 # cultures, model etc. limits"), HLR's 750 regions under REX. Factions stay a number of their own (max_factions).
 # Not named anywhere: building chains, levels, hidden resources - those keep the original's number as a note.
 # A key is here ONLY when the game's code shows it lifted; lifted() lifts
-# nothing else (officers 3, rebel unit types 20, army 20 / 40 stay - the source keeps them).
+# nothing else (officers - 3, REX 9 -, rebel unit types 20, army 20 / 40 stay - the source keeps them).
 _LIFTS = {
     "regions": "lifted by REX / M2EX (REGION_ID int32, region arrays grow)",
     "map_size": "lifted by REX / M2EX (map coordinates int16, about 32767)",
@@ -210,6 +210,12 @@ def engine_of(mod):
     if m2 and rex:
         return "M2EX.exe" if game_kind(mod) == "medieval2" else "REX.exe"
     return "M2EX.exe" if m2 else "REX.exe"
+
+
+def officers_kept(mod):
+    """How many officer lines of a unit the game keeps: 3 (the original exes stop past it, M2EX keeps the first 3 and
+    ignores the rest), 9 with REX (Rome)."""
+    return 9 if engine_of(mod) == "REX.exe" and game_kind(mod) == "rome" else 3
 
 
 def engine_report(mod):

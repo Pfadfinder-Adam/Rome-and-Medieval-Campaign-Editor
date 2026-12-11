@@ -325,11 +325,13 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(m)
     if len(unit_problems) > 12:
         bad("... and %d more export_descr_unit.txt problem(s) of the same kinds (the game stops at the start on each)" % (len(unit_problems) - 12))
-    if engine_of(mod):                              # REX / M2EX keep 3 officers and ignore the rest
-        many = officers_over(mod.load(mod.file("edu")).texts())
+    if engine_of(mod):                              # REX keeps 9 officers, M2EX 3, the rest ignored
+        from .limits import officers_kept
+        kept = officers_kept(mod)
+        many = officers_over(mod.load(mod.file("edu")).texts(), kept)
         if many:
-            say("    note: %d unit(s) with more than 3 officer lines - %s keeps the first 3 and ignores the rest "
-                "(a log line, no stop), e.g. %s" % (len(many), engine_of(mod)[:-4], ", ".join(many[:3])))
+            say("    note: %d unit(s) with more than %d officer lines - %s keeps the first %d and ignores the rest "
+                "(a log line, no stop), e.g. %s" % (len(many), kept, engine_of(mod)[:-4], kept, ", ".join(many[:3])))
     no_card = [u.type for u in units if u.category != "non_combatant" and not unit_card(mod, u)]
     if no_card:                                     # not a crash: logs/missing_images.txt + the generic card
         say("    note: %d unit(s) without a card of their own - the game shows its generic card (and lists them in "
@@ -985,9 +987,9 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     """[(message, fault)] - the counts against the game's limits: factions against the engine's own
     max_factions (limits.faction_limit), the rest against the original exe's hard limits
     (limits.HARD_LIMITS). Over a limit is a fault on the original exe; with REX / M2EX beside the data only what
-    the engine keeps is said: officers 3, rebel unit types 20, stacks 20
+    the engine keeps is said: officers 3 (REX 9), rebel unit types 20, stacks 20
     / 40 - the rest grows."""
-    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind
+    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind, officers_kept
     kind = game_kind(mod)
     hard = HARD_LIMITS.get(kind, {})
     lim = faction_limit(mod)
@@ -999,8 +1001,8 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     if engine:                  # REX / M2EX: what the engine lifts grows; what it keeps is said
         out = [("LIMITS with %s beside the game: regions, map size, units, religions, building "
                 "chains, levels, hidden resources - no limit; max_factions follows the factions on every Apply. "
-                "Kept: 3 officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
-                "stacks of 20 (40 with the Army Size option)" % engine[:-4], False)]
+                "Kept: %d officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
+                "stacks of 20 (40 with the Army Size option)" % (engine[:-4], officers_kept(mod)), False)]
         big = big_stacks(mod, campaign)
         if big:
             how = ("Options > Game Settings > Army Size = 40 units, before a NEW campaign" if kind != "rome" else
