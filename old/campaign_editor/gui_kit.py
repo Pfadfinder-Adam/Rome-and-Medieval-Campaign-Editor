@@ -266,10 +266,13 @@ class TextWindow:
         band.pack(fill="x")
         self.head = tk.Label(band, text=what, font=("", 13, "bold"), background=band["background"],
                              foreground="#ffffff", anchor="w")
-        self.head.pack(fill="x", padx=12, pady=(10, 0))
-        self.about = tk.Label(band, text=about, background=band["background"], foreground="#ffffff",
-                              wraplength=660, justify="left", anchor="w")
-        self.about.pack(fill="x", padx=12, pady=(2, 10))
+        self.head.pack(side="left", padx=(12, 0), pady=10)
+        # what the text is for and where it is written: on a '?' beside the title, not read every time (the user)
+        self.about = tk.Label(band, text=" ? ", font=("", 11, "bold"), background=band["background"],
+                              foreground="#ffffff", cursor="question_arrow")
+        self.about.pack(side="left", pady=10)
+        from .gui_util import Tip
+        Tip(self.about, about, width=520)
         frm = ttk.Frame(self.win, padding=12)
         frm.pack(fill="both", expand=True)
         box = ttk.Frame(frm)
