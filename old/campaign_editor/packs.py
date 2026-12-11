@@ -1513,15 +1513,18 @@ def unclash_files(mod, manifest, files):
     return files, moved
 
 
-def known_skeletons(mod):
-    """The skeletons the game knows for this mod (lower case). The game reads ONE route: the animation set (pack +
-    skeletons) when one loads - then descr_skeleton.txt is not read at all - else descr_skeleton.txt; the types of
-    descr_skeleton_ex.txt come on top of either. A name only in descr_skeleton.txt while a set loads is unknown to
-    the game ('references skeleton ... which does not exist in animDB'), and the battle crashes."""
-    from .animations import skeletons
+def known_skeletons(mod, exact=False):
+    """The skeletons the game knows for this mod (lower case; exact: as written, letter case kept). The game reads
+    ONE route: the animation set (pack + skeletons) when one loads - then descr_skeleton.txt is not read at all -
+    else descr_skeleton.txt; the types of descr_skeleton_ex.txt come on top of either. A name only in
+    descr_skeleton.txt while a set loads is unknown to the game ('references skeleton ... which does not exist in
+    animDB'), and the battle crashes."""
+    from .animations import _skeleton_table
     from . import animpacks
-    out = animpacks.skeleton_names(mod) if animpacks.loaded_set(mod) is not None else set(skeletons(mod))
-    return out | set(skeletons(mod, "descr_skeleton_ex.txt"))
+    loaded = animpacks.loaded_set(mod)
+    out = set(loaded.skeletons()) if loaded is not None else set(_skeleton_table(mod, "descr_skeleton.txt"))
+    out |= set(_skeleton_table(mod, "descr_skeleton_ex.txt"))
+    return out if exact else {k.lower() for k in out}
 
 
 def _put_blocks(plan, manifest, owners):

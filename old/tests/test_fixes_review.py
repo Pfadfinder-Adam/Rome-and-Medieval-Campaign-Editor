@@ -76,6 +76,22 @@ class ReviewTest(unittest.TestCase):
         plan.apply()
         self.assertIn("texture\t\talpha, ", read(os.path.join(troot, "data", "descr_model_battle.txt")))
 
+    def test_check_names_a_skeleton_only_descr_skeleton_has_while_an_animation_set_loads(self):
+        """Check read descr_skeleton.txt AND the loaded animation set together: a model naming a skeleton only
+        descr_skeleton.txt has was 'fine', but while a set loads the game never reads that file - the battle
+        stopped ('does not exist in animDB') and Check said nothing."""
+        from campaign_editor.check import skeleton_problems
+        from tests.test_fixes_bring_units import _make_anim_set
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, "descr_model_battle.txt"),
+              "type\t\tm1\nskeleton\t\tfs_hc_swordsman\n\ntype\t\tm2\nskeleton\t\tfs_swordsman\n")
+        write(os.path.join(d, "descr_skeleton.txt"), "type\t\tfs_hc_swordsman\nanim\t\tstand\tx.cas\n\n")
+        self.assertEqual(skeleton_problems(ModData(self.root)), [("m2", ["fs_swordsman"])])
+        _make_anim_set(os.path.join(d, "animations"), ["fs_swordsman"])
+        self.assertEqual(skeleton_problems(ModData(self.root)), [("m1", ["fs_hc_swordsman"])])
+        write(os.path.join(d, "descr_skeleton_ex.txt"), "type\t\tfs_hc_swordsman\nanim\t\tstand\tx.cas\n\n")
+        self.assertEqual(skeleton_problems(ModData(self.root)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

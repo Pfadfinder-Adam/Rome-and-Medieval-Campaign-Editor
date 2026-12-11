@@ -771,16 +771,14 @@ def ai_label_problems(mod, strat_f):
 
 
 def skeleton_problems(mod):
-    """[(model, [skeletons])] of descr_model_battle.txt naming a skeleton descr_skeleton.txt lacks - the game stops
-    at the start: "Unable to find skeleton '...'" (a report: models brought from a mod with animations of its
-    own). [] when no descr_skeleton.txt is read. Names compared EXACTLY, letter case too: the engine finds a
-    skeleton by its RESOURCE_ID (report R-20261022-948516)."""
-    from .animations import _skeleton_table
-    from .animpacks import loaded_set
+    """[(model, [skeletons])] of descr_model_battle.txt naming a skeleton the game does not load for this mod - the
+    game stops at the start: "Unable to find skeleton '...'" (models brought from a mod with animations of its
+    own). The game reads ONE route (packs.known_skeletons): the animation set when one loads - then
+    descr_skeleton.txt is not read -, else descr_skeleton.txt, with descr_skeleton_ex.txt on top. [] when none is
+    read. Names compared EXACTLY, letter case too: the engine finds a skeleton by its RESOURCE_ID."""
     from .models import TEXT_FILE
-    from .packs import _block_lines, type_blocks
-    loaded = loaded_set(mod)
-    known = set(_skeleton_table(mod, "descr_skeleton.txt")) | (set(loaded.skeletons()) if loaded else set())
+    from .packs import _block_lines, known_skeletons, type_blocks
+    known = known_skeletons(mod, exact=True)
     path = mod.find(TEXT_FILE)
     if not known or not path:
         return []
