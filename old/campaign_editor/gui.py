@@ -182,12 +182,15 @@ ADD-ONS
   Who may sack: only the player, everyone, hordes (factions without a town), picked factions.
 
 THE BOTTOM BAR
-  Report a bug / Suggest: a problem (with the logs, your names cut out - Show what is sent) or an idea, a few
+  Undo, Redo, Preview Changes, Apply on the left; how many changes wait beside them (a press shows them).
+  The game's button on the right: one press starts the game with the loaded mod; its arrow picks the game and
+    the mod to work on, or makes a new mod. Tools and the links (GitHub, Discord, YouTube) are in the menu bar.
+  Report: a problem (with the logs, your names cut out - Show what is sent) or an idea, a few
     words and screenshots go to the author in one click, no account needed. The author's answer comes back
     to its tab Answers to my reports ("(1 new)" on the button) - reply there with Send the answer.
     Log / Save logs (zip): the same zip to send yourself.
-  Start the game (green, beside Tools): the game with the loaded mod - its own start script, else the
-    engine's line (REX -mod:<name>, M2EX --features.mod=mods/<name>). Apply your changes first.
+  The game's button: its own start script, else the engine's line (REX -mod:<name>,
+    M2EX --features.mod=mods/<name>). Apply your changes first.
 
 KEYS
   Ctrl+Z undo, Ctrl+Y redo    Ctrl+P preview    Ctrl+S apply    F5 load again    F1 this help
@@ -200,8 +203,8 @@ THE GAMES
 
 SUPPORT
   The tool is free. If it helps you, a coffee keeps new features coming:
-  https://ko-fi.com/pfadfinder  (Support me on... > Ko-fi)
-  https://github.com/sponsors/Pfadfinder-Adam  (Support me on... > GitHub Sponsors)
+  https://ko-fi.com/pfadfinder  (Help > Support on Ko-fi)
+  https://github.com/sponsors/Pfadfinder-Adam  (Help > Support on GitHub Sponsors)
 """
 
 _showerror = messagebox.showerror
@@ -1050,45 +1053,27 @@ class App(tk.Tk):
         # the writing buttons on the left, the rest on the right; a window too narrow for one row wraps them button by
         # button onto the next rows (gui_util.flow) - never one over another, never one hidden past the edge
         bar = self.bottom_bar
-        self.b_preview = ttk.Button(bar, text="Preview changes", command=self.preview)
-        self.b_preview.pack(side="left", padx=(0, theme.BUTTON_GAP))
-        self.b_create = ttk.Button(bar, text="Create faction", command=self.create)
-        self.b_create.pack(side="left", padx=(0, theme.BUTTON_GAP))
+        # the bottom bar as the new window has it: the writing buttons on the left (Undo, Redo, Preview Changes,
+        # Apply), how many changes wait, the message in the middle, Report and the game with its mod on the right -
+        # ONE button starts it, its arrow picks the game and the mod (the mod list moved here from the top row).
+        # Tools and the links (GitHub, Discord, YouTube, Support) are in the window's menu bar.
         self.b_undo = ttk.Button(bar, text="Undo", command=self.undo, takefocus=0)
         self.b_undo.pack(side="left", padx=(0, theme.BUTTON_GAP))
         self.b_redo = ttk.Button(bar, text="Redo", command=self.redo, takefocus=0)
         self.b_redo.pack(side="left", padx=(0, theme.BUTTON_GAP))
-        # the right side, packed from the right edge: the money places in ONE drop-down like Tools (the user,
-        # a report: 'Support me on...' over the places, each in its own colour), then each link in its
-        # own colour (Discord's blue, YouTube's red, GitHub's grey - white words in either look)
-        support = ttk.Menubutton(bar, text="\u2665 Support me on...", style="Support.TMenubutton", cursor="hand2")
-        smenu = tk.Menu(support, tearoff=False)
-        for label, (colour, deep), command in (
-                ("\u2615 Ko-fi", theme.COLOURED["Kofi.TButton"], self.support),
-                ("\u2665 GitHub Sponsors", theme.COLOURED["Sponsor.TButton"], lambda: self.open_link(SPONSORS))):
-            smenu.add_command(label=label, command=command, background=colour, foreground="#ffffff",
-                              activebackground=deep, activeforeground="#ffffff")
-        from .gui_util import menu_button
-        menu_button(support, smenu)
-        support.pack(side="right", padx=(theme.BUTTON_GAP, 0))
-        links = [(support, "The places where you can support the work on the editor: Ko-fi (donations), GitHub "
-                           "Sponsors (monthly or one-time).")]
-        for text, style, url, say in (
-                ("YouTube", "YouTube.TButton", YOUTUBE, "The editor's videos: what it does and how."),
-                ("Discord", "Discord.TButton", DISCORD, "Our Discord server: questions, help, ideas and news."),
-                ("GitHub", "GitHub.TButton", None, "The editor's page: downloads and the changes of every version. "
-                                                   "When a newer version is out, it turns green with its number.")):
-            b = ttk.Button(bar, text=text, style=style, cursor="hand2",
-                           command=self.support if url == KOFI else (lambda u=url: self.open_link(u)) if url
-                           else self.open_github)
-            b.pack(side="right", padx=(theme.BUTTON_GAP, 0))
-            links.append((b, say))
-        self.b_github = links[-1][0]
-        self.b_report = ttk.Button(bar, text="Report a bug / Suggest", style="Report.TButton",
-                                   command=self.once("report", self.send_report))
-        self.b_report.pack(side="right", padx=(theme.BUTTON_GAP, 0))
-        tools = ttk.Menubutton(bar, text="Tools")
-        menu = tk.Menu(tools, tearoff=False)
+        self.b_preview = ttk.Button(bar, text="Preview Changes", command=self.preview)
+        self.b_preview.pack(side="left", padx=(0, theme.BUTTON_GAP))
+        self.b_create = ttk.Button(bar, text="Apply", command=self.create)
+        self.b_create.pack(side="left", padx=(0, theme.BUTTON_GAP))
+        # how many pieces of work wait for Apply; a press shows them (Preview Changes)
+        st = ttk.Style(self)
+        st.configure("Flat.TButton", relief="flat", borderwidth=0, padding=(4, 2))
+        st.map("Flat.TButton", relief=[("active", "groove")])
+        self.b_count = ttk.Button(bar, text="No changes", style="Flat.TButton", command=self.preview, takefocus=0,
+                                  cursor="hand2")
+        self.b_count.pack(side="left", padx=(0, theme.BUTTON_GAP))
+        menubar = tk.Menu(self)
+        menu = tk.Menu(menubar, tearoff=False)
         # grouped by what one comes for, each group under a grey heading (not a junk drawer of everything)
         def head(text):
             menu.add_separator()
@@ -1121,18 +1106,36 @@ class App(tk.Tk):
                          foreground=theme.ink("#c00000"))       # red: it deletes for good (asked twice)
         # a menu entry has no hover box: the status line says what it is while the mouse is on it
         menu.bind("<<MenuSelect>>", lambda e, m=menu: self._menu_hint(m))
-        from .gui_util import menu_button
-        menu_button(tools, menu)
-        tools.pack(side="right", padx=(theme.BUTTON_GAP, 0))
-        # the game with the loaded mod, one press away - in sight beside Tools, green, a button like the others
-        play = ttk.Button(bar, text="\u25b6 Start the game", command=self.start_game, style="Play.TButton",
-                          cursor="hand2")
+        menubar.add_cascade(label="Tools", menu=menu)
+        help_menu = tk.Menu(menubar, tearoff=False)
+        help_menu.add_command(label="Help", command=self.once("show_help", self.show_help))
+        help_menu.add_command(label="Report a Bug / Suggest...", command=self.once("report", self.send_report))
+        help_menu.add_separator()
+        help_menu.add_command(label="GitHub Page", command=self.open_github)
+        self._github_item = help_menu.index("end")
+        help_menu.add_command(label="Discord", command=lambda: self.open_link(DISCORD))
+        help_menu.add_command(label="YouTube", command=lambda: self.open_link(YOUTUBE))
+        help_menu.add_separator()
+        help_menu.add_command(label="\u2615 Support on Ko-fi", command=self.support)
+        help_menu.add_command(label="\u2665 Support on GitHub Sponsors", command=lambda: self.open_link(SPONSORS))
+        self._help_menu = help_menu
+        menubar.add_cascade(label="Help", menu=help_menu)
+        self.configure(menu=menubar)
+        self.b_github = None
+        # the game with the loaded mod: one press starts it, the arrow beside it picks the game and the mod
+        self.play_more = ttk.Button(bar, text="\u25be", width=2, style="Play.TButton", cursor="hand2",
+                                    command=self.play_list)
+        self.play_more.pack(side="right", padx=(0, 0))
+        play = ttk.Button(bar, text="\u25b6 Game", command=self.start_game, style="Play.TButton", cursor="hand2")
         play.pack(side="right", padx=(theme.BUTTON_GAP, 0))
         self.play_button = play
+        self.b_report = ttk.Button(bar, text="Report", style="Report.TButton",
+                                   command=self.once("report", self.send_report))
+        self.b_report.pack(side="right", padx=(theme.BUTTON_GAP, 0))
         flow(bar)
         from .gui_util import tip
-        for b, say in links:
-            tip(b, say + " Opens in your browser.")
+        tip(self.b_report, "Report a bug or send an idea: the logs go with it (your names cut out - Show what is sent).")
+        tip(self.play_more, "Pick the game and the mod to work on (and to start).")
         tip(play, "Starts the game with the mod that is loaded - the button names it (amber when no mod is loaded: "
                   "the game's own campaign starts): its own start script (New mod folder writes "
                   "Start_<name>.bat), else the line the engine's own start scripts use (REX.exe -mod:<name>, "
@@ -1224,12 +1227,12 @@ class App(tk.Tk):
             return
         self._release = (number, url)
         try:
-            self.b_github.configure(text="GitHub (new %s)" % number, style="GitHubNew.TButton")
-        except tk.TclError:
+            self._help_menu.entryconfigure(self._github_item, label="GitHub Page (new %s)" % number)
+        except (tk.TclError, AttributeError):
             return
         if fresh:
-            self.status.set("A new version of the editor is out: %s - 'GitHub (new %s)' opens its page." % (
-                number, number))
+            self.status.set("A new version of the editor is out: %s - Help > 'GitHub Page (new %s)' opens its page."
+                            % (number, number))
 
     def open_github(self):
         """The editor's page on GitHub - or, when a newer version is out, that release's page."""
@@ -2723,14 +2726,54 @@ class App(tk.Tk):
         except Exception:
             game, mod = None, None
         if not game:
-            text, style = "\u25b6 Start the game", "Play.TButton"
+            text, style = "\u25b6 Game", "Play.TButton"
         else:
-            text = "\u25b6 Start %s - %s" % (game, mod or "no mod")
+            game = {"Rome Remastered": "Remastered", "Barbarian Invasion": "Rome"}.get(game, game)    # as the new window
+            text = "\u25b6 %s: %s" % (game, mod) if mod else "\u25b6 %s" % game
             style = "Play.TButton" if mod else "PlayNoMod.TButton"
         try:
             b.configure(text=text, style=style)
+            self.play_more.configure(style=style)
         except tk.TclError:
             pass
+
+    def play_list(self):
+        """The arrow beside the game's button: every game folder known, under each its mods (the one loaded ticked),
+        the game itself, and '+ New Mod for ...'; a pick loads that mod (after asking when changes wait)."""
+        from . import launch
+        m = tk.Menu(self, tearoff=False)
+        here = os.path.normcase(os.path.abspath(self.mod.data)) if self.mod else ""
+        games = self.games(settings.get("game"))
+        if not games:
+            m.add_command(label="Choose Game Directory...", command=self.browse)
+        self._pick_mod = tk.StringVar(value=here)
+        for g in games:
+            try:
+                name = launch.what(os.path.join(g, "data"))[0] or os.path.basename(g)
+            except Exception:
+                name = os.path.basename(g)
+            m.add_command(label=name, state="disabled")
+            for label, d in list_mods(g):
+                own = label.startswith("(")
+                key = os.path.normcase(os.path.abspath(d))
+                m.add_radiobutton(label="No mod (the game itself)" if own else label, value=key,
+                                  variable=self._pick_mod, command=lambda d=d: self._play_pick(d))
+            m.add_command(label="+ New Mod for %s..." % name, command=self.new_mod)
+            m.add_separator()
+        m.add_command(label="Browse to a Data Folder...", command=self.browse)
+        b = self.play_button
+        m.update_idletasks()
+        h = m.winfo_reqheight()
+        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() - h)
+        self._play_menu = m
+
+    def _play_pick(self, d):
+        if self.mod and os.path.abspath(d) == os.path.abspath(self.mod.data):
+            return
+        if not self.may_drop("Load %s" % d):
+            return
+        self.v_path.set(d)
+        self.load()
 
     def start_game(self):
         """The bottom bar's Start the game: the game with the loaded mod (launch.start_line - its own start script,
@@ -2763,7 +2806,7 @@ class App(tk.Tk):
         notes = [w for s_, w in found if s_ is None]
         for w in notes:
             log.write("Start the game: note - %s" % w)
-        self.status.set("The game is starting: %s. %sSomething went wrong in it? Report a bug / Suggest sends the "
+        self.status.set("The game is starting: %s. %sSomething went wrong in it? Report sends the "
                         "game's log with it." % (how["words"], "".join("Note: %s. " % w for w in notes)))
 
     def support(self):
@@ -7114,11 +7157,11 @@ class App(tk.Tk):
         if work != "new" or self.editing() or self.map_only():
             # no faction chosen yet: only the map's changes can be written - said beside the work
             # bar, the buttons keep their usual names (the user found "map changes" puzzling)
-            return "Apply changes"
-        return "Create faction"
+            return "Apply"
+        return "Create Faction"
 
     def update_actions(self):
-        p, a = "Preview changes", self.apply_words()
+        p, a = "Preview Changes", self.apply_words()
         kept = len(self.session_parts()) if getattr(self, "mod", None) else 0
         if kept:                                       # the windows' changes kept for this one write
             a += "  (+%d kept)" % kept
@@ -7320,7 +7363,11 @@ class App(tk.Tk):
 
     def _mark_work(self):
         """A * on the work buttons that hold changes not written yet."""
-        keys = {k for k, _ in self.pending_parts()} if self.mod else set()
+        parts = self.pending_parts() if self.mod else []
+        keys = {k for k, _ in parts}
+        if getattr(self, "b_count", None) is not None:
+            n = len(parts)
+            self.b_count.configure(text="No changes" if not n else "1 change" if n == 1 else "%d changes" % n)
         for val, b in getattr(self, "work_buttons", {}).items():
             base = self.WORK_TITLES[val]
             mine = val in keys or val == "faction" and self.v_mode.get() in ("new", "edit") and "faction" in keys \
@@ -8090,7 +8137,7 @@ class App(tk.Tk):
             missing.append("no crash report in reports (fine if the game did not crash, or runs without REX)")
         log.write("Logs saved to %s: %s" % (out, ", ".join(names)))
         messagebox.showinfo(APP, "Saved %s\n\n%s%s\n\nYour names are cut out of the logs. Send this file - or use "
-                                 "Report a bug / Suggest, which sends it in one click." % (
+                                 "Report, which sends it in one click." % (
             out, "\n".join(names) or "(nothing found)", ("\n\n" + "\n".join(missing)) if missing else ""))
 
     def report_callback_exception(self, exc, val, tb):

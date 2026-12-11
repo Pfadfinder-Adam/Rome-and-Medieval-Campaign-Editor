@@ -172,6 +172,8 @@ class Look:
 
     def _menu_mapped(self, e):
         m = e.widget
+        if not isinstance(m, tk.Menu):        # a menu bar's own copy (a path Tk made, no Python widget): left as is
+            return
         try:
             end = m.index("end")
         except tk.TclError:
