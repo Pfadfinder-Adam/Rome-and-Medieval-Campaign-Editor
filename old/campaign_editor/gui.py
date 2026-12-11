@@ -6819,6 +6819,9 @@ class App(tk.Tk):
         way = self.way()
         if not leader and way == "map":
             raise ValueError("the faction needs a leader - pick a first name")
+        if way == "map" and not self.editing() and not self.chosen:
+            # said at once, not after the whole faction was made (a brought faction took minutes)
+            raise ValueError("pick at least one starting settlement (Towns on the map... on this tab)")
         if way == "event" and not self.v_way_region.get():
             raise ValueError("pick the region where it rises (Comes into the campaign)")
         if way in ("shadow", "revolt") and not self.v_way_of.get():

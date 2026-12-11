@@ -300,6 +300,23 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertIn("antioch", app.lbl_bring.cget("text"))
         self.assertEqual(errs, [])
 
+    def test_new_faction_with_no_starting_town_said_at_once(self):
+        """New Faction with no starting town picked: said only after the whole faction was built (minutes for a
+        brought faction). The form says it before anything is made."""
+        app = self._app()
+        errs = self._loaded(app)
+        app.v_work.set("new")
+        app.work_changed()
+        app.update()
+        app.v["template"].set("alpha")
+        app.v["name"].set("beta")
+        app.v["leader_first"].set("Boris")
+        app.chosen = []
+        with self.assertRaises(ValueError) as e:
+            app.gather()
+        self.assertIn("starting settlement", str(e.exception))
+        self.assertEqual(errs, [])
+
 
 if __name__ == "__main__":
     unittest.main()
