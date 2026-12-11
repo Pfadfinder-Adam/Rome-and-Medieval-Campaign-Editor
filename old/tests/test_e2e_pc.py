@@ -91,5 +91,25 @@ class LoadAnotherModTest(unittest.TestCase):
             app.destroy()
 
 
+class MergeKeptPartTest(unittest.TestCase):
+    def test_same_block_added_both_sides_an_empty_line_apart_is_written_once(self):
+        """Restore a write while a part is kept (the part: a town taken), then Apply: the town's settlement block
+        was written twice into descr_strat.txt - the restored file adds it after the empty line under 'denari',
+        the kept part right after 'denari'; two additions at different places were both kept."""
+        from campaign_editor.plan import merge_lines
+        block = ["settlement", "{", "\tregion B_R", "}"]
+        base = ["faction\talpha, balanced smith", "denari\t1000", "", "character\tAaron, named character"]
+        ours = base[:2] + block + base[2:]                    # after 'denari'
+        theirs = base[:3] + block + base[3:]                  # after the empty line
+        out = merge_lines(base, ours, theirs)
+        self.assertEqual(out.count("\tregion B_R"), 1)
+        self.assertEqual(out, theirs)
+        # two different armies given the same unit, lines apart: both stay
+        base = ["army", "unit\ta", "", "army", "unit\tb"]
+        ours = base[:2] + ["unit\tc"] + base[2:]
+        theirs = base + ["unit\tc"]
+        self.assertEqual(merge_lines(base, ours, theirs).count("unit\tc"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

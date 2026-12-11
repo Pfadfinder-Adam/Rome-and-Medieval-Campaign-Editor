@@ -961,6 +961,13 @@ def merge_lines(base, ours, theirs):
         return [(i1, i2, new[j1:j2]) for tag, i1, i2, j1, j2 in
                 difflib.SequenceMatcher(None, base, new, autojunk=False).get_opcodes() if tag != "equal"]
     mine, other = changes(ours), changes(theirs)
+    # the same lines added on both sides, only empty lines apart (a town taken twice: once after 'denari', once
+    # after the empty line under it - Restore with a kept part, then Apply, wrote its settlement block twice):
+    # one change, at theirs' place
+    mine = [(a1, a2, a_new) for a1, a2, a_new in mine
+            if not (a1 == a2 and any(b1 == b2 and b_new == a_new and b1 != a1 and
+                                     all(not base[k].strip() for k in range(min(a1, b1), max(a1, b1)))
+                                     for b1, b2, b_new in other))]
     for a1, a2, a_new in mine:
         for b1, b2, b_new in other:
             touch = max(a1, b1) < min(a2, b2) or (a1 == b1 and (a1 == a2 or b1 == b2)) or \
