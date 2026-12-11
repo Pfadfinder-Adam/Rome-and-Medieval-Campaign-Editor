@@ -327,7 +327,7 @@ class FieldTable(ttk.Frame):
 
 
 AS_LAND = "(as the land it is cut from)"
-FIELD_W = 44                     # characters: the Faction tab's short fields (names, AI, capital...)
+FIELD_W = 28                     # characters: the Faction tab's short fields (names, AI, capital...)
 
 
 def assets_dir():
@@ -519,6 +519,16 @@ class App(tk.Tk):
         # the form, or (a click on the Family tree button) the family tree in its place - folded away by default so
         # the form has the room (the user); the form scrolls in a low window
         from .gui_util import ScrollFrame
+        from .gui_kit import Section, SideList, IdentityBand
+        # the factions on the left (their colours and symbols; hides with its arrow), the faction's identity band
+        # over the form: one look, built from the window's shared parts (gui_kit)
+        self.faction_side = SideList(body, "Factions", self._side_picked)
+        self.faction_side.pack(side="left", fill="y", padx=(0, 8))
+        body = ttk.Frame(body)
+        body.pack(side="left", fill="both", expand=True)
+        self.faction_band = IdentityBand(body)
+        self.faction_band.pack(fill="x", pady=(0, 6))
+        self.faction_band.show()
         fbar = ttk.Frame(body)
         fbar.pack(fill="x", pady=(0, 4))
         self.b_family = ttk.Button(fbar, command=self.toggle_family)
@@ -537,10 +547,13 @@ class App(tk.Tk):
         # leader / heir and victory beside them, the long texts below across the whole width
         upper = ttk.Frame(left)
         upper.pack(fill="x")
-        lf = self.lf = ttk.LabelFrame(upper, text="New faction")
-        lf.grid(row=0, column=0, sticky="nw")
+        # two columns of about the same height, no empty corner (density): the faction on the left; its leader / heir,
+        # victory and the campaign-select pictures on the right; the two texts under them, side by side
+        self.lf = Section(upper, text="New faction")
+        self.lf.grid(row=0, column=0, sticky="nwe")
+        lf = self.lf.body
         side = ttk.Frame(upper)
-        side.grid(row=0, column=1, sticky="nwe", padx=(8, 0))
+        side.grid(row=0, column=1, sticky="nwe", padx=(14, 0))
         upper.columnconfigure(1, weight=1)
         texts = ttk.Frame(left)
         texts.pack(fill="x", pady=(6, 0))
@@ -732,43 +745,48 @@ class App(tk.Tk):
             "It starts dead: no towns, no leader, only its money (towns, armies and the leader above are not "
             "used); nonplayable."))
         self.way_changed()
-        ttk.Label(texts, text="Tooltip\n(faction icon)").grid(row=0, column=0, sticky="nw", padx=4)
-        self.t_descr = tk.Text(texts, width=34, height=2, wrap="word")
-        self.t_descr.grid(row=0, column=1, sticky="we", padx=4, pady=2)
-        self.rome_rows += [texts.grid_slaves(row=0, column=c)[0] for c in (0, 1)]
-        ttk.Label(texts, text="Full description\n(campaign screen)").grid(row=1, column=0, sticky="nw", padx=4)
-        self.t_long = tk.Text(texts, width=34, height=7, wrap="word")
-        self.t_long.grid(row=1, column=1, sticky="we", padx=4, pady=2)
-        texts.columnconfigure(1, weight=1)
-        # the boxes in the middle: as much room right of them as their labels take on the left
-        texts.bind("<Configure>", lambda e: texts.columnconfigure(
-            2, minsize=(texts.grid_bbox(0, 0, 0, 1) or (0, 0, 0, 0))[2]), add="+")
+        # the two texts side by side, each under its title (Rome's icon tooltip is short, the description long)
+        l_descr = ttk.Label(texts, text="Tooltip (faction icon)", font=("", 10, "bold"))
+        l_descr.grid(row=0, column=0, sticky="w", padx=(0, 4))
+        self.t_descr = tk.Text(texts, width=30, height=6, wrap="word", font="TkDefaultFont")
+        self.t_descr.grid(row=1, column=0, sticky="nswe", padx=(0, 7), pady=2)
+        self.rome_rows += [l_descr, self.t_descr]
+        ttk.Label(texts, text="Full description (campaign screen)", font=("", 10, "bold")).grid(
+            row=0, column=1, sticky="w", padx=(7, 0))
+        self.t_long = tk.Text(texts, width=60, height=6, wrap="word", font="TkDefaultFont")
+        self.t_long.grid(row=1, column=1, sticky="nswe", padx=(7, 0), pady=2)
+        texts.columnconfigure(0, weight=1)
+        texts.columnconfigure(1, weight=2)
+        from .gui_kit import fill_height
+        fill_height(lsf, [self.t_descr, self.t_long])
         # the campaign-select map and the leader's face (filled by ArtEditor.load_start - the Art tab's list leaves
         # them out): under Victory, in the room the short fields leave there (the user: 'an empty
         # rectangle - put the picture there'), packed below once Victory is
-        self.start_pics = ttk.LabelFrame(side, text="On the campaign-select screen", padding=4)
+        pics = Section(side, text="On the campaign-select screen")
+        self.start_pics = pics.body
 
         # --- leaders
-        lf2 = self.lf2 = ttk.LabelFrame(side, text="Leader and heir (names come from the faction's name list)")
-        lf2.pack(fill="x")
+        self.lf2 = Section(side, text="Leader and heir (names come from the faction's name list)")
+        self.lf2.pack(fill="x")
+        lf2 = self.lf2.body
         self.cb_names = []
         for r, who in enumerate(("leader", "heir")):
             ttk.Label(lf2, text=who.capitalize()).grid(row=r, column=0, sticky="w", padx=4, pady=2)
-            a = ttk.Combobox(lf2, textvariable=self.v[who + "_first"], width=16)
-            b = ttk.Combobox(lf2, textvariable=self.v[who + "_last"], width=16, state="readonly")   # the list's own
+            a = ttk.Combobox(lf2, textvariable=self.v[who + "_first"], width=14)
+            b = ttk.Combobox(lf2, textvariable=self.v[who + "_last"], width=14, state="readonly")   # the list's own
             a.grid(row=r, column=1, padx=2)
             b.grid(row=r, column=2, padx=2)
             ttk.Entry(lf2, textvariable=self.v[who + "_age"], width=4).grid(row=r, column=3, padx=2)
             self.cb_names.append((a, b))
-        ttk.Label(lf2, text="first name / surname / age - leave the heir empty for none").grid(
-            row=2, column=0, columnspan=4, sticky="w", padx=4)
-        # their titles (a modder's wish): Duke, King, Emperor, Grand Prince ... (titles.py)
+        hint(lf2, "First name / surname / age. Leave the heir empty for none.", width=400).grid(
+            row=0, column=4, sticky="w")
+        # their titles (a modder's wish, report #188): Duke, King, Emperor, Grand Prince ... (titles.py)
         tl = ttk.Frame(lf2)
         tl.grid(row=4, column=0, columnspan=4, sticky="w", padx=4, pady=(0, 4))
         for key, label in (("leader_title", "Leader's title"), ("heir_title", "heir's")):
             self.v[key] = tk.StringVar()
             ttk.Label(tl, text=label).pack(side="left", padx=(0 if key == "leader_title" else 8, 2))
-            ttk.Entry(tl, textvariable=self.v[key], width=24).pack(side="left")    # 'Gallic Faction Leader' whole (#267)
+            ttk.Entry(tl, textvariable=self.v[key], width=22).pack(side="left")    # 'Gallic Faction Leader' whole (#267)
         hint(tl, "What the game calls the faction's leader and heir. Medieval II: 'King %S' / 'Prince %S' in "
                  "text/expanded.txt ({EMT_<FACTION>_FACTION_LEADER_NAME}, _FACTION_HEIR_NAME; %S is his name) and a "
                  "former leader's title (_FORMER_FACTION_LEADER_TITLE) - only the word changes. Rome: the whole "
@@ -784,8 +802,8 @@ class App(tk.Tk):
         from .gui_wincond import VictoryBox
         self.victory = VictoryBox(side, on_change=self._victory_changed, before=self.remember)
         self.victory.app = self                 # its region lists can be picked on the map
-        self.victory.pack(fill="x", pady=(8, 0))
-        self.start_pics.pack(anchor="nw", fill="x", pady=(8, 0))
+        self.victory.pack(fill="x", pady=(10, 0))
+        pics.pack(fill="x", pady=(10, 0))
 
         # --- towns
         tf = ttk.LabelFrame(right, text="Starting settlements")
@@ -2220,6 +2238,70 @@ class App(tk.Tk):
         self.cb_template.set_names(names, self.shown_names())
         if not self.editing() and self.v["template"].get().strip() == "slave":
             self.v["template"].set("")
+        self._fill_side(names)
+
+    def _fill_side(self, names):
+        """The Factions list on the left: each faction with its colours and its own menu symbol, by the name players
+        see (the internal one when it has none)."""
+        from .gui_kit import chip, picture, symbol_path
+        from .recolour import faction_colours
+        try:
+            cols = faction_colours(self.mod)
+        except Exception:
+            cols = {}
+        self._faction_cols = cols
+        shown = self.shown_names()
+        self._side_images = []
+        rows = []
+        for n in names:
+            img = None
+            sp = symbol_path(self.mod, n, 24)
+            if sp:
+                img = picture(self, sp, (22, 22))
+            if img is None:
+                pc = cols.get(n, (None, None))
+                img = chip(self, pc[0], pc[1], 16)
+            self._side_images.append(img)
+            rows.append((n, shown.get(n) or n, img))
+        self.faction_side.set_rows(rows)
+        self.faction_side.select(self.v["template"].get().strip())
+        self._faction_look()
+
+    def _side_picked(self, faction):
+        """A click on the Factions list: the same as picking it in the form's own box."""
+        if faction == self.v["template"].get().strip():
+            return
+        self.v["template"].set(faction)
+        self.template_changed()
+        self.faction_side.select(self.v["template"].get().strip())   # it stayed on the one before: say so
+
+    def _faction_look(self):
+        """The identity band over the form: the faction picked, in its colours, with what it is in one line."""
+        if not hasattr(self, "faction_band"):
+            return
+        f = self.v["template"].get().strip()
+        if not f or not self.mod:
+            self.faction_band.show()
+            return
+        from .gui_kit import picture, symbol_path
+        pc = getattr(self, "_faction_cols", {}).get(f, (None, None))
+        prim = self.colours.get("primary") if self.editing() and self.colours.get("primary") else pc[0]
+        sec = self.colours.get("secondary") if self.editing() and self.colours.get("secondary") else pc[1]
+        sp = symbol_path(self.mod, f, 48)
+        sym = picture(self, sp, (44, 44)) if sp else None
+        name = self.v["display_name"].get().strip() or self.shown_names().get(f) or f
+        towns = len(self.chosen or [])
+        facts = ["%s" % f]
+        if self.v["culture"].get():
+            facts.append("culture %s" % self.v["culture"].get())
+        if towns:
+            facts.append("%d town%s, capital %s" % (towns, "" if towns == 1 else "s", self.v["capital"].get() or "-"))
+        if self.v["denari"].get():
+            facts.append("%s denari" % self.v["denari"].get())
+        facts.append("playable" if self.v_playable.get() else "not playable")
+        if not self.editing():
+            name = "New faction from %s" % name
+        self.faction_band.show(name, "   \u00b7   ".join(facts), prim, sec, sym)
 
     def mode_changed(self, read=True):
         """New faction (clone a template) or Edit faction (change one in place); read=False: the side's kept work is
@@ -5647,6 +5729,8 @@ class App(tk.Tk):
             self.refresh_chosen()
         if self.tab_name() in self.FACTION_TABS and self._family_open:     # the family tree open in the form's place
             self.family_editor.load()
+        self.faction_side.select(self.v["template"].get().strip())
+        self._faction_look()
         self.show_family_button()
         if self.mod is not None:
             from .culture import names as culture_names
