@@ -366,5 +366,34 @@ class RiverRings(Mini):
         self.assertFalse(any("ring with no river source" in m for m in found))
 
 
+class TerrainMinimapSpeed(unittest.TestCase):
+    def test_minimap_repaint_of_a_big_painted_area_takes_seconds(self):
+        """Terrain Preview / Apply after painting a big area: the minimap repaint looked for the nearest source tile
+        anew for every painted tile, ring after ring over the painted land (minutes on a big map). It looks once per
+        8 x 8 cell now; every painted tile still takes the pixels of the nearest tile of its own ground."""
+        import io
+        import time
+        from PIL import Image
+        from campaign_editor import terrain as T
+        W, H = 200, 120
+        pic = Image.new("RGB", (W * 2, H * 2))
+        pic.putdata([((x * 7) % 256, (y * 3) % 256, 90) for y in range(H * 2) for x in range(W * 2)])
+        buf = io.BytesIO()
+        pic.save(buf, format="TGA")
+        sea, land = next(iter(T.SEA)), (0, 128, 0)
+        changed = {(x, y) for x in range(10, 150) for y in range(10, 110)}
+
+        def kind_of(x, y):                       # the painted land's ground stands only far away, in one corner
+            return land if (x, y) in changed or (x > 190 and y > 110) else sea
+        t = time.time()
+        out = T.radar_painted(buf.getvalue(), W, H, kind_of, changed)
+        self.assertLess(time.time() - t, 3.0)
+        got = Image.open(io.BytesIO(out)).convert("RGB")
+        # a painted tile far from the corner took a corner tile's pixels (the only land of its ground)
+        corner = {pic.getpixel((px, py)) for px in range(2 * 190, 2 * W) for py in range(0, 2 * (H - 110))}
+        self.assertIn(got.getpixel((2 * 20, 2 * (H - 1 - 20))), corner)
+        self.assertNotEqual(got.getpixel((2 * 20, 2 * (H - 1 - 20))), pic.getpixel((2 * 20, 2 * (H - 1 - 20))))
+
+
 if __name__ == "__main__":
     unittest.main()

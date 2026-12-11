@@ -1277,20 +1277,33 @@ def radar_painted(data, map_w, map_h, kind_of, changed):
             by_kind.setdefault(k, {}).setdefault(key, []).append((x, y))
             by_sea[k in SEA].setdefault(key, []).append((x, y))
 
+    near_cell = {}
+
+    def candidates(buckets, cx, cy):
+        """The source tiles of the first ring of cells round cell (cx, cy) that holds any - the same for every tile
+        of the cell, so looked for once per cell and kept (looked for anew per tile, a big painted area took
+        minutes: the search went out ring after ring over the painted land for every tile of it)."""
+        key = (id(buckets), cx, cy)
+        if key not in near_cell:
+            got = []
+            for ring in range(0, max(map_w, map_h) // cell + 2):
+                for a in range(cx - ring, cx + ring + 1):
+                    for bb in (cy - ring, cy + ring) if ring else (cy,):
+                        got += buckets.get((a, bb), [])
+                    for bb in range(cy - ring + 1, cy + ring) if ring else ():
+                        if a in (cx - ring, cx + ring):
+                            got += buckets.get((a, bb), [])
+                if got:
+                    break
+            near_cell[key] = got
+        return near_cell[key]
+
     def nearest(buckets, x, y):
         if not buckets:
             return None
-        cx, cy = x // cell, y // cell
-        for ring in range(0, max(map_w, map_h) // cell + 2):
-            found = []
-            for a in range(cx - ring, cx + ring + 1):
-                for bb in (cy - ring, cy + ring) if ring else (cy,):
-                    found += buckets.get((a, bb), [])
-                for bb in range(cy - ring + 1, cy + ring) if ring else ():
-                    if a in (cx - ring, cx + ring):
-                        found += buckets.get((a, bb), [])
-            if found:
-                return min(found, key=lambda q: (q[0] - x) ** 2 + (q[1] - y) ** 2)
+        found = candidates(buckets, x // cell, y // cell)
+        if found:
+            return min(found, key=lambda q: (q[0] - x) ** 2 + (q[1] - y) ** 2)
         return None
     out = pic.copy()
     for x, y in sorted(changed):
