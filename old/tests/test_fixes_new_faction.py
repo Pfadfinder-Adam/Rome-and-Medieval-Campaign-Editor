@@ -371,6 +371,22 @@ class NewFactionFixesTest(unittest.TestCase):
         app.bring = None
         self.assertNotIn("Alfred", app.leader_pool().get("characters", []))
 
+    def test_leader_typed_for_a_faction_that_starts_with_none(self):
+        """Edit Faction: a leader / heir typed for a faction that starts with none (Medieval II's Mongols) was
+        dropped in silence. Its first named character with no role becomes the leader; with none left the editor
+        says to place a general first."""
+        from campaign_editor.edit import edit
+        sp = self.set_strat("character\tAaron Alphid, named character, leader, age 40",
+                            "character\tAaron Alphid, named character, male, age 40")
+        plan = edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Boris", "age": 33}})
+        s = Strat(plan.files[sp])
+        boris = [c for c in s.faction("alpha").characters if c.name == "Boris"]
+        self.assertEqual([c.role for c in boris], ["leader"])
+        self.assertIn("named character, male, leader, age 33", s.lines[boris[0].start])
+        with self.assertRaises(ValueError) as e:
+            edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Boris"}, "heir": {"name": "Aaron"}})
+        self.assertIn("no named character", str(e.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

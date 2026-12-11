@@ -822,17 +822,30 @@ def _moves(plan, f, campaign, faction=None, moves=None):
 def _people(plan, f, now):
     """New names (from the faction's own name list) and ages for leader and heir."""
     pool = plan.name_pool(plan.new) or {}
-    fb = Strat(f).faction(plan.new)
     for role in ("leader", "heir"):
         want, have = plan.opts.get(role), now.get(role)
-        if not want or not have:
+        if not want:
             continue
-        c = next((c for c in fb.characters if c.role == role), None)
+        fb = Strat(f).faction(plan.new)             # (a leader made just now has his role)
+        c = next((c for c in fb.characters if c.role == role), None) if have else None
+        made = False
         if c is None:
-            continue
+            # nobody has the role yet (Medieval II's Mongols start with no one): a typed name makes the faction's
+            # first named character with no role its leader / heir - the game reads the role only on a named
+            # character (it was dropped in silence)
+            if not (want.get("name") or "").strip():
+                continue
+            c = next((x for x in fb.characters if x.kind == "named character" and not x.role), None)
+            if c is None:
+                raise ValueError("%s: %s has no named character in descr_strat.txt to make its %s - the %s is a "
+                                 "general on the map. Put an army for %s on the Map first (right click > New army "
+                                 "here..., 'Make him a general' ticked), then name its %s here"
+                                 % (role, plan.new, role, role, plan.new, role))
+            m = re.search(r"\bage\s+(\d+)", f.text(c.start))
+            have, made = {"name": c.name, "age": int(m.group(1)) if m else None}, True
         name = (want.get("name") or have["name"]).strip()
         age = want.get("age") or have["age"]
-        if name == have["name"] and age == have["age"]:
+        if name == have["name"] and age == have["age"] and not made:
             continue
         from .namelists import _same, strat_name
         # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
@@ -846,6 +859,8 @@ def _people(plan, f, now):
             plan.warn(f, "%s: surname '%s' is not in %s's surname list - the game shows no surname%s"
                       % (role, rest, plan.new, SURNAME_WHY))
         line = f.text(c.start)
+        if made:                        # the role after the kind (and Medieval II's male / female), as the games write it
+            line = re.sub(r"(named character\s*,(?:\s*(?:male|female)\s*,)?)", r"\g<1> %s," % role, line, count=1)
         if name != have["name"]:
             from .family import rename_in_tree
             rename_in_tree(f, plan.new, have["name"], name)     # the tree names him too
