@@ -368,6 +368,28 @@ class ReviewTest(unittest.TestCase):
                  "superfaction romans_senate\ndenari\t5000\n")
         self.assertEqual([n for n, _ in headers_out_of_order(TextFile.load(p))], ["romans_julii"])
 
+    def test_new_climate_past_80_water_records_is_refused_without_the_extenders(self):
+        """New Climate from this...: past descr_water.txt's 80 records, the copied records that only take the
+        default water were left out - but a climate with no record falls back to the default water only with
+        REX / M2EX (the original exes never did). Without them the copy is refused in words."""
+        from unittest import mock
+        from campaign_editor import climatecopy as C
+        d = os.path.join(self.root, "data")
+        write(os.path.join(d, "descr_climates.txt"),
+              "climates\n{\n\tdry\n}\n\nclimate dry\n{\n\tcolour 102 45 145\n}\n")
+        recs = ["sea default\n{\n\tcolour 1 2 3\n}\n"]
+        recs += ["river other%d summer\n{\n\tparent river default\n}\n" % i for i in range(76)]
+        recs += ["%s dry summer\n{\n\tparent %s default\n}\n" % (k, k) for k in ("sea", "river")]
+        write(os.path.join(d, "descr_water.txt"), "\n".join(recs))
+        with mock.patch("campaign_editor.limits.engine_of", lambda m: None):
+            with self.assertRaises(ValueError) as e:
+                C.write_copy(Plan(ModData(self.root), "climate", "hot"), "dry", "hot", (1, 2, 3), "Hot", "medieval2")
+        self.assertIn("REX / M2EX", str(e.exception))
+        with mock.patch("campaign_editor.limits.engine_of", lambda m: "M2EX.exe"):
+            plan = Plan(ModData(self.root), "climate", "hot")
+            C.write_copy(plan, "dry", "hot", (1, 2, 3), "Hot", "medieval2")
+        self.assertTrue(any("not copied" in n for _, n in plan.notes))
+
 
 if __name__ == "__main__":
     unittest.main()

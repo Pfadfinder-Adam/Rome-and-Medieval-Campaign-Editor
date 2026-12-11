@@ -185,7 +185,9 @@ class NewClimateWater(Mini):
         self.assertEqual(len(C.water_records("\n".join(recs).split("\n"))), 78)
         mod = ModData(self.root)
         plan = Plan(mod, "climate", "hot")
-        C.write_copy(plan, "dry", "hot", (1, 2, 3), "Hot land", "medieval2")
+        from unittest import mock
+        with mock.patch("campaign_editor.limits.engine_of", lambda m: "M2EX.exe"):     # its default water
+            C.write_copy(plan, "dry", "hot", (1, 2, 3), "Hot land", "medieval2")
         plan.apply()
         mod = ModData(self.root)
         got = C.water_records(mod.load(mod.find("descr_water.txt")).texts())

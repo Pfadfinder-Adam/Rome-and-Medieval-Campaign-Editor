@@ -159,8 +159,9 @@ def _apply_places(f, places):
 
 
 # descr_water.txt holds at most 80 records in both games (the engine's water surface table): past that the records
-# lose their parents as the table grows (REX / M2EX too) and every battle crashes as the battlefield opens. A climate
-# with no record of its own takes '<type> default', so a record saying only 'parent <type> default' may go.
+# lose their parents as the table grows (REX / M2EX too) and every battle crashes as the battlefield opens. With REX
+# / M2EX a climate with no record of its own takes '<type> default', so a record saying only 'parent <type> default'
+# may go; the original exes have no such fallback (it never worked there), so there every record stays.
 WATER = "descr_water.txt"
 WATER_RECORDS = 80
 
@@ -200,6 +201,13 @@ def _water_places(plan, f, lines, places):
     over = have + len(places) - WATER_RECORDS
     if over <= 0:
         return places
+    from .limits import engine_of
+    if not engine_of(plan.mod):
+        raise ValueError("descr_water.txt would hold %d records, %d past the game's %d - every battle crashes as the "
+                         "battlefield opens. Without REX / M2EX the game has no default water for a climate with no "
+                         "record of its own, so none of the new climate's records can be left out: take %d record(s) "
+                         "out of descr_water.txt first, or run the mod with REX / M2EX"
+                         % (have + len(places), over, WATER_RECORDS, over))
     kept, left = [], 0
     for place in places:
         recs = water_records(place[1]) if len(place) == 2 else []
@@ -208,8 +216,8 @@ def _water_places(plan, f, lines, places):
         else:
             kept.append(place)
     if left:
-        plan.note(f, "%d water record(s) of the new climate not copied - they only took the default water, which a "
-                     "climate with no record gets anyway, and the file holds %d" % (left, WATER_RECORDS))
+        plan.note(f, "%d water record(s) of the new climate not copied - they only took the default water, which "
+                     "REX / M2EX give a climate with no record anyway, and the file holds %d" % (left, WATER_RECORDS))
     still = have + len(kept) - WATER_RECORDS
     if still > 0:
         plan.warn(f, "descr_water.txt will hold %d records, %d past the game's %d - a battle crashes as the "
