@@ -349,6 +349,25 @@ class ReviewTest(unittest.TestCase):
         self.assertIn(mine, plan.changed_files())
         self.assertEqual([p for p in plan.crash_problems() if "army needs" in p], [])
 
+    def test_rome_faction_head_lines_put_superfaction_after_the_dead_lines(self):
+        """Rome reads a faction block's head lines dead_until_resurrected, re_emergent, superfaction,
+        ai_do_not_attack_faction, denari - each once at its place. The editor put superfaction first: a Roman house
+        written to start dead came out 'superfaction' before 'dead_until_resurrected', which the game then does not
+        read, and the block stops there."""
+        from campaign_editor.strat import headers_out_of_order, ordered_header
+        from campaign_editor.textio import TextFile
+        got = ordered_header(["denari\t5000", "superfaction romans_senate", "ai_do_not_attack_faction slave",
+                              "re_emergent", "dead_until_resurrected"])
+        self.assertEqual(got, ["dead_until_resurrected", "re_emergent", "superfaction romans_senate",
+                               "ai_do_not_attack_faction slave", "denari\t5000"])
+        self.assertEqual(ordered_header(["denari 1", "dead_until_resurrected", "ai_label default"]),
+                         ["ai_label default", "dead_until_resurrected", "denari 1"])        # Medieval II as before
+        p = os.path.join(self.root, "s.txt")
+        write(p, "faction\tromans_julii, comfortable caesar\nsuperfaction romans_senate\ndead_until_resurrected\n"
+                 "denari\t5000\n\nfaction\tslave, balanced smith\ndead_until_resurrected\nre_emergent\n"
+                 "superfaction romans_senate\ndenari\t5000\n")
+        self.assertEqual([n for n, _ in headers_out_of_order(TextFile.load(p))], ["romans_julii"])
+
 
 if __name__ == "__main__":
     unittest.main()

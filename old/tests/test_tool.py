@@ -14810,8 +14810,9 @@ building smith
         self.assertGreater(sel.getpixel((2, 20))[0], sel.getpixel((2, 20))[2])          # gold, as the old one
 
     def test_new_faction_header_lines_in_the_games_order(self):
-        """A clone's first lines follow the template's in the games' order (every vanilla descr_strat: superfaction /
-        ai_label, dead_until_resurrected, re_emergent, denari, denari_kings_purse) - 0.29.1 put denari first and the
+        """A clone's first lines follow the template's in the games' order (Medieval II: ai_label,
+        dead_until_resurrected, re_emergent, denari, denari_kings_purse; Rome: dead_until_resurrected, re_emergent,
+        superfaction, denari) - 0.29.1 put denari first and the
         games then started the new faction without its towns ('Faction Destroyed' on turn 1, the test mod in both
         games). A faction made dead later goes after ai_label too; a mod already written so is found by Check mod
         files and put right by Load's set-up fix (only those lines move)."""
@@ -14824,7 +14825,7 @@ building smith
             text = fh.read()
         self.assertIn("faction\talpha, balanced smith\n", text)
         text = text.replace("faction\talpha, balanced smith\n",
-                            "faction\talpha, balanced smith\nsuperfaction slave\nai_label\tcatholic\n", 1)
+                            "faction\talpha, balanced smith\nai_label\tcatholic\nsuperfaction slave\n", 1)
         with open(sp, "w") as fh:
             fh.write(text)
         mod = ModData(self.root)
@@ -14833,7 +14834,7 @@ building smith
         s = Strat(plan.files[sp])
         fb = s.faction("beta")
         head = [l.strip() for l in s.lines[fb.start + 1:fb.end] if l.strip() and not l.startswith(";")][:3]
-        self.assertEqual([h.split()[0] for h in head], ["superfaction", "ai_label", "denari"])
+        self.assertEqual([h.split()[0] for h in head], ["ai_label", "superfaction", "denari"])
         self.assertEqual(headers_out_of_order(plan.files[sp]), [])
         from campaign_editor import emergence as E
         self.addCleanup(setattr, E, "is_bi", E.is_bi)
@@ -14844,7 +14845,7 @@ building smith
         s = Strat(later.files[sp])
         fb = s.faction("gamma")
         head = [l.strip().split()[0] for l in s.lines[fb.start + 1:fb.end] if l.strip() and not l.startswith(";")]
-        self.assertEqual(head[:5], ["superfaction", "ai_label", "dead_until_resurrected", "re_emergent", "denari"])
+        self.assertEqual(head[:5], ["ai_label", "dead_until_resurrected", "re_emergent", "superfaction", "denari"])
         # a new faction is no house of the template's master unless asked (#414: a clone of the Julii shared sight
         # and wars with a clone of the Brutii - both 'superfaction romans_senate')
         alone = build(ModData(self.root), "test", "alpha", "delta", {"start": {"regions": ["B_R"],
@@ -14857,8 +14858,8 @@ building smith
         # a mod written by 0.29.1 / 0.29.2: denari first - found and put right
         with open(sp) as fh:
             text = fh.read()
-        broken = text.replace("faction\tbeta, balanced smith\nsuperfaction slave\nai_label\tcatholic\ndenari\t777",
-                              "faction\tbeta, balanced smith\ndenari\t777\nsuperfaction slave\nai_label\tcatholic", 1)
+        broken = text.replace("faction\tbeta, balanced smith\nai_label\tcatholic\nsuperfaction slave\ndenari\t777",
+                              "faction\tbeta, balanced smith\ndenari\t777\nai_label\tcatholic\nsuperfaction slave", 1)
         self.assertNotEqual(broken, text)
         with open(sp, "w") as fh:
             fh.write(broken)

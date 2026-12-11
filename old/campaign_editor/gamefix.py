@@ -213,10 +213,10 @@ def problems(mod, on_load=False):
         if bad:
             out.append({"id": "faction_header", "file": sp, "blocks": bad,
                         "why": "%s's descr_strat.txt: the first lines of %s are out of the games' order (denari "
-                               "before superfaction / ai_label, or dead_until_resurrected after them) - the game then "
+                               "before ai_label, or superfaction before dead_until_resurrected) - the game then "
                                "starts the faction without its towns and it is destroyed on the first turn. Versions "
                                "0.29.1 and 0.29.2 of this tool wrote new factions so. The fix: the lines put in the "
-                               "games' order (superfaction / ai_label, dead_until_resurrected, re_emergent, denari, "
+                               "games' order (ai_label, dead_until_resurrected, re_emergent, superfaction, denari, "
                                "denari_kings_purse), nothing else changed."
                                % (camp, ", ".join(n for n, _ in bad))})
         from . import emergence

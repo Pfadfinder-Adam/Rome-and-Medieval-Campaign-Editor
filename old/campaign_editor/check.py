@@ -161,8 +161,8 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(why + "; Load offers to put it right")
     from .strat import headers_out_of_order
     for n, _ in headers_out_of_order(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))):
-        bad("%s: its first lines in descr_strat.txt are out of the games' order (denari before superfaction / "
-            "ai_label...) - the game starts it without its towns; Load offers to put them in order" % n)
+        bad("%s: its first lines in descr_strat.txt are out of the games' order (e.g. denari before ai_label, "
+            "or superfaction before dead_until_resurrected) - the game starts it without its towns; Load offers to put them in order" % n)
     from .strat import event_lines, faction_option_words, unlisted_factions
     from .strat import settlement_order_problems
     from .limits import engine_of as _eng
