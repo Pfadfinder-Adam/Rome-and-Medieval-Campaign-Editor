@@ -111,5 +111,30 @@ class MergeKeptPartTest(unittest.TestCase):
         self.assertEqual(merge_lines(base, ours, theirs).count("unit\tc"), 2)
 
 
+class FactionListCommaTest(unittest.TestCase):
+    def test_new_faction_in_a_list_that_ends_with_a_comma(self):
+        """New faction cloned from england on vanilla Medieval II: 'era 0 england, ..., sicily,' became
+        'sicily,, ce_test' - an empty entry in the unit's faction list."""
+        from campaign_editor import clone, minimod
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        data = minimod.make(os.path.join(tmp, "m"))
+        edu = os.path.join(data, "export_descr_unit.txt")
+        with open(edu, encoding="latin-1") as fh:
+            text = fh.read()
+        lines = text.split("\n")
+        k = next(i for i, x in enumerate(lines) if x.startswith("ownership"))
+        lines[k] = lines[k].rstrip() + ","
+        lines.insert(k + 1, "era 0\t\talpha,")
+        write(edu, "\n".join(lines))
+        plan = Plan(ModData(os.path.dirname(data)), "alpha", "zz")
+        clone.edu_ownership(plan)
+        got = plan.files[edu].dump().decode("latin-1")
+        self.assertNotIn(",,", got.replace(" ", ""))
+        self.assertIn("alpha, zz", got)
+
+
 if __name__ == "__main__":
     unittest.main()

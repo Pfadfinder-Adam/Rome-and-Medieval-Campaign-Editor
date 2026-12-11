@@ -781,7 +781,7 @@ def _put_sound_lists(plan, manifest, names):
                 continue
             line = f.text(best[0])
             code, sep, comment = line.partition(";")
-            f.set(best[0], code.rstrip() + ", " + new + ((" " + sep + comment) if sep else ""))
+            f.set(best[0], code.rstrip().rstrip(",").rstrip() + ", " + new + ((" " + sep + comment) if sep else ""))
             n += 1
     if n:
         plan.note(None, "the brought units added to %d line(s) of the sound texts beside the units they sound with "

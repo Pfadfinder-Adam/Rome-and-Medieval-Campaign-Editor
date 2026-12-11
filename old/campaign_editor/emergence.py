@@ -271,7 +271,7 @@ def set_way(plan, faction, way, of=None, both_ok=False):
         text = f.text(i)
         k = text.find(";")
         code, rest = (text[:k], text[k:]) if k >= 0 else (text, "")
-        f.set(i, code.rstrip() + ", " + words + ((" " + rest) if rest else ""))
+        f.set(i, code.rstrip().rstrip(",").rstrip() + ", " + words + ((" " + rest) if rest else ""))
 
     at = dict((n, i) for i, n in heads)
     if way == "event":

@@ -340,7 +340,7 @@ def edu_ownership(plan):
         if tk[:1] in (["ownership"], ["era"]) and t in tk[1:] and new not in tk:
             code = strip_comment(text)
             rest = text[len(code):]
-            f.set(i, code.rstrip() + ", " + new + (" " + rest if rest else ""))
+            f.set(i, code.rstrip().rstrip(",").rstrip() + ", " + new + (" " + rest if rest else ""))
             n += 1
     plan.note(f, "%d unit(s) now also owned by %s" % (n, new))
     if n == 0:
