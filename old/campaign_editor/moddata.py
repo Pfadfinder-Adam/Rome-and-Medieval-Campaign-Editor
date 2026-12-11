@@ -650,7 +650,8 @@ class ModData:
     def tile_problem(self, campaign, xy, kind, army, armies_at=()):
         """Why a character of this kind may not start on tile xy, or None.
         Admirals need sea; everyone else land without river, mountains or dense
-        forest (or a town); an army also a tile no other army holds."""
+        forest (or a town); an army also a tile no other army holds (a fort's or
+        watchtower's too); an agent alone no fort or watchtower."""
         img = self.region_map(campaign)
         x, y = xy
         if not (0 <= x < img.width and 0 <= y < img.height):
@@ -661,7 +662,9 @@ class ModData:
         if sea:
             return "that is sea"
         town = xy in set(self.city_tiles(campaign).values())
-        fort = next((x for x in self.forts(campaign) if x.xy == xy), None)
+        # an army may start in a fort or watchtower: the game puts it inside as it reads descr_strat; an agent alone
+        # stays refused
+        fort = None if army else next((x for x in self.forts(campaign) if x.xy == xy), None)
         if fort:
             return "a %s stands there%s" % (fort.kind, " (%s)" % fort.name if fort.name else "")
         if army and xy in armies_at:

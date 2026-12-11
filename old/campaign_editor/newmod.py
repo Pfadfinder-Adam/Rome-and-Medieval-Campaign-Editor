@@ -23,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import struct
 
 from .plan import BACKUP_DIRS
 
@@ -225,6 +226,12 @@ def create_mod(data_dir, name, copy_all=False, progress=None):
             if src:
                 shutil.copy2(src, os.path.join(target, "data", *RWM_DIR.split("/"), os.path.basename(src)))
                 stats["copied"] += 1
+    # a Medieval II mod kept in packs (a Kingdoms campaign: mods/americas/packs) names its packed files under its own
+    # folder ('mods/americas/data/...'); the game reads a mod's packs only under the mod's folder - copied as they
+    # were, the new mod found none of them and crashed at the start: each pack's names are moved to the new folder
+    scopes = None
+    if m2 and base_name:
+        scopes = tuple(os.path.relpath(d, game).replace(os.sep, "/") for d in (base_dir, target))
     try:
         starts = _m2_start(game, base_dir, base_name, name) if m2 else _bats(base_dir, base_name, name, game)
         for src_root, dst_root in sources:
@@ -245,6 +252,9 @@ def create_mod(data_dir, name, copy_all=False, progress=None):
                         names.append(name + n[len(base_name):])
                     for dn in names:
                         try:
+                            if scopes and n.lower().endswith(".pack") and \
+                                    _rescoped(src, os.path.join(out_dir, dn), scopes, stats):
+                                continue
                             _put(src, os.path.join(out_dir, dn), link_ok, stats)
                         except OSError as e:
                             # one file that will not copy (a path too long, a name the system cannot take - a
@@ -311,6 +321,22 @@ def unshare_caches(mod_dir):
                 except OSError:
                     pass
     return out
+
+
+def _rescoped(src, dst, scopes, stats):
+    """A pack whose files are named under the old mod folder written at dst with them under the new one: True when
+    written so (False: none of its names is under the old folder - copied as it is)."""
+    from .gamepacks import rescope_pack
+    try:
+        moved = rescope_pack(src, dst, *scopes)
+    except (OSError, ValueError, struct.error) as e:
+        raise OSError("%s: its files could not be named after the new folder (%s)" % (os.path.basename(src), e))
+    if not moved:
+        return False
+    stats["copied"] += 1
+    stats["bytes_copied"] += os.path.getsize(dst)
+    stats["packs_renamed"] = stats.get("packs_renamed", 0) + 1
+    return True
 
 
 def _put(src, dst, link_ok, stats):

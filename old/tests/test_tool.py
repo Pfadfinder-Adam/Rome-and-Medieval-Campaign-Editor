@@ -3390,7 +3390,7 @@ building smith
         block = {(1, 1): R, (2, 1): R, (1, 2): R, (2, 2): R}
         self.assertEqual(T.river_shapes(block), [("square", 1, 1)])
         ring = {(x, y): R for x in range(1, 5) for y in range(1, 5) if x in (1, 4) or y in (1, 4)}
-        self.assertEqual(T.river_shapes(ring), [("loop", 1, 1, 12)])
+        self.assertEqual(T.river_shapes(ring), [("ring", 1, 1, 12)])                 # no source on it
         self.assertEqual(T.river_shapes(ring, painted={(7, 7)}), [])                   # not this edit's
         self.assertEqual(T.river_shapes(joined), [])
         self.assertEqual(T.river_shapes({(x, y): R for x in range(3) for y in range(3)}),   # a solid 3 x 3: blocks only
@@ -22574,7 +22574,7 @@ building shrine
         aaron = s.faction("alpha").characters[0]
         self.assertFalse(any(l.startswith("fort") for l in s.lines[aaron.start:aaron.end]))  # not the leader's line
         self.assertIn((3, 1), s.taken_tiles())
-        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", True) or "")
+        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", False) or "")
 
     def test_town_garrison_beside_the_tile_and_rebel_captain_with_a_surname(self):
         """A rebel town with no army on its tile shows who stands beside it (outside the walls - a tester's mod showed

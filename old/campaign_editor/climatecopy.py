@@ -158,6 +158,66 @@ def _apply_places(f, places):
             f.insert(place[0], [x[:-1] if x.endswith("\r") else x for x in place[1]])
 
 
+# descr_water.txt holds at most 80 records in both games (the engine's water surface table): past that the records
+# lose their parents as the table grows (REX / M2EX too) and every battle crashes as the battlefield opens. A climate
+# with no record of its own takes '<type> default', so a record saying only 'parent <type> default' may go.
+WATER = "descr_water.txt"
+WATER_RECORDS = 80
+
+
+def water_records(lines):
+    """[(name, parent or None, only_parent)] of descr_water.txt's top blocks, in order."""
+    out, depth = [], 0
+    for raw in lines:
+        t = L._strip(raw)
+        if not t:
+            continue
+        w = t.replace("{", " ").replace("}", " ").split()
+        if depth == 0 and w:
+            out.append([" ".join(w), None, None])
+        elif depth > 0 and w and out:
+            rec = out[-1]
+            if w[0] == "parent" and rec[1] is None:
+                rec[1] = " ".join(w[1:])
+            rec[2] = (rec[2] is not False) and w[0] == "parent"
+        depth = max(0, depth + t.count("{") - t.count("}"))
+    return [(n, p, bool(only)) for n, p, only in out]
+
+
+def default_only(name, parent, only):
+    """A record that only takes its type's default water ('sea x summer { parent sea default }')."""
+    if not only or not parent:
+        return False
+    pw = parent.split()
+    return pw[-1] == "default" and name.split()[:1] == pw[:1]
+
+
+def _water_places(plan, f, lines, places):
+    """The copied water records kept inside the game's 80: past it, copies that only take the default water are left
+    out (vanilla Medieval II's 75 + a copy's 6 crashed every battle); a copy with water of its own is still written,
+    with a warning."""
+    have = len(water_records(lines))
+    over = have + len(places) - WATER_RECORDS
+    if over <= 0:
+        return places
+    kept, left = [], 0
+    for place in places:
+        recs = water_records(place[1]) if len(place) == 2 else []
+        if recs and default_only(*recs[0]) and left < over:
+            left += 1
+        else:
+            kept.append(place)
+    if left:
+        plan.note(f, "%d water record(s) of the new climate not copied - they only took the default water, which a "
+                     "climate with no record gets anyway, and the file holds %d" % (left, WATER_RECORDS))
+    still = have + len(kept) - WATER_RECORDS
+    if still > 0:
+        plan.warn(f, "descr_water.txt will hold %d records, %d past the game's %d - a battle crashes as the "
+                     "battlefield opens; take out %d record(s) that only say 'parent ... default'"
+                  % (have + len(kept), still, WATER_RECORDS, still))
+    return kept
+
+
 def write_copy(plan, source, new, colour, title=None, game=None):
     """The new climate new (colour (r, g, b); title: the name players read) made in plan as a copy of source, in
     every file of climatelib.FILES that names source. -> [(file, how many places)]."""
@@ -191,6 +251,8 @@ def write_copy(plan, source, new, colour, title=None, game=None):
             done.append((rel, 2))
             continue
         places = copy_places(lines, source, new, aliases)
+        if rel.lower() == WATER:
+            places = _water_places(plan, f, lines, places)
         if places:
             _apply_places(f, places)
             plan.note(f, "climate %s copied from %s (%d place(s))" % (new, source, len(places)))

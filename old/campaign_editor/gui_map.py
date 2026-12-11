@@ -957,7 +957,7 @@ class MapView(ttk.Frame):
             cw, ch = max(c.winfo_width(), 1), max(c.winfo_height(), 1)
             t = time.perf_counter()
             base = self._base()
-            st["flat"].set_picture(base)
+            st["flat"].set_picture(base, getattr(self.cmap, "hver", 0))     # painted in place: hver moves
             rows = []
             lines = self._shore_lines(cw, ch)
             if lines:

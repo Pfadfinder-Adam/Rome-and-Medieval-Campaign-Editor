@@ -245,6 +245,13 @@ class Map3DView(ttk.Frame):
         the file as it is."""
         app = self.app
         self._moved = dict(getattr(app, "place_moves", None) or {})     # towns / ports the Map moved, not written
+        # every character where the Map shows him (dragged, or carried by a moved town): the figures follow the Map's
+        # list, also when descr_strat below is the file (an army dragged out of its town, then the town dragged: its
+        # figure jumped back to the town's old tile)
+        for ch in (getattr(app, "_map_chars", None) or {}).values():
+            src = ch.get("from")
+            if src and ch.get("xy") and tuple(ch["xy"]) != tuple(src):
+                self._moved[("char", ch["faction"], ch["name"], tuple(src))] = tuple(ch["xy"])
         moved = tuple(sorted(self._moved.items())) or None
         try:
             from .plan import kept_texts
