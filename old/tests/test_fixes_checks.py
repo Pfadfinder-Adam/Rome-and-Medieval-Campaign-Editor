@@ -282,6 +282,30 @@ class FixesTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 eula.read("THIRD-PARTY-NOTICES")
 
+    # ---- D22: an own copy of a long UI object keeps its '_own' ----
+    LNT = ("<version>1.01</version>\r\n<texture>textures\\FE_texture1.tga\r\n  <path>textures</path>\r\n"
+           "  <region>logo\r\n    <left>0</left>\r\n    <top>36</top>\r\n    <right>489</right>\r\n"
+           "    <bottom>204</bottom>\r\n  </region>\r\n</texture>\r\n<layout>\r\n  <layout_width>1024</layout_width>\r\n"
+           "  <layout_height>768</layout_height>\r\n  <lpage>main_menu\r\n    <UI piece>main_single\r\n"
+           "      <identifier>UIP_MENU_BUTTON</identifier>\r\n      <Parameters>\r\n        <x>255</x>\r\n"
+           "        <y>256</y>\r\n        <width>513</width>\r\n        <height>38</height>\r\n"
+           "        <menu_id>new_game</menu_id>\r\n      </Parameters>\r\n"
+           "      <object_id>empty_push_button</object_id>\r\n    </UI piece>\r\n  </lpage>\r\n</layout>\r\n")
+
+    def test_own_copy_of_a_long_object_name_keeps_own(self):
+        from campaign_editor.lnt import Lnt
+        raw = self.LNT.encode("latin-1")
+        lnt = Lnt(raw)
+        x = lnt.piece("main_menu", "main_single")
+        stem = lnt.own_stem("main_menu", x["index"])
+        self.assertEqual(stem, "empty_push_button_own")                  # not cut back to the game object's name
+        obj, _ = lnt.own_picture("main_menu", x["index"], {"art": ("textures\\FE_texture1.tga", "logo")}, stem=stem)
+        self.assertEqual(obj, "empty_push_button_own")
+        self.assertEqual(lnt.piece("main_menu", "main_single")["object"], "empty_push_button_own")
+        lnt.back_to_game("main_menu", x["index"])                       # Back to the Game's Picture finds it
+        self.assertEqual(lnt.piece("main_menu", "main_single")["object"], "empty_push_button")
+        self.assertEqual(lnt.dump(), raw)
+
 
 if __name__ == "__main__":
     unittest.main()

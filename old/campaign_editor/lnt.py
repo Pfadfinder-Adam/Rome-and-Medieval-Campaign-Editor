@@ -459,10 +459,24 @@ class Lnt:
         return list(o["regions"]) if o and o["regions"] else ["art"]
 
     def own_stem(self, page, key):
-        """The name an own copy of the piece's UI object takes (<game object>_own[n], free)."""
+        """The name an own copy of the piece's UI object takes (<game object>_own[n], free). A long game object
+        (Medieval II's empty_push_button...) keeps its whole name and the '_own' (cut short, the copy would take the
+        game object's own name, and Back to the Game's Picture could not find the game's again); a name past the
+        engine's 32 letters is refused."""
         x = self.piece(page, key)
-        base = self.game_object(x["object"]) or x["object"] or x["name"]
-        return self.free_object_name(base + OWN)
+        base = re.sub(r"[^A-Za-z0-9_]", "_", self.game_object(x["object"]) or x["object"] or x["name"])
+        short = self.free_object_name(base + OWN)
+        if short.lower().startswith((base + OWN).lower()):
+            return short
+        taken = self.names_taken()
+        for n in range(1, 1000):
+            name = base + OWN + ("" if n == 1 else str(n))
+            if len(name) > NAME_MAX:
+                raise LntError("the UI object %s has too long a name for a copy of its own (the game keeps %d "
+                               "letters)" % (base, NAME_MAX))
+            if name.upper() not in taken:
+                return name
+        raise LntError("no free name for %s" % base)
 
     def own_picture(self, page, key, pics, shared=False, texture=None, stem=None):
         """A piece drawn with pictures of one's own, what it does kept: pics {state: (texture page, region)} - a
