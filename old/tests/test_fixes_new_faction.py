@@ -121,6 +121,22 @@ class NewFactionFixesTest(unittest.TestCase):
         with self.assertRaises(WriteError):
             plan.apply()
 
+    def test_clone_gets_a_captain_block_of_its_own(self):
+        """descr_character.txt shares one block among factions ('faction alpha, slave'): the new faction was added
+        to the shared list, and the factions past the last block showed a pink square for the captain's portrait
+        and card (the game gives them by the block's place). The new faction gets a block of its own."""
+        from campaign_editor import clone
+        write(os.path.join(self.d, "descr_character.txt"),
+              "type\t\tnamed character\nfaction\t\talpha, slave\ndictionary\t2\nstrat_model\tgeneral\n\n"
+              "type\t\tgeneral\nfaction\t\talpha, slave\ndictionary\t1\nstrat_model\tcaptain\n\n")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "gamma", {})
+        clone.faction_blocks(plan, "character", heads=("faction", "type"))
+        texts = plan.files[mod.file("character")].texts()
+        heads = [" ".join(t.split()[1:]) for t in texts if t.split()[:1] == ["faction"]]
+        self.assertEqual(heads, ["alpha, slave", "gamma", "alpha, slave", "gamma"])
+        self.assertEqual(texts.count("strat_model\tcaptain"), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

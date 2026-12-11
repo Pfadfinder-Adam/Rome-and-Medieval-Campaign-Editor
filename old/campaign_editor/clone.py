@@ -214,7 +214,7 @@ def faction_blocks(plan, key, braced=False, heads=("faction", "type")):
     while i < len(f):
         tk = tokens(f.text(i))
         if tk[:1] == ["faction"] and t in tk[1:]:
-            if len(tk) > 2:
+            if len(tk) > 2 and key != "character":
                 # "faction a, b, c": add the new name to the list
                 f.set(i, _replace_word(f.text(i), t, "%s, %s" % (t, new)))
                 count += 1
@@ -231,8 +231,15 @@ def faction_blocks(plan, key, braced=False, heads=("faction", "type")):
                         break
             else:
                 j = _block_end(f, i, heads)
+            # descr_character.txt: a block of its own even where the template shares one ("faction a, b, c") - the
+            # game gives a captain's card and portrait by the block's PLACE (block n gets captain_card /
+            # captain_portrait of faction n), so a faction past the last block got none: a pink square
             copy = list(f.raw[i:j])
-            copy[0] = _replace_word(copy[0], t, new)
+            if len(tk) > 2:
+                head = f.text(i)
+                copy[0] = f.make(head[:len(head) - len(head.lstrip())] + "faction " + new)
+            else:
+                copy[0] = _replace_word(copy[0], t, new)
             lead_blank = [] if f.text(j - 1).strip() == "" else [f.make("")]
             f.insert_raw(j, lead_blank + copy)
             i = j + len(copy) + len(lead_blank)
