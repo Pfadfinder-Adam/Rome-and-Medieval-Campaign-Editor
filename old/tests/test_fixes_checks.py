@@ -227,6 +227,29 @@ class FixesTest(unittest.TestCase):
               "</campaign_db>\n")
         self.assertEqual(family_age(ModData(self.root), "parent_to_child_min_age_diff"), 15)
 
+    # ---- C14: the game's log reader ----
+    def test_log_reader_stop_and_close_game(self):
+        from campaign_editor.gamelog import explain, verdict
+        info = "".join("00:00:01.%03d [system.rpt] [info] closing %d\n" % (100 + i, i) for i in range(200))
+        log = ("00:00:00.500 [data.invalid] [fatal] ERROR: src\\game\\thing.cpp(12): bad thing\n"
+               "Unable to load data/ui/x.texture\n" + info +
+               "00:00:01.400 [system.log] [info] close_game\n00:00:01.500 [system.rpt] [info] sprites_close()...\n")
+        v = verdict(log)
+        self.assertTrue(v["headline"].startswith("The game stopped"), v["headline"])     # not 'closed in the usual way'
+        self.assertIn("x.texture", v["headline"])
+        late = log.replace("00:00:01.400 [system.log] [info] close_game", "00:05:00.000 [system.log] [info] close_game")
+        self.assertIn("closed in the usual way", verdict(late)["headline"])           # the game ran on, then closed
+        # the same ASSERT again and again (REX: year_founded, once per town) - the game went on, no stop
+        rex = "".join("00:00:0%d.000 [core.assert] [fatal] ASSERT FAILED: src\\game\\world.cpp(99): year_founded\n"
+                      "   at Core::RetailAssertLog\n" % i for i in range(3))
+        rex += "00:00:05.000 [system.rpt] [info] sprites_close()...\n"
+        self.assertFalse(verdict(rex)["headline"].startswith("The game stopped"), verdict(rex)["headline"])
+        self.assertIn("Rome with REX goes on after it", explain("year_founded"))
+        # a region left with no town: the game crashes - not only Medieval II
+        said = explain("land region 'X' (id 3) has no owning faction")
+        self.assertIn("the game crashes", said)
+        self.assertNotIn("Medieval II", said)
+
 
 if __name__ == "__main__":
     unittest.main()
