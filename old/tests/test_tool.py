@@ -18484,8 +18484,8 @@ building smith
         self.assertEqual(ST.coverage_problems(), [])
         with open(os.path.join(os.path.dirname(campaign_editor.__file__), "gui.py"), encoding="utf-8") as fh:
             src = fh.read()                                   # read as text: the test job has no tkinter
-        tools = src[src.index('menu = tk.Menu(menubar'):src.index('menubar.add_cascade(label="Tools"')]
-        labels = _re.findall(r'add_command\(label="([^"]+)"', tools)
+        menus = src[src.index('add_menu("Mod", ['):src.index('add_menu("Help", [')]      # Mod, Check, Tools
+        labels = _re.findall(r'^\s+\("([^"]+)", self', menus, _re.M)
         labels += _re.findall(r'^TEST_MOD_LABEL = "([^"]+)"', src, _re.M)
         works = src[src.index("WORK_TITLES = {"):]
         labels += _re.findall(r'"\w+": "([^"]+)"', works[:works.index("}")])
