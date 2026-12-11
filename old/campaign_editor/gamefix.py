@@ -75,16 +75,28 @@ def papal_factions(mod):
     return out
 
 
-def locked_factions(mod, campaign):
+def unlock_all(mod):
+    """True when REX / M2EX run the mod with 'faction_unlock all' (descr_caps_ex.txt; the engines' default): the
+    unlockable list is playable from the start. 'earned' keeps the original games' unlocking."""
+    from .limits import caps_value, engine_of
+    return bool(engine_of(mod)) and (caps_value(mod, "faction_unlock", "all") or "").lower() not in ("earned",
+                                                                                                    "locked")
+
+
+def locked_factions(mod, campaign, unlocked=None):
     """The factions of a campaign the player cannot pick (unlockable / nonplayable) that could be opened - each with
-    a town at the start and none of KEEP_LOCKED."""
+    a town at the start and none of KEEP_LOCKED. Under REX / M2EX's 'faction_unlock all' (unlocked; None = as the
+    mod's engine says) the unlockable list is playable already and left out."""
     from .strat import Strat
     sp = mod.campaign_file(campaign, "descr_strat.txt")
     if not sp:
         return []
+    if unlocked is None:
+        unlocked = unlock_all(mod)
     s = Strat(mod.load(sp))
     towns = {fb.name: len(fb.settlements) for fb in s.factions}
-    shut = [n for lst in (s.unlockable, s.nonplayable) for _, n in (lst or {}).get("items", [])]
+    lists = (s.nonplayable,) if unlocked else (s.unlockable, s.nonplayable)
+    shut = [n for lst in lists for _, n in (lst or {}).get("items", [])]
     keep = KEEP_LOCKED | papal_factions(mod)
     return [n for n in shut if n not in keep and towns.get(n, 0) > 0]
 

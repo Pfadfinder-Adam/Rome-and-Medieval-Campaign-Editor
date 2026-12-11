@@ -196,6 +196,20 @@ class FixesTest(unittest.TestCase):
         write(os.path.join(game, "export", "vegetation", "distribution_maps", "area_a", "a.tga"), "x")
         self.assertNotIn("vegetation_source", ids())                   # the game's export folder counts too
 
+    # ---- C11: REX / M2EX's 'faction_unlock all' makes the unlockable list playable ----
+    def test_unlockable_factions_are_playable_under_the_engines(self):
+        from campaign_editor import gamefix
+        self._strat("playable\n\talpha\nend\nunlockable\nend", "playable\nend\nunlockable\n\talpha\nend")
+        self.assertEqual(gamefix.locked_factions(ModData(self.root), "test"), ["alpha"])   # the original exe
+        game, hlr = self._game()
+        mod = ModData(hlr)
+        self.assertEqual(gamefix.locked_factions(mod, "test"), [])        # REX's default: faction_unlock all
+        self.assertFalse([p for p in gamefix.problems(mod) if p["id"].startswith("locked_factions")])
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "; faction_unlock  all\nfaction_unlock  earned\n")
+        self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), ["alpha"])
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "faction_unlock  all\n")
+        self.assertEqual(gamefix.locked_factions(ModData(hlr), "test"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

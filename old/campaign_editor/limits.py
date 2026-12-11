@@ -137,6 +137,21 @@ def ex_file(mod, name):
     return game_ex_file(mod, name)
 
 
+def caps_value(mod, key, default=None):
+    """A switch of descr_caps_ex.txt as the engine reads it for this mod ('key value', the first word after the key;
+    a line switched off by ';' does not count): the mod's own copy only (ex_file), else default - the engine's
+    built-in one."""
+    p = ex_file(mod, "descr_caps_ex.txt")
+    if not p:
+        return default
+    with open(p, encoding="latin-1") as fh:
+        for line in fh:
+            t = line.split(";", 1)[0].split()
+            if len(t) > 1 and t[0] == key:
+                return t[1]
+    return default
+
+
 def game_ex_file(mod, name="descr_ex.txt"):
     """The game's own data/<name> under a mod (its fallback through the engine's file overlay), or None."""
     from .newmod import game_of
