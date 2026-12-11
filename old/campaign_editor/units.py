@@ -141,7 +141,7 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
     out of range (Rome 6-60, Medieval II 4-100, non-combatants 1-300), more than 300 extras, more than 3 officers,
     and in Rome an attribute it does not know. With REX / M2EX numbers are no limit (REX's
     `soldiers { }` block stands for the soldier line). factions: [(faction, culture)]. In every game also: pikes
-    without phalanx (or schiltrom), a unit with none of square / horde / phalanx, and - projectiles given (the names
+    without phalanx (or schiltrom; not with M2EX, its check is off), a unit with none of square / horde / phalanx, and - projectiles given (the names
     of descr_projectile(_new).txt) - a weapon firing a projectile there is not. Also (every game and engine): a
     mount / engine / ship / animal line the unit's category does not take, or two of them ('Missing attributes
     field'), a handler without its animal line, and - mounts given (descr_mount.txt's types) - a mount there is not;
@@ -187,7 +187,8 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
             say(b, "More than one special formation (other than square,column,wedge,mob) found in unit type '%s'." %
                 name)
         pikes = set(re.findall(r"[a-z_]+", keys.get("stat_pri_attr", "") + " " + keys.get("stat_sec_attr", "")))
-        if pikes & {"short_pike", "long_pike"} and not words & {"phalanx", "schiltrom"}:
+        # M2EX's own pike check is commented out: it takes pikes without phalanx
+        if pikes & {"short_pike", "long_pike"} and not words & {"phalanx", "schiltrom"} and engine != "M2EX.exe":
             say(b, "Unit type '%s' must be able to do phalanx to use pikes." % name)
         if projectiles:
             for k in ("stat_pri", "stat_sec"):

@@ -56,5 +56,18 @@ class FixesTest(unittest.TestCase):
         self.assertEqual(officers_kept(ModData(self.root)), 3)          # no engine: the game's own 3
 
 
+    # ---- C2 / C3: the engines' own unit readers ----
+    PIKES = ["type pikes", "dictionary pikes", "category infantry", "class spearmen", "soldier a, 40, 0, 1",
+             "formation 1, 1, 2, 2, 4, square", "stat_pri 5, 3, no, 0, 0, melee, simple, piercing, spear, 25, 1",
+             "stat_pri_attr long_pike", "ownership alpha"]
+
+    def test_pikes_without_phalanx_pass_under_m2ex(self):
+        from campaign_editor.units import edu_problems
+        pikes = lambda engine: [p for p in edu_problems(self.PIKES, [("alpha", "eastern")], "medieval2", engine)  # noqa: E731
+                                if "to use pikes" in p]
+        self.assertEqual(pikes("M2EX.exe"), [])
+        self.assertTrue(pikes(None))                                     # the original exe stops on it
+
+
 if __name__ == "__main__":
     unittest.main()
