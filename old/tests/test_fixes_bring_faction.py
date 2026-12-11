@@ -77,6 +77,32 @@ class BringFactionFixesTest(unittest.TestCase):
         self.assertEqual(sorted(os.path.relpath(b, self.data).replace("\\", "/") for _, b in plan.copies),
                          ["models_strat/symbol_celts.CAS", "models_strat/textures/symbol_celts.tga.dds"])
 
+    def test_brought_family_keeps_only_traits_this_mod_defines(self):
+        """Barbarian Invasion's Goths brought into Rome: the leader's traits line kept Christian / Pagan, which
+        Rome's traits file lacks - the game stopped at loading ('Could not find Christian in traits database'). A
+        trait this mod does not define is left out of the brought family's lines, said in the warnings."""
+        from campaign_editor import factionbring as FB
+        shutil.rmtree(self.src)
+        shutil.copytree(self.root, self.src)
+        sp = ModData(self.src).campaign_file("test", "descr_strat.txt")
+        with open(sp, encoding="latin-1") as fh:
+            text = fh.read()
+        write(sp, text.replace("x 1, y 1\narmy\n", "x 1, y 1\ntraits GoodCommander 2 , Christian 1 , Pagan 1\n"
+                               "ancillaries priest\narmy\n", 1))
+        write(os.path.join(self.data, "export_descr_character_traits.txt"),
+              "Trait GoodCommander\n    Characters family\n\nTrait BadCommander\n    Characters family\n")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        got = FB.start_of(plan, ModData(self.src), "test", "alpha", "beta", {})
+        rest = got["family"]["men"][0]["rest"]
+        self.assertEqual(rest, ["traits GoodCommander 2", "ancillaries priest"])
+        self.assertTrue(any("Christian, Pagan" in m for _, m in plan.warnings))
+        self.assertEqual(FB.keep_known_traits("traits Pagan 1", {"goodcommander"}), (None, ["Pagan"]))
+        os.remove(os.path.join(self.data, "export_descr_character_traits.txt"))   # no file to check against: kept
+        plan = Plan(ModData(self.root), "alpha", "beta", {})
+        got = FB.start_of(plan, ModData(self.src), "test", "alpha", "beta", {})
+        self.assertIn("traits GoodCommander 2 , Christian 1 , Pagan 1", got["family"]["men"][0]["rest"])
+
 
 if __name__ == "__main__":
     unittest.main()

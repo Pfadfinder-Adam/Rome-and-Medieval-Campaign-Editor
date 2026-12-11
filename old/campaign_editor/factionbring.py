@@ -546,12 +546,23 @@ def start_of(plan, src, campaign, faction, new, names):
         u = unit_name(line)
         got = names.get(u, u)
         return line.replace(u, have[got.lower()], 1).strip() if got.lower() in have else None
+    known = _known_traits(plan)
+    left_out = set()
     for c in fb.characters:
         if not c.named:
             continue
         body = ss.lines[c.start:c.end]
         units = [x for x in body if tokens(x)[:1] == ["unit"]]
-        rest = [x for x in body[1:] if tokens(x)[:1] not in (["unit"], ["army"]) and x.strip()]
+        rest = []
+        for x in body[1:]:
+            if tokens(x)[:1] in (["unit"], ["army"]) or not x.strip():
+                continue
+            if known is not None and tokens(x)[:1] == ["traits"]:
+                x, gone = keep_known_traits(x, known)
+                left_out.update(gone)
+                if x is None:
+                    continue
+            rest.append(x)
         guard = here(units[0]) if units else None
         if c.role == "leader" and guard:
             out["bodyguard"] = guard
@@ -570,7 +581,43 @@ def start_of(plan, src, campaign, faction, new, names):
         plan.warn(None, "%s's generals' bodyguard is not a unit of this mod - its family stays in the other mod "
                         "(only the leader and heir picked in the window come)" % faction)
         out["family"]["men"] = []
+    if left_out:
+        plan.warn(None, "%s's leader and family lose traits this mod's export_descr_character_traits.txt does not "
+                        "define: %s (the game stops at a trait it cannot find)" % (faction, ", ".join(sorted(left_out))))
     return out
+
+
+def _known_traits(plan):
+    """{trait name (lower case)} this mod's export_descr_character_traits.txt defines, or None without that file
+    (nothing to check against: every trait stays)."""
+    p = plan.mod.find("export_descr_character_traits.txt")
+    if not p:
+        return None
+    f = plan.files.get(p) or plan.mod.load(p)
+    return {t[1].lower() for t in (tokens(x) for x in f.texts()) if len(t) > 1 and t[0] == "Trait"}
+
+
+def keep_known_traits(line, known):
+    """A descr_strat 'traits A 1 , B 2' line without the traits known (lower case) lacks: (the line, or None when
+    nothing is left; [the names left out]) - the game stops at loading on a trait its traits file does not define
+    ('Could not find X in traits database')."""
+    i = line.find("traits")
+    if i < 0:
+        return line, []
+    head, kept, gone = line[:i + len("traits")], [], []
+    for part in strip_comment(line[i + len("traits"):]).split(","):
+        name = (part.split() or [""])[0]
+        if not name:
+            continue
+        if name.lower() in known:
+            kept.append(part.strip())
+        else:
+            gone.append(name)
+    if not gone:
+        return line, []
+    if not kept:
+        return None, gone
+    return "%s %s" % (head, " , ".join(kept)), gone
 
 
 def bring_names(plan, src, faction, new):
