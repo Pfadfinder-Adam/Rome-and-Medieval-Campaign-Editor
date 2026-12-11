@@ -1390,6 +1390,27 @@ def river_mouths(features, heights):
     return patched(None, gone, data=features), len(gone)
 
 
+def open_river_rings(features):
+    """map_features (bytes) with every river ring that has no river source on it opened by one plain river pixel
+    (the bigger map's rivers can close into one where the old map's did not; the game walks such a ring for ever and
+    closes without a word while it builds the map). -> (bytes, [the pixels taken out])."""
+    from .terrain import ring_cuts
+    from .tga import patched, read_tga_bytes
+    f = read_tga_bytes(features)
+    feats = {(x, y): c for y in range(f.height) for x in range(f.width) for c in (f.get(x, y),) if c in RIVERY}
+    cuts = ring_cuts(feats)
+    if not cuts:
+        return features, []
+    return patched(None, {t: (0, 0, 0) for t in cuts}, data=features), cuts
+
+
+def rings_note(plan, cuts):
+    if cuts:
+        plan.note(None, "map_features.tga: %d river ring(s) with no source on them opened, one pixel each, at %s%s - "
+                        "the game walks such a ring for ever and dies building the map" % (
+                            len(cuts), ", ".join("%d, %d" % t for t in cuts[:6]), " ..." if len(cuts) > 6 else ""))
+
+
 def coast_corners(heights, hgt, land):
     """map_heights (bytes) and map_heights.hgt (bytes or None) with the coast's corner points as both games' own maps
     have them ('COAST POINTS, the games' own'): a tile corner touching 3 land tiles and 1 sea tile is land
@@ -3340,6 +3361,13 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
             plan.binary(feats_w, data)
             plan.note(None, "map_features: %d river pixel(s) along the shore past a river's mouth taken out - every "
                             "river reaches the sea by one pixel, as in the games' own maps" % n)
+    if feats_w and plan.binaries.get(feats_w):
+        data, cuts = open_river_rings(plan.binaries[feats_w])
+        if cuts:
+            plan.binary(feats_w, data)
+            rings_note(plan, cuts)
+            warn.append("%d river ring(s) with no source on them opened by one pixel (first at %d, %d) - look at "
+                        "them in the Terrain editor" % (len(cuts), cuts[0][0], cuts[0][1]))
     if hpath and plan.binaries.get(hpath_w) and ground_w and plan.binaries.get(ground_w):
         # the last ground points on the other side of the heights' coast (Rome: 70 of 1.4 million) put right the way
         # 'Find ground on the wrong side of the coast' does - the games' own maps have none (no texture on the water,

@@ -307,6 +307,11 @@ class TerrainEditor(ttk.Frame):
                 plan.warnings.append(("map_features.tga", "river tiles at %d, %d form a 2 x 2 block - rivers must be "
                                                           "one tile wide (the game cannot draw a block of river)"
                                       % shape[1:]))
+            elif shape[0] == "ring":
+                plan.warnings.append(("map_features.tga", "the river at %d, %d (%d tile(s)) closes into a ring with no "
+                                                          "river source on it - the game walks such a ring for ever "
+                                                          "and closes without a word while it builds the map; open it "
+                                                          "by one tile or put a river source on it" % shape[1:]))
             else:
                 plan.warnings.append(("map_features.tga", "the river at %d, %d (%d tile(s)) closes into a ring around "
                                                           "land - the modders' guides say a river may split but never "

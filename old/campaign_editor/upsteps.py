@@ -374,6 +374,8 @@ def step_rivers(plan, campaign, st):
         with open(g, "rb") as fh:
             gdata = fh.read()
         data = U.rivers_off_the_water(data, hdata, gdata, land=lambda x, y: bool(land.b[y * land.W + x]))
+    data, cuts = U.open_river_rings(data)
+    U.rings_note(plan, cuts)
     plan.binary(feats, data)
     plan.note(None, "map_features.tga: rivers drawn naturally over the land as it is now - one pixel wide, bends "
                     "rounded, none on the water but each mouth - one step from the land onto it, as the games' own maps; no cliffs (paint "
@@ -397,7 +399,12 @@ def check_rivers(mod, campaign, st):
                                                          for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
     wide = [p for p in river if (p[0] + 1, p[1]) in river and (p[0], p[1] + 1) in river and
             (p[0] + 1, p[1] + 1) in river]
+    from .terrain import river_rings
+    ring = sorted(river_rings({(x, y): at(x, y) for x, y in river}), key=lambda t: (t[1], t[0]))
     out = []
+    if ring:
+        out.append("a river closes into a ring with no river source on it at %d, %d (the game dies building the "
+                   "map) - open it by one pixel or put a source on it" % ring[0])
     if wet:
         out.append("%d river pixel(s) out on the water (more than a mouth's one step), e.g. %d, %d" % (
             len(wet), wet[0][0], wet[0][1]))

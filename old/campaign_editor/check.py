@@ -607,6 +607,10 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
             bad("map_features.tga: %d more river piece(s) like that" % (len(broken) - 8))
         squares = [s for s in shapes if s[0] == "square"]
         loops = [s for s in shapes if s[0] == "loop"]
+        for _, x, y, n in [s for s in shapes if s[0] == "ring"][:8]:
+            bad("map_features.tga: the river at %d, %d (%d tile(s)) closes into a ring with no river source on it - "
+                "the game walks such a ring for ever and closes without a word while it builds the map; open it by "
+                "one tile or put a river source on it (Terrain editor, Rivers)" % (x, y, n))
         if squares:
             say("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides say "
                 "the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
@@ -1506,7 +1510,7 @@ def mod_summary(mod, campaign=None):
 
 
 def river_problems(mod, campaign):
-    """(broken pieces [(x, y, n)], shapes [('square' | 'loop', x, y...)]) of the campaign's map_features.tga
+    """(broken pieces [(x, y, n)], shapes [('square' | 'loop' | 'ring', x, y...)]) of the campaign's map_features.tga
     (terrain.river_warnings / river_shapes, the Terrain editor's own), or None without the picture. Vanilla Rome,
     BI and Medieval II: none of either; HLR: 6 loops and it runs."""
     from .tga import read_tga

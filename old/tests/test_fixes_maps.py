@@ -319,5 +319,52 @@ class BiggerMapCustomTiles(Mini):
             self.assertEqual(fh.read().splitlines(), ["tarquinii\t1\t10\tmap.wfc", ";old 1 1 x"])
 
 
+RING = [(1, 1), (2, 1), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (1, 2)]
+
+
+class RiverRings(Mini):
+    def features(self, source=None):
+        from campaign_editor.minimod import write_tga
+        px = [[(0, 0, 0)] * 5 for _ in range(5)]
+        for x, y in RING:
+            px[y][x] = (0, 0, 255)
+        if source:
+            px[source[1]][source[0]] = (255, 255, 255)
+        path = os.path.join(os.path.dirname(self.strat()), "map_features.tga")
+        write_tga(path, 5, 5, px)
+        return path
+
+    def test_a_ring_with_no_source_is_a_crash_and_x3_opens_it(self):
+        """A river closing into a ring with no river source on it: the game walks it for ever and dies building the
+        map. Terrain names it a ring (a ring through a source stays a loop), Check calls it a problem, and the
+        bigger map's ring opening takes one plain river pixel out so none is left."""
+        from campaign_editor import terrain as T, upscale as U
+        from campaign_editor.check import check_mod
+        from campaign_editor.moddata import ModData
+        feats = {t: (0, 0, 255) for t in RING}
+        self.assertEqual([s[0] for s in T.river_shapes(feats)], ["ring"])
+        self.assertEqual(T.river_rings(feats), set(RING))
+        with_source = dict(feats)
+        with_source[(1, 2)] = (255, 255, 255)
+        self.assertEqual([s[0] for s in T.river_shapes(with_source)], ["loop"])
+        self.assertEqual(T.river_rings(with_source), set())
+        path = self.features()
+        found = []
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertTrue(any("ring with no river source" in m for m in found), found)
+        with open(path, "rb") as fh:
+            data, cuts = U.open_river_rings(fh.read())
+        self.assertEqual(len(cuts), 1)
+        from campaign_editor.tga import read_tga_bytes
+        f = read_tga_bytes(data)
+        left = {(x, y): f.get(x, y) for y in range(5) for x in range(5) if f.get(x, y) != (0, 0, 0)}
+        self.assertEqual(len(left), 7)
+        self.assertEqual(T.river_rings(left), set())
+        self.features(source=(1, 2))
+        found = []
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertFalse(any("ring with no river source" in m for m in found))
+
+
 if __name__ == "__main__":
     unittest.main()

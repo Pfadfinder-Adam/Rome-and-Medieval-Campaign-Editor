@@ -167,11 +167,88 @@ def river_warnings(features, w, h, is_sea=None):
     return out
 
 
+_SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def _ring_core(tiles):
+    """The tiles left when every tile with one neighbour or none is taken off, again and again (what is left lies on
+    a ring, or links rings)."""
+    core = set(tiles)
+
+    def count(t):
+        return sum((t[0] + dx, t[1] + dy) in core for dx, dy in _SIDES)
+    ends = [t for t in core if count(t) <= 1]
+    while ends:
+        t = ends.pop()
+        if t not in core:
+            continue
+        core.discard(t)
+        for dx, dy in _SIDES:
+            n = (t[0] + dx, t[1] + dy)
+            if n in core and count(n) <= 1:
+                ends.append(n)
+    return core
+
+
+def _cycles(tiles):
+    """The rings the tiles hold beyond their 2 x 2 blocks (edges - tiles + pieces - blocks)."""
+    seen, pieces = set(), 0
+    for t0 in tiles:
+        if t0 in seen:
+            continue
+        pieces += 1
+        stack = [t0]
+        seen.add(t0)
+        while stack:
+            x, y = stack.pop()
+            for dx, dy in _SIDES:
+                n = (x + dx, y + dy)
+                if n in tiles and n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+    edges = sum(((x + 1, y) in tiles) + ((x, y + 1) in tiles) for x, y in tiles)
+    squares = sum(((x + 1, y) in tiles and (x, y + 1) in tiles and (x + 1, y + 1) in tiles) for x, y in tiles)
+    return edges - len(tiles) + pieces - squares
+
+
+def river_rings(features):
+    """The river tiles on a ring with no river source on it, or an empty set: the game walks such a ring for ever
+    while it builds the map and closes without a word (a ring through a source is not one: the source ends it).
+    features: tile -> colour."""
+    core = _ring_core({t for t, c in features.items() if c in RIVERY and c != (255, 255, 255)})
+    return core if _cycles(core) > 0 else set()
+
+
+def ring_cuts(features):
+    """[tile] of plain river to take out, one per ring with no source, so that none is left (the top-most tile of the
+    ring first that opens it). features: tile -> colour."""
+    rivery = {t for t, c in features.items() if c in RIVERY and c != (255, 255, 255)}
+    cuts = []
+    for _ in range(len(rivery)):
+        core = _ring_core(rivery)
+        before = _cycles(core)
+        if before <= 0:
+            break
+        pick = None
+        for t in sorted(core, key=lambda t: (-t[1], t[0])):
+            near = [(t[0] + dx, t[1] + dy) for dx, dy in _SIDES if (t[0] + dx, t[1] + dy) in rivery]
+            if features.get(t) == (0, 0, 255) and len(near) == 2 and all(n in core for n in near) and \
+                    _cycles(core - {t}) < before:
+                pick = t
+                break
+        if pick is None:
+            break
+        rivery.discard(pick)
+        cuts.append(pick)
+    return cuts
+
+
 def river_shapes(features, painted=None):
-    """[('square', x, y) | ('loop', x, y, n)] - river shapes the modders' guides say the game cannot take
-    (heavengames "Changing Terrain Features in RTW"): a 2 x 2 block of river tiles, and a river that
+    """[('square', x, y) | ('loop', x, y, n) | ('ring', x, y, n)] - river shapes the modders' guides say the game
+    cannot take (heavengames "Changing Terrain Features in RTW"): a 2 x 2 block of river tiles, and a river that
     rejoins itself around land. Vanilla RTW / M2TW have neither; HLR has 6 loops and runs, so a loop is
-    a softer warning. painted: only shapes touching these tiles (what this edit makes); None = all.
+    a softer warning - but a ring with no river source on it ('ring') stops the game while it builds the map.
+    painted: only shapes touching these tiles (what this edit makes); None = all.
     A loop = a piece whose cycles are more than its 2 x 2 blocks (V - 1 edges make a tree)."""
     rivery = {t for t, c in features.items() if c in RIVERY}
     out, seen = [], set()
@@ -200,7 +277,8 @@ def river_shapes(features, painted=None):
                     stack.append(n)
         if edges - len(piece) + 1 - squares > 0 and near(piece):
             x, y = min(piece, key=lambda t: (t[1], t[0]))
-            out.append(("loop", x, y, len(piece)))
+            deadly = river_rings({t: features[t] for t in piece})
+            out.append(("ring" if deadly else "loop", x, y, len(piece)))
     return out
 
 
@@ -1363,7 +1441,7 @@ def _radar_follows(plan, mod, campaign, tiles, gchanges):
 
 
 __all__ = ["GROUND", "SEA", "FEATURES", "LAND_BRUSHES", "SEA_BRUSHES", "ground_brushes", "FEATURE_BRUSHES", "paint_problem",
-           "river_warnings", "river_shapes", "bridge_warnings", "feature_brushes", "river_path", "climates", "HEIGHT_TOOLS", "is_land_height", "height_spray", "max_land_height", "hgt_patched",
+           "river_warnings", "river_shapes", "river_rings", "ring_cuts", "bridge_warnings", "feature_brushes", "river_path", "climates", "HEIGHT_TOOLS", "is_land_height", "height_spray", "max_land_height", "hgt_patched",
            "sea_colour", "nearest_region", "coast_problem", "coast_pixels", "shore_rise", "coast_smoothed", "pen_points", "min_sea_height", "hgt_value", "radar_painted", "apply", "tga_colour",
            "is_land_ground", "land_points", "ground_off_heights", "ground_under_heights", "read_hgt", "seg_dist",
            "shore_segments", "ShapeCoast", "SHAPE_SLOPE", "SHAPE_BAND"]
