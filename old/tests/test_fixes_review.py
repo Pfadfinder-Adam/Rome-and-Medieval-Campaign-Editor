@@ -237,6 +237,23 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(gamepacks.rescope_pack(src, dst, "mods/old", "mods/new"), 1)
         self.assertEqual(os.listdir(out), ["a.pack"])
 
+    def test_a_brought_faction_s_own_select_map_has_the_secondary_colour_line(self):
+        """A faction brought from another mod with no Art copy: its faction-select map was drawn without the line
+        round its land in its secondary colour (the New faction's own Art path had it)."""
+        from unittest import mock
+        from campaign_editor import factionart, factionbring
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {"copy_art": False, "start": {"regions": ["A_R"]},
+                                           "primary_colour": (200, 10, 10), "secondary_colour": (1, 2, 3)})
+        got = []
+
+        def drawing(mod, campaign, regions, colour, size=None, outline=None):
+            got.append(outline)
+            return None
+        with mock.patch.object(factionart, "map_drawing", drawing):
+            factionbring.own_select_map(plan, "test", "beta")
+        self.assertEqual(got, [(1, 2, 3)])
+
 
 if __name__ == "__main__":
     unittest.main()

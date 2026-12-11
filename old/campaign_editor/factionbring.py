@@ -1493,7 +1493,7 @@ def own_select_map(plan, campaign, new):
     (factionart.apply_opts, own_map: its land as the plan leaves it); without it, it is drawn here from the towns
     picked. A picture of its own given wins. The picture's path when drawn here, or None."""
     from . import log
-    from .factionart import default_map_colour, map_drawing, map_name
+    from .factionart import default_map_colour, map_drawing, map_name, secondary_colour
     target = map_name(plan.mod.campaign_dir(campaign), new)
     rel = os.path.relpath(target, plan.mod.data).replace("\\", "/")
     art = plan.opts.setdefault("art", {})
@@ -1502,7 +1502,9 @@ def own_select_map(plan, campaign, new):
     regions = list((plan.opts.get("start") or {}).get("regions") or [])
     colour = (plan.opts.get("select_map") or {}).get("colour") or default_map_colour(plan.opts.get("primary_colour"))
     try:
-        im = map_drawing(plan.mod, campaign, regions, tuple(colour))
+        # the line round its land in its secondary colour, as the game's own select maps have (and the Art tab's)
+        outline = secondary_colour(plan, new) or plan.opts.get("secondary_colour")
+        im = map_drawing(plan.mod, campaign, regions, tuple(colour), None, tuple(outline) if outline else None)
     except Exception:
         im = None
     if im is None:
