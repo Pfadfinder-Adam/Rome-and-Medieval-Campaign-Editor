@@ -238,7 +238,7 @@ class LayoutBoard(tk.Toplevel):
         self.app, self.look = app, app.look
         self._look_skip = True
         self.title(TITLE)
-        self.geometry("1200x800")              # the app's own centring puts it in the screen's middle
+        self.geometry("1200x800+%d+%d" % (app.winfo_rootx() + 40, app.winfo_rooty() + 40))
         self.pages = LK.load_board()
         self.pictures = {}                     # page id -> PIL picture
         self._shown = {}                       # page id -> (zoom, PhotoImage)

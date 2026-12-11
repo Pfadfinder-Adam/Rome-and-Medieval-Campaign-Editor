@@ -124,7 +124,7 @@ class ArtEditor(ttk.Frame):
             return f, f
         return a.v["template"].get().strip(), (a.v["name"].get().strip().lower() or None)
 
-    def _thumb(self, parent, path, box=(72, 72), crop=None, slot=None, grow=False):
+    def _thumb(self, parent, path, box=(72, 72), crop=None, slot=None):
         try:
             from PIL import ImageTk                  # (no Pillow, no picture: '(none)', the card still there)
             from .recolour import read_picture       # .tga, .dds, Medieval II's .texture
@@ -134,11 +134,6 @@ class ArtEditor(ttk.Frame):
             if crop:                                     # a symbol on a shared sheet
                 x, y, w, h = crop
                 im = im.crop((x, y, x + w, y + h))
-            if grow and im.width and im.height:      # the leader's face: the game stretches it to its box
-                k = min(box[0] / im.width, box[1] / im.height)
-                if k > 1:
-                    from PIL import Image
-                    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
             im.thumbnail(box)
             ph = ImageTk.PhotoImage(im)
         except Exception:
@@ -156,8 +151,7 @@ class ArtEditor(ttk.Frame):
         host = getattr(self.app, "start_pics", None)
         if host is None:
             return
-        face = getattr(self.app, "start_face", None)
-        for w in host.winfo_children() + (face.winfo_children() if face is not None else []):
+        for w in host.winfo_children():
             w.destroy()
         a = self.app
         src_faction, new = self._names() if a.mod else (None, None)
@@ -180,58 +174,54 @@ class ArtEditor(ttk.Frame):
             own = None if leader else [("Draw from the map", lambda t=FA.picture_target(p, src_faction, new or
                                                                                        src_faction), s=p["size"]:
                                         self.draw_start_map(t, s))]
-            face_host = getattr(a, "start_face", None) or row
-            self.tile(face_host if leader else row, p, src_faction, new, leader, own).pack(
-                side="left", anchor="nw", padx=(0, 8))
+            self.card(row, p, src_faction, new, box=(69, 96) if leader else (176, 110), wrap=140,
+                      short=True, buttons=own, bare=True).pack(side="left", anchor="nw", padx=(0, 8))
         missing = []
         if FA.START_KINDS[0] not in kinds:
             missing.append("no campaign-select map of its own in this campaign (map_%s.tga)" % src_faction)
         if FA.START_KINDS[1] not in kinds:
-            # no leader_pic of its own: the screen shows its faction leader's portrait (all three games) - shown the
-            # same way as a picture of its own: the face, its title, a right click (or the arrow) replaces it
+            # no leader_pic of its own: the screen shows its faction leader's portrait (all three games)
             got = None if frame_face else FA.leader_portrait(look_mod, look_camp, src_faction)
-            box = ttk.Frame(getattr(a, "start_face", None) or row)
+            box = ttk.Frame(row)
             box.pack(side="left", anchor="nw", padx=(0, 8))
+            ttk.Label(box, text="Leader's face", font=("", 9, "bold")).pack(anchor="w")
+            if got:
+                pic = ttk.Label(box)
+                pic.pack(anchor="w")
+                try:
+                    from PIL import Image, ImageTk
+                    with Image.open(got[0]) as im:
+                        im = im.convert("RGBA")
+                        im.thumbnail((69, 96))
+                        pic.image = ImageTk.PhotoImage(im)
+                    pic.configure(image=pic.image)
+                    from .gui_picview import zoomable
+                    zoomable(pic, got[0])
+                except Exception:
+                    pic.configure(text=os.path.basename(got[0]))
+                from .gui_util import hint as _hint
+                line = ttk.Frame(box)
+                line.pack(anchor="w")
+                ttk.Label(line, text="its leader's portrait", foreground="#666").pack(side="left")
+                _hint(line, got[1] + ". The faction-select screen shows it; change it in Characters (his "
+                             "portrait).", width=420).pack(side="left", padx=2)
+            elif frame_face:                            # the frame's leader_pic copy is made an empty picture
+                ttk.Label(box, text="left empty on Apply (none of its own) - Replace... gives it one",
+                          foreground="#666", wraplength=150).pack(anchor="w")
+            else:
+                ttk.Label(box, text="no faction leader on the map", foreground="#666", wraplength=150).pack(
+                    anchor="w")
             # a picture of its own for the screen (the user: 'Replace - any picture'; Medieval II had no
             # button): leader_pic_<faction>.tga in the campaign folder, which every game's select screen reads first
             target = os.path.relpath(os.path.join(a.mod.campaign_dir(a.v_campaign.get()), "leader_pic_%s.tga" % (
                 new or src_faction)), a.mod.data).replace("\\", "/")
             waiting = a.art_replace.get(target)
-            src = FA.art_source(waiting) if waiting else (got[0] if got else None)
-            if src:
-                pic = self._thumb(box, src, box=(120, 168), grow=True)
-                try:
-                    pic.configure(relief="flat", borderwidth=0)
-                except tk.TclError:
-                    pass
-            else:
-                pic = ttk.Label(box, width=16, anchor="center", relief="groove", padding=(0, 60), text=(
-                    "left empty on Apply" if frame_face else "no faction leader\non the map"),
-                    foreground="#666", justify="center")
-            pic.pack(anchor="w")
-            menu = tk.Menu(box, tearoff=0)
-            menu.add_command(label="Replace...", command=lambda t=target: self.replace(
-                t, FA.leader_pic_size(a.mod, a.v_campaign.get()), "Leader's face"))
             if waiting:
-                menu.add_command(label="Keep the Current One", command=lambda t=target: self.unreplace(t))
-
-            def popup(e, m=menu):
-                m.tk_popup(e.x_root, e.y_root)
-            pic.bind("<Button-3>", popup, add="+")
-            from .gui_util import hint as _hint
-            line = ttk.Frame(box)
-            line.pack(anchor="w", pady=(3, 0))
-            ttk.Label(line, text="Leader's face", foreground="#666").pack(side="left")
-            _hint(line, ((got[1] + ". ") if got else "") + "No picture of its own (%s): the faction-select screen "
-                  "shows its faction leader's portrait - change that in Characters, or Replace... gives the screen "
-                  "a picture of its own.\nRight click: Replace..." % target, width=420).pack(side="left")
-            more = ttk.Label(line, text="\u25be", cursor="hand2", foreground="#2050c0")
-            more.pack(side="left")
-            more.bind("<Button-1>", popup)
-            if waiting:
-                ttk.Label(box, text="new: %s (waits for Apply)" % os.path.basename(
-                    waiting if isinstance(waiting, str) else waiting.get("src", "")), foreground="#b05a00",
-                    wraplength=180).pack(anchor="w")
+                ttk.Label(box, text="its own: %s (waits for Apply)" % os.path.basename(
+                    waiting if isinstance(waiting, str) else waiting.get("src", "")), foreground="#666",
+                    wraplength=150).pack(anchor="w")
+            ttk.Button(box, text="Replace...", command=lambda t=target: self.replace(
+                t, FA.leader_pic_size(a.mod, a.v_campaign.get()), "Leader's face")).pack(anchor="w", pady=(2, 0))
         from .gui_util import flow
         flow(row, top=True)        # the face under the map when the form is narrow (its Replace... was past the edge)
         for m in missing:
@@ -241,67 +231,6 @@ class ArtEditor(ttk.Frame):
                                   a.mod.data).replace("\\", "/")
             ttk.Button(host, text="Draw one from the map", command=lambda: self.draw_start_map(rel, None)).pack(
                 anchor="w", pady=(4, 0))
-
-    def tile(self, parent, p, src_faction, new, leader, own=None):
-        """One picture of the faction-select screen on the faction's Main page, as the game shows it: the map at the
-        screen's own size in its box, the leader's face beside the description. Only the picture and a short title -
-        a click shows it big, a right click (or the title's menu) replaces it, draws it from the map, saves a copy or
-        puts back what it was; what waits for Apply is said under it."""
-        a = self.app
-        target = FA.picture_target(p, src_faction, new or src_faction)
-        pick = a.art_replace.get(target)
-        pending = FA.art_source(pick) if pick else None
-        slot = FA.select_slot(a.mod) if a.mod and FA.is_select_map(target) else None
-        box = (120, 168) if leader else (slot or (384, 274))
-        frm = ttk.Frame(parent)
-        pic = self._thumb(frm, pending or p["path"], box=box, crop=None if pending else p.get("crop"), slot=slot,
-                          grow=leader)
-        try:
-            pic.configure(relief="flat", borderwidth=0)
-        except tk.TclError:
-            pass
-        pic.pack(anchor="w")
-        menu = tk.Menu(frm, tearoff=0)
-        link = p.get("link") if target != p["rel"] else None
-        if not p.get("locked") or (p.get("extra") and (not new or new == src_faction)):
-            menu.add_command(label="Replace...", command=lambda: self.replace(target, p["size"], p["label"], link))
-        for text, cmd in own or ():
-            menu.add_command(label=text, command=cmd)
-        now = a.mod.find(target) if not target.startswith("symbol:") else p.get("path")
-        if now and os.path.isfile(now):
-            from .gui_util import save_copy
-            menu.add_command(label="Save a Copy...", command=lambda: save_copy(self, now, p["label"]))
-        if pick:
-            menu.add_command(label="Keep the Current One", command=lambda: self.unreplace(target))
-        else:
-            orig = FA.original_picture(a.mod, target) if os.path.exists(os.path.join(a.mod.data, target)) else None
-            if orig and not _same(orig, os.path.join(a.mod.data, target)):
-                menu.add_command(label="Back to the Original", command=lambda: self.revert(target, orig, link))
-
-        def popup(e):
-            menu.tk_popup(e.x_root, e.y_root)
-        for w in (pic, frm):
-            w.bind("<Button-3>", popup, add="+")
-        line = ttk.Frame(frm)
-        line.pack(anchor="w", pady=(3, 0))
-        ttk.Label(line, text="Leader's face" if leader else "Faction map, as large as in the game",
-                  foreground="#666").pack(side="left")
-        need = self._need(p["size"], target)
-        if slot:
-            need = ("the screen's box: %d x %d (the mod's menu layout); the game shows the picture at its own size "
-                    "in the box's middle - a bigger one is fitted in whole with black bars on Replace, nothing cut"
-                    % slot)
-        from .gui_util import hint
-        hint(line, "%s\n%s\nRight click: Replace..., Save a Copy..., Back to the Original." % (
-            target, need), width=480).pack(side="left")
-        more = ttk.Label(line, text="\u25be", cursor="hand2", foreground="#2050c0")
-        more.pack(side="left")
-        more.bind("<Button-1>", popup)
-        if pick:
-            ttk.Label(frm, foreground="#b05a00", wraplength=box[0] + 60, justify="left", text="new: %s (waits for "
-                      "Apply)" % ("the original, as it was" if isinstance(pick, dict) and pick.get("exact") else
-                                  os.path.basename(pending))).pack(anchor="w")
-        return frm
 
     def _map_button(self, p, src_faction, new):
         """'Draw from the map' on the faction screen's units picture too: Stainless Steel and the mods made on it
