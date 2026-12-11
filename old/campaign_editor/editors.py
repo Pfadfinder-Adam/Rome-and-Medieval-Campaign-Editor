@@ -1040,9 +1040,19 @@ def rename_unit(plan, old, new):
             plan.note(f, "%d line(s) follow the unit's new name %s" % (n, new))
 
 
+RE_UNIT_LIMIT = re.compile(r'^\s*unit_limit\s+(?:"([^"]*)"|(\S+))')
+
+
+def unit_limit_of(line):
+    """The unit an export_descr_buildings.txt `unit_limit <unit> N` line caps (REX / M2EX: a name with spaces in
+    quotes), or None."""
+    m = RE_UNIT_LIMIT.match(strip_comment(line))
+    return (m.group(1) if m.group(1) is not None else m.group(2)) if m else None
+
+
 def delete_unit(plan, name):
     """A unit taken out of the mod (#375 - 'every action has its opposite': New unit <-> Delete), with everything that
-    names it: its block in export_descr_unit.txt, its recruit lines, its men in every campaign's armies and
+    names it: its block in export_descr_unit.txt, its recruit and unit_limit lines, its men in every campaign's armies and
     garrisons, the mercenary pools, the rebels' lists, and its cards / description pictures in the mod's own folders
     when no other unit shows them. Its names in export_units.txt stay (nothing reads them; a unit made again with
     the same dictionary finds them). An army left with no unit is refused on Apply in plain words (the game stops
@@ -1065,11 +1075,12 @@ def delete_unit(plan, name):
     if edb:
         from .roster import recruit_of
         e = plan.edit(edb)
-        gone = [i for i in range(len(e.raw)) if (recruit_of(e.text(i)) or ("", ""))[1].lower() == name.lower()]
+        gone = [i for i in range(len(e.raw)) if (recruit_of(e.text(i)) or ("", ""))[1].lower() == name.lower()
+                or (unit_limit_of(e.text(i)) or "").lower() == name.lower()]
         for i in reversed(gone):
             e.delete(i, i + 1)
         if gone:
-            plan.note(e, "%d recruit line(s) of %s taken out" % (len(gone), name))
+            plan.note(e, "%d recruit / unit_limit line(s) of %s taken out" % (len(gone), name))
         taken += len(gone)
     files = [mod.campaign_file(c, "descr_strat.txt") for c in mod.campaigns()] + \
         [mod.campaign_file(c, "descr_mercenaries.txt") for c in mod.campaigns()] + \
