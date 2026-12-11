@@ -257,7 +257,9 @@ class Map3DView(ttk.Frame):
             from .plan import kept_texts
             from .strat import Strat
             plans = [p["plan"] for p in app.session_parts().values() if p.get("plan") is not None]
-            if app.faction_pending():
+            # a faction brought from another mod is built by Preview / Apply in the background (minutes on a big
+            # mod): here only once it is built, never on the window's thread
+            if app.faction_pending() and not app._bring_waiting():
                 plans.append(app._faction_plan())
             want = os.path.normcase(os.path.abspath(app.mod.campaign_file(app.v_campaign.get(), "descr_strat.txt")))
             f = next((f for p, f in kept_texts(plans).items() if os.path.normcase(os.path.abspath(p)) == want), None)

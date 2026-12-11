@@ -92,6 +92,79 @@ class ReviewTest(unittest.TestCase):
         write(os.path.join(d, "descr_skeleton_ex.txt"), "type\t\tfs_hc_swordsman\nanim\t\tstand\tx.cas\n\n")
         self.assertEqual(skeleton_problems(ModData(self.root)), [])
 
+    def test_a_brought_faction_with_other_work_waiting_is_built_off_the_window(self):
+        """A New faction brought from another mod waiting together with other work: Preview built it on the window's
+        thread (minutes on a big mod, 'not responding'), and the write built it there again. Both now build it in
+        the background; the write builds it again (on the files the pieces before it wrote) and goes on."""
+        import threading
+        import time
+        from unittest import mock
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:                        # no tkinter / no display
+            self.skipTest("no tkinter window: %s" % e)
+        self.addCleanup(app.destroy)
+        written = []
+
+        class FakePlan:
+            warnings = []
+            copies = []
+
+            def __init__(self, name):
+                self.name = name
+
+            def report(self):
+                return self.name
+
+            def changed_files(self):
+                return []
+
+            def apply(self):
+                written.append(self.name)
+                return tempfile.mkdtemp(dir=self_root)
+        self_root = self.root
+        with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showwarning"), \
+                mock.patch("tkinter.messagebox.showerror"), mock.patch("tkinter.messagebox.askyesno",
+                                                                      return_value=False):
+            app.v_path.set(os.path.join(self.root, "data"))
+            app.load()
+            app.update()
+            built, shown = [], []
+
+            def build(mod, campaign, template, name, opts):
+                built.append(threading.current_thread() is threading.main_thread())
+                time.sleep(0.2)
+                return FakePlan("the brought faction")
+            opts = {"bring": {"src": "/elsewhere/data", "faction": "britons"}}
+            parts = [("rules", "Campaign rules"), ("faction", "New faction")]
+
+            def wait(cond):
+                for _ in range(100):
+                    app.update()
+                    if cond():
+                        return
+                    time.sleep(0.05)
+            with mock.patch.object(gui, "build", build), \
+                    mock.patch.object(app, "pending_parts", return_value=parts), \
+                    mock.patch.object(app, "gather", return_value=("alpha", "beta", opts)), \
+                    mock.patch.object(app, "map_only", return_value=False), \
+                    mock.patch.object(app, "editing", return_value=False), \
+                    mock.patch.object(app, "load"), \
+                    mock.patch.object(app, "_part_plan", side_effect=lambda k: FakePlan(k) if k != "faction"
+                                      else app._faction_plan_own()), \
+                    mock.patch.object(app, "show_text", lambda title, text, **k: shown.append(text)):
+                app.preview()
+                self.assertEqual(shown, [])                      # the window goes on meanwhile
+                wait(lambda: shown)
+                self.assertEqual(built, [False])
+                self.assertIn("the brought faction", shown[0])
+                app._write([("rules", "Campaign rules", None), ("faction", "New faction", None)])
+                self.assertEqual(written, ["rules"])             # the faction is being built again meanwhile
+                wait(lambda: len(written) == 2)
+        self.assertEqual(built, [False, False])
+        self.assertEqual(written, ["rules", "the brought faction"])
+
 
 if __name__ == "__main__":
     unittest.main()

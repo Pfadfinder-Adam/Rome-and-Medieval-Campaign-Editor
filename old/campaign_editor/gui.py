@@ -7301,10 +7301,12 @@ class App(tk.Tk):
         if not opts.get("bring"):
             return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
         # a faction brought from another mod takes a while: built in the background before (_bring_first), taken
-        # here when the form is still the same; else built here, the status line saying the step it is on
-        ready, self._bring_ready = getattr(self, "_bring_ready", None), None
+        # here when the form is still the same (kept until it is written: Preview, the Apply list and the write
+        # take the same one); else built here, the status line saying the step it is on
+        ready = getattr(self, "_bring_ready", None)
         if ready is not None and ready[0] == self._bring_sig(template, name, opts):
             return ready[1]
+        self._bring_ready = None
         from . import factionbring
 
         def step(text):
@@ -7323,26 +7325,30 @@ class App(tk.Tk):
     def _bring_sig(self, template, name, opts):
         return repr((self.mod.data if self.mod else None, self.v_campaign.get(), template, name, opts))
 
-    def _bring_first(self, then):
-        """Preview / Apply of a New faction brought from another mod alone: the faction is built in the background
-        first (it takes a minute or more on a big mod - the window stood still, 'not responding'), the busy bar and
-        the step it is on in the status line; then `then` runs again and takes the faction built. True when it has
-        started (or still runs) - the caller stops there."""
-        if getattr(self, "_bring_job", False):
-            return True                                 # a second click while it runs: the first one goes on
+    def _bring_pending(self):
+        """(template, name, opts) of a New faction brought from another mod waiting for the write, else None."""
         try:
             if not self.mod or self.map_only() or self.editing() or \
-                    [k for k, _ in self.pending_parts()] != ["faction"]:
-                return False
+                    "faction" not in [k for k, _ in self.pending_parts()]:
+                return None
             template, name, opts = self.gather()
         except Exception:                               # the form's own question / refusal comes on the usual way
-            return False
-        if not opts.get("bring"):
-            return False
-        sig = self._bring_sig(template, name, opts)
+            return None
+        return (template, name, opts) if opts.get("bring") else None
+
+    def _bring_waiting(self):
+        """True while a faction brought from another mod waits and is not built yet (or is being built): a view
+        that would build it on the window's thread leaves it out until Preview / Apply has built it."""
+        if getattr(self, "_bring_job", False):
+            return True
+        got = self._bring_pending()
         ready = getattr(self, "_bring_ready", None)
-        if ready is not None and ready[0] == sig:
-            return False
+        return got is not None and (ready is None or ready[0] != self._bring_sig(*got))
+
+    def _bring_build(self, template, name, opts, done):
+        """The brought faction built in the background on the files as they are now (it takes a minute or more on
+        a big mod - on the window's thread the window stood still, 'not responding'), the busy bar and the step it
+        is on in the status line; then done(plan, error) here (plan None when another mod was loaded meanwhile)."""
         data, campaign = self.mod.data, self.v_campaign.get()
         from . import factionbring
 
@@ -7353,17 +7359,37 @@ class App(tk.Tk):
             finally:
                 factionbring.progress = None
 
-        def done(plan, error):
+        def finish(plan, error):
             self._bring_job = False
+            if error is None and (not self.mod or self.mod.data != data):
+                plan = None                             # another mod loaded meanwhile: nothing to take
+            done(plan, error)
+        self._bring_job = True
+        self.run_long("Bringing %s from the other mod" % opts["bring"].get("faction", ""), work, finish)
+
+    def _bring_first(self, then):
+        """Preview / Apply while a New faction brought from another mod waits (alone or with other work): the
+        faction is built in the background first; then `then` runs again and takes the faction built. True when it
+        has started (or still runs) - the caller stops there."""
+        if getattr(self, "_bring_job", False):
+            return True                                 # a second click while it runs: the first one goes on
+        got = self._bring_pending()
+        if got is None:
+            return False
+        template, name, opts = got
+        sig = self._bring_sig(template, name, opts)
+        ready = getattr(self, "_bring_ready", None)
+        if ready is not None and ready[0] == sig:
+            return False
+
+        def done(plan, error):
             if error is not None:
                 messagebox.showerror(APP, str(error))
                 return
-            if not self.mod or self.mod.data != data:   # another mod loaded meanwhile: nothing to take
-                return
-            self._bring_ready = (sig, plan)
-            then()
-        self._bring_job = True
-        self.run_long("Bringing %s from the other mod" % opts["bring"].get("faction", ""), work, done)
+            if plan is not None:
+                self._bring_ready = (sig, plan)
+                then()
+        self._bring_build(template, name, opts, done)
         return True
 
     def events_window(self):
@@ -7610,14 +7636,38 @@ class App(tk.Tk):
         ttk.Button(bar, text="Apply", command=go).pack(side="left")
         ttk.Button(bar, text="Cancel", command=w.destroy).pack(side="left", padx=4)
 
-    def _write(self, parts):
+    def _write(self, parts, _went=None):
         """Write [(key, label, plan or None)] in order; a plan left None is built just
-        before it is written, on the files as the pieces before it left them."""
+        before it is written, on the files as the pieces before it left them. A faction brought from another mod
+        that has to be built again there (pieces before it were written) is built in the background, and the write
+        goes on with it (_went: the state of the write so far)."""
         from .textio import NotWritten
-        done, failed, applied, bdirs, chose = [], None, set(), [], None
-        # a New faction about to be written: once it is, its form is done (see _new_faction_made)
-        new_made = self.v["name"].get().strip() if self.mod and not self.editing() and not self.map_only() else None
-        for key, label, plan in parts:
+        if _went is None:
+            done, failed, applied, bdirs, chose = [], None, set(), [], None
+            # a New faction about to be written: once it is, its form is done (see _new_faction_made)
+            new_made = self.v["name"].get().strip() if self.mod and not self.editing() and not self.map_only() \
+                else None
+            nparts = len(parts)
+        else:
+            done, failed, applied, bdirs, chose, new_made, nparts = _went
+        for at, (key, label, plan) in enumerate(parts):
+            if key == "faction" and plan is None and applied and failed is None:
+                got = self._bring_pending()
+                if got is not None:                     # the pieces before it changed the files: built on them
+                    went = (done, failed, applied, bdirs, chose, new_made, nparts)
+                    rest = parts[at + 1:]
+
+                    def built(plan, error, key=key, label=label, rest=rest, went=went):
+                        if plan is None and error is None:
+                            error = ValueError("another mod was loaded meanwhile")
+                        if error is not None:
+                            went = went[:1] + ("%s: %s" % (label or key, error),) + went[2:]
+                            log.write("Writing failed: %s" % went[1])
+                            return self._write([], went)
+                        self._write([(key, label, plan)] + rest, went)
+                    self._bring_ready = None
+                    self._bring_build(*got, built)
+                    return
             try:
                 ed = self.editors.get(key)
                 if ed is not None and ed.dirty() and ed._signature() != getattr(ed, "_sig", None):
@@ -7625,6 +7675,8 @@ class App(tk.Tk):
                                      "placed; they stay for you to redo" % os.path.basename(ed.path()))
                 if plan is None:
                     plan = self._part_plan(key)
+                if key in ("faction", "current"):
+                    self._bring_ready = None            # written now: never taken again
                 bdir = plan.apply()
             except NotWritten as e:                     # the modder's own choice (own mod folder first): no error
                 chose = str(e)                          # (report R-20261018-BB79B8: a red 'Writing failed' box)
@@ -7644,7 +7696,7 @@ class App(tk.Tk):
                     log.write("after write of %s: %s" % (label, e))
             log.write("Written (backup %s)\n%s" % (bdir, plan.report()))
             done.append("%s%s\n\nBackup: %s" % (("=" * 70 + "\n%s\n" % label + "=" * 70 + "\n") if label and
-                                                 len(parts) > 1 else "", plan.report(), bdir))
+                                                 nparts > 1 else "", plan.report(), bdir))
         for key in applied:                            # written: the editor starts clean on the new files
             if key in self.editors:
                 self.editors[key].mod = None
