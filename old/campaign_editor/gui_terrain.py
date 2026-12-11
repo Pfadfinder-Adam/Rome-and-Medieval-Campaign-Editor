@@ -115,7 +115,7 @@ class TerrainEditor(ttk.Frame):
         self.v_colour = tk.StringVar()
         self.v_tool = tk.StringVar(value="raise")       # the heights brush
         self.v_strength = KeptInt(value=4)
-        self.v_level = tk.IntVar(value=40)
+        self.v_level = KeptInt(value=40)
         self.v_coast = tk.StringVar(value="shape_land")    # the land / sea brushes: the shape brush first
         self.v_coast.trace_add("write", lambda *_: self._coast_mode())
         self.v_coast_region = tk.StringVar(value=NEAREST)

@@ -91,5 +91,29 @@ class TerrainBrushBox(unittest.TestCase):
             root.destroy()
 
 
+class TerrainLevelBox(unittest.TestCase):
+    def test_an_empty_level_box_keeps_the_last_height(self):
+        """The Heights brush's 'Level' box emptied (or a letter typed) while painting: the stroke goes on with the
+        last good height, no 'expected integer' fault."""
+        import tkinter as tk
+        from types import SimpleNamespace
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            from campaign_editor.gui_terrain import TerrainEditor
+            app = SimpleNamespace(mod=None, status=tk.StringVar(root), v_campaign=tk.StringVar(root))
+            te = TerrainEditor(root, app)
+            te.v_level.set(60)
+            self.assertEqual(te.v_level.get(), 60)
+            root.setvar(str(te.v_level), "")
+            self.assertEqual(te.v_level.get(), 60)
+            root.setvar(str(te.v_level), "x")
+            self.assertEqual(te.v_level.get(), 60)
+        finally:
+            root.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
