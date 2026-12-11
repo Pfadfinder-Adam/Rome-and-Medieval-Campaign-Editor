@@ -174,8 +174,8 @@ class ArtEditor(ttk.Frame):
             own = None if leader else [("Draw from the map", lambda t=FA.picture_target(p, src_faction, new or
                                                                                        src_faction), s=p["size"]:
                                         self.draw_start_map(t, s))]
-            self.card(row, p, src_faction, new, box=(69, 96) if leader else (176, 110), wrap=140,
-                      short=True, buttons=own, bare=True).pack(side="left", anchor="nw", padx=(0, 8))
+            self.card(row, p, src_faction, new, box=(69, 96) if leader else (192, 120), wrap=150 if leader else 200,
+                      short=True, buttons=own).pack(side="left", anchor="nw", padx=(0, 8))
         missing = []
         if FA.START_KINDS[0] not in kinds:
             missing.append("no campaign-select map of its own in this campaign (map_%s.tga)" % src_faction)
@@ -319,15 +319,12 @@ class ArtEditor(ttk.Frame):
                     for p in groups[k]])
         self.draw_map()
 
-    def card(self, parent, p, src_faction, new, box=(72, 72), wrap=None, short=False, buttons=None, slim=False,
-             bare=False):
+    def card(self, parent, p, src_faction, new, box=(72, 72), wrap=None, short=False, buttons=None, slim=False):
         """One picture's card: its picture (the one picked to replace it, if any), what it is, where the game shows
         it, what it needs, and Replace... / Save a copy... / Keep the current one / Back to the original. short:
         the file's name without its folders (a narrow card); buttons: [(text, command)] of its own first (3D);
         slim: only its title and 'in the game: ...' in sight, the file, what it needs and where it is named on a '?'
-        beside the title (the Models tab - the user); bare: slim, and where the game shows it on the '?' too (a place
-        whose own title already says where: the campaign-select pictures)."""
-        slim = slim or bare
+        beside the title (the Models tab - the user)."""
         a = self.app
         wrap = wrap or self.CELL - 110
         target = FA.picture_target(p, src_faction, new or src_faction)
@@ -345,7 +342,7 @@ class ArtEditor(ttk.Frame):
             title.pack(side="left")
         else:
             title.grid(row=0, column=1, sticky="w", padx=6)
-        if p.get("where") and not bare:
+        if p.get("where"):
             ttk.Label(row, text="in the game: " + p["where"], wraplength=wrap, justify="left").grid(
                 row=1, column=1, sticky="w", padx=6)
         note = p.get("note") or ""
@@ -372,8 +369,7 @@ class ArtEditor(ttk.Frame):
             os.path.basename(pending)) if pick else ""
         if slim:
             from .gui_util import hint
-            hint(head, ("in the game: %s\n" % p["where"] if bare and p.get("where") else "") + text,
-                 width=480).pack(side="left")
+            hint(head, text, width=480).pack(side="left")
             if waiting:                                  # what waits for Apply stays in sight
                 ttk.Label(row, foreground="#b05a00", justify="left", wraplength=wrap, text=waiting).grid(
                     row=2, column=1, sticky="w", padx=6)
