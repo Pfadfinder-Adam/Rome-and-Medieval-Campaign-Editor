@@ -423,24 +423,31 @@ def apply(plan, campaign, opts):
         plan.note(f, "%s: population %d" % (region, pop))
     s = Strat(f)
     where = {st.region: st for fb in s.factions for st in fb.settlements}
-    jobs = [(r, x, None) for r, x in (opts.get("build") or {}).items()] + \
-        [(r, None, c) for r, c in (opts.get("remove") or {}).items()]
-    for region, build, chain in sorted(jobs, key=lambda j: -where[j[0]].start if j[0] in where else 0):
+    # every job of one town in ONE pass over its block, the towns from the file's end: a build and a remove in the
+    # same town each cut the block by the span read before the first had made it longer, and the lines left over
+    # stopped the game reading descr_strat.txt
+    jobs = {}
+    for r, x in (opts.get("build") or {}).items():
+        jobs.setdefault(r, []).append((x, None))
+    for r, c in (opts.get("remove") or {}).items():
+        jobs.setdefault(r, []).append((None, c))
+    for region in sorted(jobs, key=lambda r: -where[r].start if r in where else 0):
         st = where.get(region)
         if st is None:
             raise ValueError("%s has no town in descr_strat.txt" % region)
         raw = f.raw[st.start:st.end]
         _, items = settlement_info([l.rstrip("\r") for l in raw])
-        if build:
-            ch, lv = build
-            if any(c == ch for c, _ in items):
-                items = [(c, lv if c == ch else l) for c, l in items]
+        for build, chain in jobs[region]:
+            if build:
+                ch, lv = build
+                if any(c == ch for c, _ in items):
+                    items = [(c, lv if c == ch else l) for c, l in items]
+                else:
+                    items = items + [(ch, lv)]
+                plan.note(f, "%s: %s %s" % (region, ch, lv))
             else:
-                items = items + [(ch, lv)]
-            plan.note(f, "%s: %s %s" % (region, ch, lv))
-        else:
-            items = [(c, l) for c, l in items if c != chain]
-            plan.note(f, "%s: %s taken out" % (region, chain))
+                items = [(c, l) for c, l in items if c != chain]
+                plan.note(f, "%s: %s taken out" % (region, chain))
         f.raw[st.start:st.end] = set_buildings(raw, items, f.make)
     picked = opts.get("garrisons") or {}
     by_owner = {}
