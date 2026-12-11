@@ -5113,7 +5113,7 @@ class App(tk.Tk):
             declined[self.mod.data] = declined.get(self.mod.data, []) + [p["id"] for p in found]
             settings.put("fixes_declined", declined)
             return
-        plan = gamefix.fix_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(gamefix.fix_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Set-up fixed (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
@@ -5129,7 +5129,7 @@ class App(tk.Tk):
         if not found:
             self.status.set("The mod has the engine's settings files already.")
             return
-        plan = gamefix.fix_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(gamefix.fix_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Engine settings copied in (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
@@ -5146,7 +5146,7 @@ class App(tk.Tk):
         if not found:
             self.status.set("No untouched copies of the game's files in this mod.")
             return
-        plan = untouched_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(untouched_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Untouched copies taken out (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
@@ -5182,6 +5182,13 @@ class App(tk.Tk):
             self._walls_kept.add(key)
         return pick == 0
 
+    @staticmethod
+    def _loaded_plan(plan):
+        """A plan of the main window's own on the loaded mod read afresh: the own mod folder question takes it as the
+        loaded mod's (_own_folder_first)."""
+        plan.loaded_mod = True
+        return plan
+
     def _own_folder_first(self, plan):
         """Before the first write into a mod the editor did not make (the game's own data, a downloaded mod - no
         CampaignEditor_mod.json): asked once, 'Make your own mod folder first?' (recommended: the game / that mod stays
@@ -5194,7 +5201,11 @@ class App(tk.Tk):
         import threading
         if self.mod is None or threading.current_thread() is not threading.main_thread():
             return                                   # no window (the test mod makes its own plans)
-        if plan.mod is not self.mod:                 # a window still open on the mod loaded before (a tester: Bring
+        # a plan the main window built on the loaded mod read afresh (Found on Load's fixes, Copy them in, Take them
+        # out: _loaded_plan) is the same mod - asked too; it wrote into the game's own data without the question
+        same = plan.mod is self.mod or (getattr(plan, "loaded_mod", False) and os.path.normcase(
+            os.path.abspath(plan.mod.data)) == os.path.normcase(os.path.abspath(self.mod.data)))
+        if not same:                                 # a window still open on the mod loaded before (a tester: Bring
             # units -> 'Make my own mod folder' -> made and loaded -> Write again in the same window: it went into the
             # game itself, not the new folder)
             old = os.path.normcase(os.path.dirname(os.path.abspath(plan.mod.data)))
@@ -7445,8 +7456,12 @@ class App(tk.Tk):
                                                 initialfile="CampaignEditor_report.txt",
                                                 filetypes=[("Text", "*.txt"), ("All files", "*.*")])
             if path:
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(text)
+                try:
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(text)
+                except OSError as e:                # a folder that refuses it, a full disk: said, not a fault
+                    messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                    return
                 status.configure(text="Saved to " + path)
 
         bar = ttk.Frame(w, padding=4)
@@ -7538,7 +7553,11 @@ class App(tk.Tk):
         def save():
             # saved under today's name; an older version's list is moved over (its rules kept, nothing lost)
             from .scan import save_ignore
-            new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            try:
+                new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            except OSError as e:                    # the mod's folder refuses it: said, the text stays to save again
+                messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                return
             w.destroy()
             self.status.set("Saved %s - press Check mod files again." % new)
         ttk.Button(bar, text="Save", command=save).pack(side="left")
