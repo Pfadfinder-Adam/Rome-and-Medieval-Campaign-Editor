@@ -14,6 +14,18 @@ def _head(line):
     return t[0] if t else ""
 
 
+def _heads(lines):
+    """_head of every line, in one pass (the index asked each line's first word over and over: a big mod's Check
+    built it a thousand times)."""
+    out = []
+    add = out.append
+    for line in lines:
+        i = line.find(";")
+        t = (line if i < 0 else line[:i]).replace(",", " ").split(None, 1)
+        add(t[0] if t else "")
+    return out
+
+
 class Settlement:
     def __init__(self, start, end, region, owner):
         self.start, self.end = start, end          # line range [start, end)
@@ -86,19 +98,25 @@ def unit_line(entry, lead="\t\t", gap="\t\t\t\t"):
     return "unit%s%s%sexp %d armour %d weapon_lvl %d" % (lead, entry_type(entry), gap, e, a, w)
 
 
-def garrison_lines(lines, start, end):
+def garrison_lines(lines, start, end, heads=None):
     """(index of a settlement block's 'garrisoned_army' line, [indexes of the unit lines after it], the index after
-    the last of them) or (None, [], None). A repeated 'garrisoned_army' line (a tester's map has one) belongs to it."""
+    the last of them) or (None, [], None). A repeated 'garrisoned_army' line (a tester's map has one) belongs to it.
+    heads: _heads(lines), when the caller has it."""
+    if heads is None:
+        heads = _heads(lines[start:end])
+        off = start
+    else:
+        off = 0
     for k in range(start, end):
-        if tokens(lines[k])[:1] == ["garrisoned_army"]:
+        if heads[k - off] == "garrisoned_army":
             units, j, last = [], k + 1, k
             while j < end:
-                t = tokens(lines[j])
-                if t and t[0] not in ("unit", "garrisoned_army"):
+                h = heads[j - off]
+                if h and h not in ("unit", "garrisoned_army"):
                     break
-                if t:
+                if h:
                     last = j
-                    if t[0] == "unit":
+                    if h == "unit":
                         units.append(j)
                 j += 1
             return k, units, last + 1
@@ -132,6 +150,7 @@ class Character:
 # (Medieval II; REX adds 'permanent' and 'name ...'), Rome also 'fort x, y'
 # forts / watchtowers (both games) and Rome's wonders: `landmark pharos 178, 21` (the type between)
 RE_FORT = re.compile(r"^\s*(fort|watchtower|landmark)\s+(?:([A-Za-z_]\w*)\s+)?(-?\d+)\s*,?\s*(-?\d+)(.*)$")
+FORT_HEADS = ("fort", "watchtower", "landmark")      # the first word of every line RE_FORT can match
 
 
 class Fort:
@@ -175,17 +194,16 @@ class Strat:
         self.f = f
         lines = f.texts()
         self.lines = lines
+        heads = self._heads = _heads(lines)       # each line's first word, worked out once
         self.playable = self._list("playable")
         self.unlockable = self._list("unlockable")
         self.nonplayable = self._list("nonplayable")
-        self.diplomacy_start = next((i for i, l in enumerate(lines)
-                                     if _head(l) in DIPLOMACY_HEADS), len(lines))
+        self.diplomacy_start = next((i for i, h in enumerate(heads) if h in DIPLOMACY_HEADS), len(lines))
         # the block of the last faction stops at the comment banner before the diplomacy section
         stop = self.diplomacy_start
         while stop > 0 and (lines[stop - 1].strip() == "" or lines[stop - 1].lstrip().startswith(";")):
             stop -= 1
-        starts = [(i, tokens(l)) for i, l in enumerate(lines[:self.diplomacy_start])
-                  if _head(l) == "faction"]
+        starts = [(i, tokens(lines[i])) for i, h in enumerate(heads[:self.diplomacy_start]) if h == "faction"]
         self.factions = []
         for n, (i, t) in enumerate(starts):
             end = starts[n + 1][0] if n + 1 < len(starts) else stop
@@ -202,15 +220,16 @@ class Strat:
         for fb in self.factions:
             for k in range(fb.start, fb.end):
                 owner_at[k] = fb.name
-        self.forts = [Fort(i, l, owner_at.get(i)) for i, l in enumerate(lines)
-                      if RE_FORT.match(strip_comment(l))]
+        self.forts = [Fort(i, lines[i], owner_at.get(i)) for i, h in enumerate(heads)
+                      if h in FORT_HEADS and RE_FORT.match(strip_comment(lines[i]))]
 
     def _list(self, key):
-        for i, l in enumerate(self.lines):
-            if _head(l) == key:
+        heads = self._heads
+        for i, h in enumerate(heads):
+            if h == key:
                 out = []
                 j = i + 1
-                while j < len(self.lines) and _head(self.lines[j]) != "end":
+                while j < len(self.lines) and heads[j] != "end":
                     t = tokens(self.lines[j])
                     if t:
                         out.append((j, t[0]))
@@ -219,11 +238,11 @@ class Strat:
         return None
 
     def _scan_block(self, fb):
-        lines = self.lines
+        lines, heads = self.lines, self._heads
         i = fb.start + 1
         marks = []
         while i < fb.end:
-            h = _head(lines[i])
+            h = heads[i]
             if h == "settlement":
                 depth, j, seen = 0, i, False
                 while j < fb.end:
@@ -235,12 +254,14 @@ class Strat:
                         break
                 region = None
                 for k in range(i, j):
+                    if heads[k] != "region":
+                        continue
                     t = tokens(lines[k])
-                    if len(t) >= 2 and t[0] == "region":
+                    if len(t) >= 2:
                         region = t[1]
                         break
                 st = Settlement(i, j, region, fb.name)
-                st.garrison_at, st.garrison_units, st.garrison_end = garrison_lines(lines, i, j)
+                st.garrison_at, st.garrison_units, st.garrison_end = garrison_lines(lines, i, j, heads)
                 st.garrison = [unit_of(lines[k]) for k in st.garrison_units]
                 st.garrison_entries = [unit_entry(lines[k]) for k in st.garrison_units]
                 fb.settlements.append(st)

@@ -226,7 +226,7 @@ class TextFile:
         return l[:-1] if l.endswith("\r") else l
 
     def texts(self):
-        return [self.text(i) for i in range(len(self.raw))]
+        return [l[:-1] if l.endswith("\r") else l for l in self.raw]
 
     def make(self, text):
         """A new raw line with the file's usual ending."""
