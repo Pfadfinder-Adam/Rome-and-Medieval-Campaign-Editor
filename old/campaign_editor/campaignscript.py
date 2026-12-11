@@ -72,6 +72,23 @@ def plan_remove(plan, path, ids):
         plan.warn(f, "wait_monitors is taken out but %d monitor(s) stay - without it the script ends at once and "
                      "its monitors never react; keep it (it is the last line before end_script)"
                   % sum(1 for p in left if p["kind"] in ("monitor_event", "monitor_conditions")))
+    # a counter whose declare_counter is taken out while a piece that stays still reads or sets it: the game looks it up
+    # and finds nothing (I_CompareCounter: 'Counter ... doesn't exist', then reads through the missing value - the
+    # game stops when that monitor is tested)
+    kept = set()
+    for p in left:
+        if p["kind"] != "declare_counter":
+            a, b = p["span"]
+            for line in f.texts()[a:b]:
+                kept.update(tokens(strip_comment(line)))
+    still = sorted({p["first"].split()[1] for p in gone if p["kind"] == "declare_counter" and len(p["first"].split()) > 1
+                    and p["first"].split()[1] in kept}
+                   - {p["first"].split()[1] for p in left if p["kind"] == "declare_counter"
+                      and len(p["first"].split()) > 1})
+    if still:
+        plan.warn(f, "declare_counter taken out for %s, but the script that stays still uses %s - the game stops "
+                     "when it looks for a counter that was never declared; keep the declare_counter line, or take "
+                     "out the pieces that use it too" % (", ".join(still), "it" if len(still) == 1 else "them"))
     if gone:
         plan.note(f, "%d piece(s) of the campaign script taken out: %s" % (
             len(gone), ", ".join(p["first"][:40] for p in gone[:5]) + (" ..." if len(gone) > 5 else "")))

@@ -69,5 +69,40 @@ class NewModFolder(Base):
         self.assertIn("REX.exe -nm -show_err -mod:E2E", bat)
 
 
+class CampaignScript(Base):
+    SCRIPT = ("script\n"
+              "declare_counter my_count\n"
+              "declare_counter other\n"
+              "\n"
+              "monitor_event FactionTurnStart FactionIsLocal\n"
+              "    and I_CompareCounter my_count = 0\n"
+              "    set_counter my_count 1\n"
+              "end_monitor\n"
+              "\n"
+              "wait_monitors\n"
+              "end_script\n")
+
+    def test_counter_taken_out_but_still_used_is_said(self):
+        """A declare_counter taken out while a monitor that stays reads the counter: the game looks the counter up,
+        finds nothing and stops when the monitor is tested - said before Apply; the counter taken out with its
+        monitor, or one nobody uses, says nothing."""
+        from campaign_editor import campaignscript as CS
+        from campaign_editor.plan import Plan
+        mod = self.tiny_mod(self.SCRIPT)
+        path = CS.path_of(mod, "imperial_campaign")
+        pieces = {p["first"]: p["id"] for p in CS.read(mod.load(path))}
+        plan = Plan(mod, "s", "s", {})
+        self.assertEqual(CS.plan_remove(plan, path, [pieces["declare_counter my_count"]]), 1)
+        said = " ".join(w for _, w in plan.warnings)
+        self.assertIn("my_count", said)
+        plan = Plan(mod, "s", "s", {})
+        CS.plan_remove(plan, path, [pieces["declare_counter my_count"],
+                                    pieces["monitor_event FactionTurnStart FactionIsLocal"]])
+        self.assertFalse(plan.warnings)
+        plan = Plan(mod, "s", "s", {})
+        CS.plan_remove(plan, path, [pieces["declare_counter other"]])
+        self.assertFalse(plan.warnings)
+
+
 if __name__ == "__main__":
     unittest.main()
