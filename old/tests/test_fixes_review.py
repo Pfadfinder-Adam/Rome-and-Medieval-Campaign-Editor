@@ -428,6 +428,97 @@ class ReviewTest(unittest.TestCase):
         with mock.patch("campaign_editor.limits.engine_of", lambda m: None):
             self.assertFalse(gamefix.unlock_all(ModData(self.root)))
 
+    def test_a_brought_faction_built_for_preview_is_built_again_when_its_files_changed_since(self):
+        """A New faction brought from another mod, built for Preview, was kept and written on Create even when one of
+        the files it read changed on the disk since (another write, an outside edit): its old copy of the whole file
+        was written back and the other change was silently lost. Create now builds it again on the files as they are."""
+        import threading
+        import time
+        from unittest import mock
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:                        # no tkinter / no display
+            self.skipTest("no tkinter window: %s" % e)
+        self.addCleanup(app.destroy)
+        self_root = self.root
+        target = os.path.join(self.root, "data", "the_faction_file.txt")
+        with open(target, "wb") as fh:
+            fh.write(b"line one\n")
+        built, written = [], []
+
+        class FakePlan:
+            warnings = []
+            copies = []
+            borrowed = set()
+
+            def __init__(self):
+                with open(target, "rb") as fh:
+                    self.originals = {target: fh.read()}
+
+            stale_on_disk = Plan.stale_on_disk
+
+            def report(self):
+                return "the brought faction"
+
+            def changed_files(self):
+                return [target]
+
+            def apply(self):                          # a whole file written, as a plan writes it
+                with open(target, "wb") as fh:
+                    fh.write(self.originals[target] + b"faction line\n")
+                written.append(self)
+                return tempfile.mkdtemp(dir=self_root)
+        with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showwarning"), \
+                mock.patch("tkinter.messagebox.showerror"), mock.patch("tkinter.messagebox.askyesno",
+                                                                      return_value=False):
+            app.v_path.set(os.path.join(self.root, "data"))
+            app.load()
+            app.update()
+            shown = []
+
+            def build(mod, campaign, template, name, opts):
+                built.append(threading.current_thread() is threading.main_thread())
+                return FakePlan()
+            opts = {"bring": {"src": "/elsewhere/data", "faction": "britons"}}
+
+            def wait(cond):
+                for _ in range(100):
+                    app.update()
+                    if cond():
+                        return
+                    time.sleep(0.05)
+            with mock.patch.object(gui, "build", build), \
+                    mock.patch.object(app, "pending_parts", return_value=[("faction", "New faction")]), \
+                    mock.patch.object(app, "gather", return_value=("alpha", "beta", opts)), \
+                    mock.patch.object(app, "map_only", return_value=False), \
+                    mock.patch.object(app, "editing", return_value=False), \
+                    mock.patch.object(app, "load"), \
+                    mock.patch.object(app, "_new_faction_made"), \
+                    mock.patch.object(app, "_part_plan", side_effect=lambda k: app._faction_plan_own()), \
+                    mock.patch.object(app, "show_text", lambda title, text, **k: shown.append(text)):
+                app.preview()
+                wait(lambda: shown)
+                self.assertEqual(built, [False])
+                with open(target, "ab") as fh:        # another write changes the file meanwhile
+                    fh.write(b"another change\n")
+                app.create()
+                wait(lambda: written)
+        self.assertEqual(built, [False, False])       # built again, off the window
+        self.assertEqual(read(target), "line one\nanother change\nfaction line\n")
+        self.assertIsNone(getattr(app, "_bring_ready", None))
+
+    def test_a_kept_plan_sees_a_file_made_or_removed_since(self):
+        """The check of the files a kept plan read counts a file gone (and the mod's own copy of a game file made
+        meanwhile) as changed."""
+        mod = ModData(os.path.join(self.root, "data"))
+        plan = Plan(mod, "t", "n")
+        strat = mod.file("sm_factions")
+        plan.edit(strat)
+        self.assertEqual(plan.stale_on_disk(), [])
+        os.rename(strat, strat + ".away")
+        self.assertEqual(plan.stale_on_disk(), [strat])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -276,6 +276,24 @@ class Plan:
                                                          "of the changed text; the game builds it again"
                                 % os.path.basename(p))
 
+    def stale_on_disk(self):
+        """The files this plan read that are not the same on the disk now (another write, an outside edit): a
+        plan kept from an earlier Preview would write its old copies of them back over that change."""
+        out = []
+        for path, was in self.originals.items():
+            if path in self.borrowed:               # the game's file read; the mod's own copy did not exist then
+                was = None
+            try:
+                now = _read(path) if os.path.exists(path) else None
+            except OSError:
+                now = None
+            if now == was:
+                continue
+            if now is not None and was is not None and TextFile.from_bytes(path, now).dump() == was:
+                continue                            # the same text, read the way the plan read it
+            out.append(path)
+        return out
+
     def changed_files(self):
         return [p for p, f in self.files.items() if f.dump() != self.originals[p]] + \
             [p for p, d in self.binaries.items() if not os.path.exists(self.source_of(p)) or _read(self.source_of(p)) != d] + \

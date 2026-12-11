@@ -4808,6 +4808,7 @@ class App(tk.Tk):
     def load(self):
         """Load the mod in the data folder box: the status line says so and the bar moves while it reads (a big
         mod on a slow disk takes seconds - the window looked frozen)."""
+        self._bring_ready = None                        # built on the files as they were: built again on the new read
         self.status.set("Loading %s ..." % (self.v_path.get().strip() or "the mod"))
         self.busy(True)
         try:
@@ -7303,9 +7304,9 @@ class App(tk.Tk):
         # a faction brought from another mod takes a while: built in the background before (_bring_first), taken
         # here when the form is still the same (kept until it is written: Preview, the Apply list and the write
         # take the same one); else built here, the status line saying the step it is on
-        ready = getattr(self, "_bring_ready", None)
-        if ready is not None and ready[0] == self._bring_sig(template, name, opts):
-            return ready[1]
+        ready = self._bring_kept(self._bring_sig(template, name, opts))
+        if ready is not None:
+            return ready
         self._bring_ready = None
         from . import factionbring
 
@@ -7325,6 +7326,19 @@ class App(tk.Tk):
     def _bring_sig(self, template, name, opts):
         return repr((self.mod.data if self.mod else None, self.v_campaign.get(), template, name, opts))
 
+    def _bring_kept(self, sig):
+        """The brought faction built before for this form, when the files it read are still the same on the disk;
+        else None (another write or an outside edit changed one since: the old plan would write its stale copies
+        back over that change, so it is built again)."""
+        ready = getattr(self, "_bring_ready", None)
+        if ready is None or ready[0] != sig:
+            return None
+        stale = getattr(ready[1], "stale_on_disk", None)
+        if stale is not None and stale():
+            self._bring_ready = None
+            return None
+        return ready[1]
+
     def _bring_pending(self):
         """(template, name, opts) of a New faction brought from another mod waiting for the write, else None."""
         try:
@@ -7342,8 +7356,7 @@ class App(tk.Tk):
         if getattr(self, "_bring_job", False):
             return True
         got = self._bring_pending()
-        ready = getattr(self, "_bring_ready", None)
-        return got is not None and (ready is None or ready[0] != self._bring_sig(*got))
+        return got is not None and self._bring_kept(self._bring_sig(*got)) is None
 
     def _bring_build(self, template, name, opts, done):
         """The brought faction built in the background on the files as they are now (it takes a minute or more on
@@ -7378,8 +7391,7 @@ class App(tk.Tk):
             return False
         template, name, opts = got
         sig = self._bring_sig(template, name, opts)
-        ready = getattr(self, "_bring_ready", None)
-        if ready is not None and ready[0] == sig:
+        if self._bring_kept(sig) is not None:
             return False
 
         def done(plan, error):
@@ -7651,9 +7663,11 @@ class App(tk.Tk):
         else:
             done, failed, applied, bdirs, chose, new_made, nparts = _went
         for at, (key, label, plan) in enumerate(parts):
-            if key == "faction" and plan is None and applied and failed is None:
+            if key == "faction" and plan is None and failed is None:
                 got = self._bring_pending()
-                if got is not None:                     # the pieces before it changed the files: built on them
+                if got is not None and (applied or self._bring_kept(self._bring_sig(*got)) is None):
+                    # the pieces before it changed the files, or something else did since it was built: built on
+                    # the files as they are now
                     went = (done, failed, applied, bdirs, chose, new_made, nparts)
                     rest = parts[at + 1:]
 
@@ -7697,6 +7711,7 @@ class App(tk.Tk):
             log.write("Written (backup %s)\n%s" % (bdir, plan.report()))
             done.append("%s%s\n\nBackup: %s" % (("=" * 70 + "\n%s\n" % label + "=" * 70 + "\n") if label and
                                                  nparts > 1 else "", plan.report(), bdir))
+        self._bring_ready = None                       # the files changed (or the write stopped): built again next time
         for key in applied:                            # written: the editor starts clean on the new files
             if key in self.editors:
                 self.editors[key].mod = None
