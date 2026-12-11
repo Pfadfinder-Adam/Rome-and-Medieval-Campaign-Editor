@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from campaign_editor.minimod import make as make_minimod, write   # noqa: E402
+from campaign_editor.minimod import SM, make as make_minimod, write   # noqa: E402
 from campaign_editor.moddata import ModData                         # noqa: E402
 from campaign_editor.plan import Plan                               # noqa: E402
 
@@ -57,6 +57,25 @@ class BringFactionFixesTest(unittest.TestCase):
                 "model_sprite\talpha, 60.0, data/sprites/alpha_pike_sprite.spr",
                 "model_sprite\tbeta, 60.0, data/sprites/zz_pike_sprite.spr",
                 "model_tri\t400, 0.5f, 0.5f, 0.5f"])
+
+    def test_brought_symbol_brings_the_texture_it_names(self):
+        """A brought faction's 3D campaign-map symbol (.cas) came without the texture named inside it - the game
+        stopped as the campaign loaded ('Failed to find texture'). The texture comes along from the other mod."""
+        from campaign_editor import factionbring as FB
+        write(os.path.join(self.data, "descr_sm_factions.txt"), SM.replace(
+            "culture\t\teastern\n", "culture\t\teastern\nsymbol\t\tmodels_strat/symbol_gaul.CAS\n", 1))
+        write(os.path.join(self.sdata, "descr_sm_factions.txt"), SM.replace(
+            "faction\t\talpha\nculture\t\teastern\n", "faction\t\tceltsx\nculture\t\teastern\n"
+            "symbol\t\tmodels_strat/symbol_celts.CAS\n", 1))
+        os.makedirs(os.path.join(self.sdata, "models_strat", "textures"))
+        with open(os.path.join(self.sdata, "models_strat", "symbol_celts.CAS"), "wb") as fh:
+            fh.write(b"\x00\x01\x1btextures\\symbol_celts.tga\x00\x02\x00")
+        write(os.path.join(self.sdata, "models_strat", "textures", "symbol_celts.tga.dds"), "dds")
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "alpha", {})
+        FB.bring_sm_files(plan, ModData(self.src), "celtsx", "alpha")
+        self.assertEqual(sorted(os.path.relpath(b, self.data).replace("\\", "/") for _, b in plan.copies),
+                         ["models_strat/symbol_celts.CAS", "models_strat/textures/symbol_celts.tga.dds"])
 
 
 if __name__ == "__main__":

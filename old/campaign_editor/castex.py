@@ -80,21 +80,32 @@ def used_models(mod):
     return out
 
 
-def _texture_there(mod, cas_rel, tex):
+def _texture_forms(cas_rel, tex):
+    """The data-relative places the game looks for the texture tex a model at cas_rel names, in its order."""
     rel = tex.replace("\\", "/").strip()
     folder = os.path.dirname(cas_rel)
     cands = [rel.lstrip("/")]
     if "/" not in rel.strip("/"):
         cands.append("textures/" + rel.strip("/"))
+    out = []
     for c in cands:
         base = os.path.normpath(os.path.join(folder, c)).replace("\\", "/")
-        forms = [base, base + ".dds"]
-        if base.lower().endswith(".tga"):
-            forms.append(base[:-4] + ".dds")
-        for f in forms:
-            if mod.find(f) or _packed(mod, f):
-                return True
-    return False
+        out += [base, base + ".dds"] + ([base[:-4] + ".dds"] if base.lower().endswith(".tga") else [])
+    return out
+
+
+def texture_at(mod, cas_rel, tex):
+    """(data-relative path, file) of the texture tex a model at cas_rel names, where the game finds it in mod's
+    folders, or None."""
+    for f in _texture_forms(cas_rel, tex):
+        path = mod.find(f)
+        if path:
+            return f, path
+    return None
+
+
+def _texture_there(mod, cas_rel, tex):
+    return any(mod.find(f) or _packed(mod, f) for f in _texture_forms(cas_rel, tex))
 
 
 def _packed(mod, rel):
@@ -177,4 +188,4 @@ def path_problems(mod):
     return out
 
 
-__all__ = ["texture_names", "used_models", "missing", "problems", "path_problems"]
+__all__ = ["texture_names", "texture_at", "used_models", "missing", "problems", "path_problems"]

@@ -736,6 +736,27 @@ def _put_over(plan, src, dst):
         plan.copy(src, dst)
 
 
+def bring_cas_textures(plan, src, rel, path):
+    """The textures a brought campaign-map model (.cas: the 3D symbol, a figure) names inside it, from the other mod,
+    where this mod lacks them - the game stops as the campaign loads without one ('Failed to find texture')."""
+    from .castex import _rel, texture_at, _texture_there, texture_names
+    rel = _rel(rel)
+    try:
+        with open(path, "rb") as fh:
+            names = texture_names(fh.read())
+    except OSError:
+        return
+    for tex in names:
+        if _texture_there(plan.mod, rel, tex):
+            continue
+        got = texture_at(src, rel, tex)
+        if not got:
+            continue                                    # the other mod lacks it too: Check mod files says so
+        dst = os.path.join(plan.mod.data, *got[0].split("/"))
+        if not _queued(plan, got[1], dst):
+            plan.copy(got[1], dst)
+
+
 # the faction's lines in descr_sm_factions that name its own files: its 3D symbol on the campaign map and its movies
 SM_FILES = ("symbol", "intro_movie", "victory_movie", "defeat_movie", "death_movie")
 
@@ -760,6 +781,8 @@ def bring_sm_files(plan, src, faction, new):
             dst = os.path.join(plan.mod.data, *rel.split("/"))
             if not _queued(plan, path, dst):
                 plan.copy(path, dst)
+            if rel.lower().endswith(".cas"):
+                bring_cas_textures(plan, src, rel, path)
         _set_value(sm, mine[0], got[1])
         plan.note(sm, "%s's %s now %s (%s's own)" % (new, key, got[1], faction))
 
@@ -950,6 +973,8 @@ def bring_characters(plan, src, faction, new):
                 dst = os.path.join(mod.data, *rel.split("/"))
                 if not mod.find(rel) and not _queued(plan, path, dst):
                     plan.copy(path, dst)
+                    if rel.lower().endswith(".cas"):    # the textures the model names inside it
+                        bring_cas_textures(plan, src, rel, path)
             added.append(m)
         try:
             if SM.set_figure(plan, new, ctype, models):
