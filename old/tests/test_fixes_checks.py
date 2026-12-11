@@ -91,23 +91,25 @@ class FixesTest(unittest.TestCase):
         check_mod(ModData(self.root), "test", found=found)
         self.assertFalse([p for p in found if "ownership line" in p])
 
-    # ---- C5: 'not building_present X' with X absent is always met ----
-    def test_not_building_present_of_a_missing_building_is_no_problem(self):
+    # ---- C5: 'not building_present X' with X absent stops the game at loading, as the plain one does ----
+    def test_not_building_present_of_a_missing_building_is_a_load_stop(self):
         from campaign_editor.check import building_tree_problems
         edb = ("building y\n{\n    levels a\n    {\n        a city requires factions { all, } and not "
                "building_present nowhere and not building_present_min_level gone level_x\n        {\n        }\n"
                "    }\n}\n")
         write(os.path.join(self.root, "data", "export_descr_buildings.txt"), edb)
-        self.assertEqual(building_tree_problems(ModData(self.root)), [])
+        got = building_tree_problems(ModData(self.root))
+        self.assertEqual(len(got), 2)
+        self.assertIn("the building 'nowhere'", got[0])
+        self.assertIn("stops at loading", got[0])
         write(os.path.join(self.root, "data", "export_descr_buildings.txt"), edb.replace("and not building_present "
                                                                                           "nowhere", "and building_present nowhere"))
         got = building_tree_problems(ModData(self.root))
-        self.assertEqual(len(got), 1)
-        self.assertIn("the building 'nowhere'", got[0])
+        self.assertEqual(len(got), 2)
         from campaign_editor.editors import check_text                  # the line editor says the same
         mod = ModData(self.root)
-        self.assertEqual(check_text(mod, "building", "a city requires factions { all, } and not building_present "
-                                                     "nowhere"), [])
+        self.assertTrue(check_text(mod, "building", "a city requires factions { all, } and not building_present "
+                                                    "nowhere"))
         self.assertTrue(check_text(mod, "building", "a city requires factions { all, } and building_present nowhere"))
 
     # ---- C6: a 2 x 2 river block stops Medieval II ----

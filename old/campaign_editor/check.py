@@ -901,7 +901,8 @@ def building_tree_problems(mod):
     """[message] on the shape of export_descr_buildings.txt, each with its line: a chain named twice, a chain without
     levels, a level the 'levels' line names but no block holds, an 'upgrades' naming no level of its chain, a
     convert_to naming no chain (Medieval II) or no level of it, a 'building_present(_min_level)' naming no chain or
-    no level of it (not after 'not': that one is always met)."""
+    no level of it - after 'not' too: the game looks every named chain / level up as it loads the file, negated or
+    not, and refuses the whole file when one is missing (it stops at loading)."""
     import re
     if not mod.file("edb"):
         return []
@@ -942,11 +943,10 @@ def building_tree_problems(mod):
                     words = words[:words.index("requires")]
                 upgrades.extend((n, cur, w) for w in words)
         # level names may hold '+' / '-' (HLR's granary: grain+1 .. grain+4)
-        # 'not building_present X' naming a building the mod lacks is always met: only the plain ones are said
-        for m in re.finditer(r"(\bnot\s+)?(?:\bbuilding_present_min_level\s+([\w+\-]+)\s+([\w+\-]+)|"
-                             r"\bbuilding_present\s+([\w+\-]+))", code):
-            if not m.group(1):
-                presents.append((n, m.group(2) or m.group(4), m.group(3)))
+        # 'not building_present X' too: the game looks X up whether the condition is negated or not
+        for m in re.finditer(r"\bbuilding_present_min_level\s+([\w+\-]+)\s+([\w+\-]+)|\bbuilding_present\s+([\w+\-]+)",
+                             code):
+            presents.append((n, m.group(1) or m.group(3), m.group(2)))
         depth += code.count("{") - code.count("}")
         if depth < 3:
             in_up = False
@@ -976,10 +976,12 @@ def building_tree_problems(mod):
     for n, c, lv in presents:
         if c not in chains:
             out.append("export_descr_buildings.txt line %d: a requirement names the building '%s', which does not "
-                       "exist - it can never be met" % (n, c))
+                       "exist - the game stops at loading ('unrecognised building name'), with 'not' before it too; "
+                       "take the condition out or name a building that exists" % (n, c))
         elif lv and lv not in chains[c]:
             out.append("export_descr_buildings.txt line %d: a requirement names the level '%s' of '%s', which it does "
-                       "not have - it can never be met" % (n, lv, c))
+                       "not have - the game stops at loading ('unrecognised building level'), with 'not' before it "
+                       "too; take the condition out or name a level it has" % (n, lv, c))
     return out
 
 
