@@ -1,0 +1,77 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""End-to-end fixes of the faction's pictures and people (Recolour, the Art tab, Family tree, characters added on
+the map), each on a tiny synthetic mod or a picture made here."""
+
+import importlib.util
+import io
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
+
+
+@unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
+class DdsKeptTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def _like(self, fmt):
+        """A DDS of the game's kind (fmt, a full mipmap chain) with soft see-through edges."""
+        from PIL import Image, ImageDraw
+        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        for r in range(28, 0, -2):
+            d.ellipse((32 - r, 32 - r, 32 + r, 32 + r), fill=(200, 30 + 4 * r, 40, 255 - 8 * r))
+        levels, head, w = [], None, 64
+        while True:
+            b = io.BytesIO()
+            im.resize((w, w), Image.LANCZOS).save(b, format="DDS", pixel_format=fmt)
+            head = head or bytearray(b.getvalue()[:128])
+            levels.append(b.getvalue()[128:])
+            if w == 1:
+                break
+            w //= 2
+        head[8:12] = (int.from_bytes(head[8:12], "little") | 0x20000).to_bytes(4, "little")
+        head[28:32] = len(levels).to_bytes(4, "little")
+        path = os.path.join(self.tmp, "like.tga.dds")
+        with open(path, "wb") as fh:
+            fh.write(bytes(head) + b"".join(levels))
+        return path
+
+    def test_a_picture_written_unchanged_keeps_its_bytes_and_a_change_stays_where_it_is(self):
+        """Recolour and the Art tab write DDS pictures through Pillow's encoder: untouched see-through moved by up
+        to 51 of 255 (flag symbols, far-away sprites) and the shared flag sheet wore every other faction's flag
+        down at each write. The blocks of the picture that did not change keep the file's own bytes."""
+        from PIL import Image
+        from campaign_editor.factionart import image_dds
+        from campaign_editor.recolour import read_picture
+        for fmt in ("DXT5", "DXT1"):
+            like = self._like(fmt)
+            with open(like, "rb") as fh:
+                old = fh.read()
+            im = read_picture(like)
+            self.assertEqual(image_dds(im, like)[128:], old[128:], fmt)
+            changed = im.copy()
+            changed.paste((0, 0, 255, 255), (0, 0, 8, 8))
+            new = image_dds(changed, like)
+            self.assertEqual(len(new), len(old))
+            a = Image.open(io.BytesIO(new)).convert("RGBA")
+            b = Image.open(io.BytesIO(old)).convert("RGBA")
+            for y in range(64):
+                for x in range(64):
+                    if x >= 8 or y >= 8:
+                        self.assertEqual(a.getpixel((x, y)), b.getpixel((x, y)), (fmt, x, y))
+            self.assertEqual(a.getpixel((2, 2))[2], 255)
+
+
+if __name__ == "__main__":
+    unittest.main()

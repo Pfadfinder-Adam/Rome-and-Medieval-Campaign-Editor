@@ -1199,6 +1199,67 @@ def replace_picture(plan, src, target, like=None):
     plan.notes.append((plan.mod.rel(target), "picture replaced by %s%s" % (os.path.basename(src), what)))
 
 
+def _kept_blocks(data, like, im, fmt):
+    """The compressed blocks of the file it replaces kept where the picture did not change there: a block whose
+    4 x 4 pixels are the file's own to the pixel keeps its bytes, a DXT5 / DXT3 block whose transparency alone is
+    unchanged keeps its alpha half (the first 8 of its 16 bytes); a smaller mipmap's block when every pixel it
+    stands for is unchanged. Pillow's encoder moved untouched alpha by up to 51 of 255 and colour by up to 70 (flag
+    symbols, far-away sprites lost their edges' see-through; every write of the shared flag sheet wore the other
+    factions' flags down)."""
+    from PIL import Image
+    unit = 8 if fmt == "DXT1" else 16
+    try:
+        with open(like, "rb") as fh:
+            old = fh.read()
+        if old[:4] != b"DDS " or old[84:88] != fmt.encode() or len(old) - 128 != len(data):
+            return data
+        with Image.open(like) as was:
+            was = was.convert("RGBA")
+        if was.size != im.size:
+            return data
+    except Exception:
+        return data
+    w, h = im.size
+    a0, a1 = was.getchannel("A").tobytes(), im.getchannel("A").tobytes()
+    c0, c1 = was.tobytes(), im.tobytes()
+    bw, bh = max(1, (w + 3) // 4), max(1, (h + 3) // 4)
+    same_a, same = [], []                           # level 0: per 4 x 4 block
+    for by in range(bh):
+        ra, rc = [], []
+        for bx in range(bw):
+            x0, x1 = bx * 4, min(w, bx * 4 + 4)
+            rows = range(by * 4, min(h, by * 4 + 4))
+            ra.append(all(a0[y * w + x0:y * w + x1] == a1[y * w + x0:y * w + x1] for y in rows))
+            rc.append(all(c0[(y * w + x0) * 4:(y * w + x1) * 4] == c1[(y * w + x0) * 4:(y * w + x1) * 4]
+                          for y in rows))
+        same_a.append(ra)
+        same.append(rc)
+    out = bytearray(data)
+    at, lw, lh = 0, w, h
+    while at < len(out):
+        nbx, nby = max(1, (lw + 3) // 4), max(1, (lh + 3) // 4)
+        if at + nbx * nby * unit > len(out) or len(same) < nby or len(same[0]) < nbx:
+            return data                             # not laid out as expected: Pillow's bytes as they are
+        for by in range(nby):
+            for bx in range(nbx):
+                i = at + (by * nbx + bx) * unit
+                if same[by][bx]:
+                    out[i:i + unit] = old[128 + i:128 + i + unit]
+                elif unit == 16 and same_a[by][bx]:
+                    out[i:i + 8] = old[128 + i:136 + i]
+        at += nbx * nby * unit
+        if lw == 1 and lh == 1:
+            break
+        # the next level's block stands for 2 x 2 of this one's
+        def half(grid):
+            gh, gw = len(grid), len(grid[0])
+            return [[all(grid[y][x] for y in (2 * j, 2 * j + 1) if y < gh for x in (2 * i, 2 * i + 1) if x < gw)
+                     for i in range(max(1, (gw + 1) // 2))] for j in range(max(1, (gh + 1) // 2))]
+        lw, lh = max(1, lw // 2), max(1, lh // 2)
+        same, same_a = half(same), half(same_a)
+    return bytes(out)
+
+
 def image_dds(im, like=None):
     """A Pillow image as DDS bytes in the format of `like` (a DDS file: DXT1/3/5 or
     uncompressed) with as many mipmap levels as it has - Rome's .tga.dds textures are DXT5
@@ -1238,6 +1299,8 @@ def image_dds(im, like=None):
         put(28, len(levels))
         put(108, get(108) | 0x400008)                  # DDSCAPS_COMPLEX | DDSCAPS_MIPMAP
     data = b"".join(lv[128:] for lv in levels)
+    if fmt and like and info and (info[0], info[1]) == (w, h) and info[3] == len(levels):
+        data = _kept_blocks(data, like, im, fmt)
     if like and info and fmt and like.lower().endswith(".dds") and (info[0], info[1]) == (w, h) and \
             info[3] == len(levels):
         # the same size, format and mipmaps as the file it replaces: its own header, byte for byte
