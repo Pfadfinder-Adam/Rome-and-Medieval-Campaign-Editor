@@ -163,21 +163,24 @@ def _language_table(path):
 
 
 _PARSED = {}
+_PARSED_MAX = 1024
 
 
 def parsed_once(fn, f):
     """fn(f) for a loaded TextFile, kept while the file's text stays the same (the town window read the whole
-    buildings and units files three times each time it opened); a few files only, the newest kept."""
-    key = (fn.__module__, fn.__name__, id(f))
+    buildings and units files three times each time it opened). Keyed by the file's path and its text, not by the
+    loaded object: every load gives a new object, and the deep Check reads each string table again for every faction
+    (it ran for most of an hour on a big mod); many files kept, the oldest dropped first."""
     sig = hash("\n".join(f.raw))
-    got = _PARSED.get(key)
-    if got is not None and got[0] == sig:
-        return got[1]
-    out = fn(f)
-    if len(_PARSED) > 16:
-        _PARSED.clear()
-    _PARSED[key] = (sig, out)
-    return out
+    where = os.path.normcase(os.path.abspath(f.path)) if f.path else id(f)
+    key = (fn.__module__, fn.__name__, where, sig)
+    got = _PARSED.pop(key, None)
+    if got is None:
+        got = (fn(f),)
+        while len(_PARSED) >= _PARSED_MAX:
+            del _PARSED[next(iter(_PARSED))]
+    _PARSED[key] = got                  # newest last
+    return got[0]
 
 
 class TextFile:

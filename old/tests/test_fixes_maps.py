@@ -48,5 +48,28 @@ class StartTheGame(Base):
         self.assertEqual(launch.start_line(data)["args"], ["--features.mod=mods/dac"])
 
 
+class ParsedOnce(Base):
+    def test_a_table_loaded_again_is_not_read_again(self):
+        """A file loaded again (a new object, same text) is parsed once, also after many other files; a changed
+        text is parsed anew."""
+        from campaign_editor.textio import TextFile, parsed_once
+        calls = []
+
+        def keys(f):
+            calls.append(f.path)
+            return len(f.raw)
+        paths = []
+        for i in range(40):
+            paths.append(os.path.join(self.root, "t%d.txt" % i))
+            put(paths[-1], "{K%d}\tx\n" % i)
+        for _ in range(3):
+            for p in paths:
+                parsed_once(keys, TextFile.load(p))
+        self.assertEqual(len(calls), 40)
+        put(paths[0], "{K0}\tchanged\n{K1}\ty\n")
+        self.assertEqual(parsed_once(keys, TextFile.load(paths[0])), 3)
+        self.assertEqual(len(calls), 41)
+
+
 if __name__ == "__main__":
     unittest.main()
