@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from campaign_editor.minimod import SM, make as make_minimod, write   # noqa: E402
+from campaign_editor.minimod import NAMES, SM, make as make_minimod, write   # noqa: E402
 from campaign_editor.moddata import ModData                         # noqa: E402
 from campaign_editor.plan import Plan                               # noqa: E402
 
@@ -102,6 +102,29 @@ class BringFactionFixesTest(unittest.TestCase):
         plan = Plan(ModData(self.root), "alpha", "beta", {})
         got = FB.start_of(plan, ModData(self.src), "test", "alpha", "beta", {})
         self.assertIn("traits GoodCommander 2 , Christian 1 , Pagan 1", got["family"]["men"][0]["rest"])
+
+    def test_captain_named_like_a_child_on_the_tree_is_the_one_renamed(self):
+        """A brought faction: a captain joining with a town had the name of a child on its family tree - the child
+        (its record after every character) was renamed and lost its place on the tree. The one off the tree is
+        renamed."""
+        from campaign_editor.strat import Strat, fix_names
+        write(os.path.join(self.data, "descr_names.txt"), NAMES.replace("\t\tBoris\n", "\t\tBoris\n\t\tCyrus\n", 1))
+        mod = ModData(self.root)
+        sp = mod.campaign_file("test", "descr_strat.txt")
+        plan = Plan(mod, "alpha", "alpha", {})
+        f = plan.edit(sp)
+        before = Strat(f)
+        at = next(i for i in range(len(f)) if f.text(i).startswith("unit\t\talpha general")) + 1
+        f.insert(at, ["", "character\tBoris, general, age 30, , x 2, y 2", "army",
+                      "unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0", "",
+                      "character_record\tBoris, male, age 10, alive, never_a_leader",
+                      "relative\tAaron Alphid, Anna, Boris, end"])
+        fix_names(plan, sp, before)
+        got = f.texts()
+        self.assertIn("character_record\tBoris, male, age 10, alive, never_a_leader", got)
+        self.assertIn("relative\tAaron Alphid, Anna, Boris, end", got)
+        self.assertNotIn("character\tBoris, general, age 30, , x 2, y 2", got)
+        self.assertIn("character\tCyrus, general, age 30, , x 2, y 2", got)
 
 
 if __name__ == "__main__":
