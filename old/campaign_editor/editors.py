@@ -1095,8 +1095,14 @@ def rename_unit(plan, old, new):
             if (recruit_of(t) or ("", ""))[1].lower() == old.lower():     # the games read types in any case
                 e.set(i, re.sub(r'"%s"' % re.escape(old), lambda m: '"%s"' % new, t, count=1, flags=re.I))
                 n += 1
+            elif (unit_limit_of(t) or "").lower() == old.lower():          # REX / M2EX: unit_limit <unit> N
+                m = RE_UNIT_LIMIT.match(t)
+                a, b = m.span(1) if m.group(1) is not None else m.span(2)
+                word = ('"%s"' % new) if " " in new and m.group(1) is None else new
+                e.set(i, t[:a] + word + t[b:])
+                n += 1
         if n:
-            plan.note(e, "recruit lines follow the new name %s (%d)" % (new, n))
+            plan.note(e, "recruit / unit_limit lines follow the new name %s (%d)" % (new, n))
     files = [mod.campaign_file(c, "descr_strat.txt") for c in mod.campaigns()] + \
         [mod.campaign_file(c, "descr_mercenaries.txt") for c in mod.campaigns()] + \
         [mod.find("descr_rebel_factions.txt")]    # a thin mod reads the game's (written as its own copy)

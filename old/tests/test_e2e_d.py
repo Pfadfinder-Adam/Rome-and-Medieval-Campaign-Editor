@@ -173,6 +173,20 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
         for line in ("{pike_square}\tDrill Square", "{pike_square_desc}\tD", "{pike_barracks_name}\tBarracks"):
             self.assertIn(line, blds)
 
+    def test_renamed_unit_takes_unit_limit_lines_along(self):
+        """Units: a unit's type renamed left the buildings' 'unit_limit <unit> N' lines (REX / M2EX) on the old name,
+        while Delete this unit took them out: the cap was lost (the original reader refused an unknown unit there)."""
+        from campaign_editor import editors as E
+        edb = os.path.join(self.data, "export_descr_buildings.txt")
+        write(edb, EDB_POOL.replace('requires factions { alpha, }\n            }',
+                                    'requires factions { alpha, }\n                unit_limit "alpha general" 2\n'
+                                    '                unit_limit rebel_x 1\n            }'))
+        plan = Plan(ModData(self.root), "u", "u")
+        E.rename_unit(plan, "alpha general", "alpha lord")
+        plan.apply()
+        self.assertIn('unit_limit "alpha lord" 2', read(edb))
+        self.assertIn("unit_limit rebel_x 1", read(edb))
+
 
 if __name__ == "__main__":
     unittest.main()
