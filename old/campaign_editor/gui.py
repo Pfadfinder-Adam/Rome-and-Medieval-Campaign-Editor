@@ -7300,7 +7300,11 @@ class App(tk.Tk):
         # REX / M2EX: max_factions follows the factions by itself (written in the same plan, said in Preview)
         if not opts.get("bring"):
             return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
-        # a faction brought from another mod takes a while: the status line says the step it is on
+        # a faction brought from another mod takes a while: built in the background before (_bring_first), taken
+        # here when the form is still the same; else built here, the status line saying the step it is on
+        ready, self._bring_ready = getattr(self, "_bring_ready", None), None
+        if ready is not None and ready[0] == self._bring_sig(template, name, opts):
+            return ready[1]
         from . import factionbring
 
         def step(text):
@@ -7315,6 +7319,52 @@ class App(tk.Tk):
             factionbring.progress = None
             self.busy(False)
             self.status.set(before)
+
+    def _bring_sig(self, template, name, opts):
+        return repr((self.mod.data if self.mod else None, self.v_campaign.get(), template, name, opts))
+
+    def _bring_first(self, then):
+        """Preview / Apply of a New faction brought from another mod alone: the faction is built in the background
+        first (it takes a minute or more on a big mod - the window stood still, 'not responding'), the busy bar and
+        the step it is on in the status line; then `then` runs again and takes the faction built. True when it has
+        started (or still runs) - the caller stops there."""
+        if getattr(self, "_bring_job", False):
+            return True                                 # a second click while it runs: the first one goes on
+        try:
+            if not self.mod or self.map_only() or self.editing() or \
+                    [k for k, _ in self.pending_parts()] != ["faction"]:
+                return False
+            template, name, opts = self.gather()
+        except Exception:                               # the form's own question / refusal comes on the usual way
+            return False
+        if not opts.get("bring"):
+            return False
+        sig = self._bring_sig(template, name, opts)
+        ready = getattr(self, "_bring_ready", None)
+        if ready is not None and ready[0] == sig:
+            return False
+        data, campaign = self.mod.data, self.v_campaign.get()
+        from . import factionbring
+
+        def work(report):                               # in a thread: no window touched here
+            factionbring.progress = report
+            try:
+                return build(ModData(data), campaign, template, name, opts)
+            finally:
+                factionbring.progress = None
+
+        def done(plan, error):
+            self._bring_job = False
+            if error is not None:
+                messagebox.showerror(APP, str(error))
+                return
+            if not self.mod or self.mod.data != data:   # another mod loaded meanwhile: nothing to take
+                return
+            self._bring_ready = (sig, plan)
+            then()
+        self._bring_job = True
+        self.run_long("Bringing %s from the other mod" % opts["bring"].get("faction", ""), work, done)
+        return True
 
     def events_window(self):
         """Events... (top row): the campaign's descr_events.txt."""
@@ -7459,6 +7509,8 @@ class App(tk.Tk):
 
     def preview(self):
         self.ak_flush()
+        if self._bring_first(self.preview):
+            return
         parts = self.pending_parts()
         if len(parts) <= 1:
             try:
@@ -7484,6 +7536,8 @@ class App(tk.Tk):
 
     def create(self):
         self.ak_flush()
+        if self._bring_first(self.create):
+            return
         parts = self.pending_parts()
         if len(parts) <= 1:
             key = parts[0][0] if parts else None

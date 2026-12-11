@@ -289,6 +289,54 @@ class SpeedTest(unittest.TestCase):
             app.update()
             self.assertEqual(len(calls), 1)                     # a tab picked by hand still opens at once
 
+    def test_a_brought_faction_is_built_off_the_window(self):
+        """Preview of a New faction brought from another mod: the faction is built in the background (a minute on a
+        big mod, the window stood still), with the busy bar; the Preview then shows that very plan - built once."""
+        import threading
+        import time
+        from unittest import mock
+        from campaign_editor import gui
+        app = self._app()
+        with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showwarning"), \
+                mock.patch("tkinter.messagebox.showerror"), mock.patch("tkinter.messagebox.askyesno",
+                                                                      return_value=False):
+            app.v_path.set(os.path.join(self.root, "data"))
+            app.load()
+            app.update()
+            built, shown = [], []
+
+            class Plan:
+                warnings = []
+
+                def report(self):
+                    return "the brought faction"
+
+            def build(mod, campaign, template, name, opts):
+                built.append(threading.current_thread() is threading.main_thread())
+                from campaign_editor import factionbring
+                factionbring._step("its units")
+                time.sleep(0.3)
+                return Plan()
+            opts = {"bring": {"src": "/elsewhere/data", "faction": "britons"}, "start": {"regions": ["B_R"]}}
+            with mock.patch.object(gui, "build", build), \
+                    mock.patch.object(app, "pending_parts", return_value=[("faction", "New faction")]), \
+                    mock.patch.object(app, "gather", return_value=("alpha", "beta", opts)), \
+                    mock.patch.object(app, "map_only", return_value=False), \
+                    mock.patch.object(app, "editing", return_value=False), \
+                    mock.patch.object(app, "show_text", lambda title, text, **k: shown.append(text)):
+                app.preview()
+                self.assertEqual(shown, [])                      # the window goes on meanwhile
+                self.assertTrue(app._busy_n)
+                app.preview()                                    # a second click while it runs: nothing more
+                for _ in range(100):
+                    app.update()
+                    if shown:
+                        break
+                    time.sleep(0.05)
+            self.assertEqual(built, [False])
+            self.assertEqual(shown, ["the brought faction"])
+            self.assertFalse(app._busy_n)
+
     def test_check_report_unchanged_on_the_tiny_mod(self):
         from campaign_editor.check import check_mod
         from campaign_editor.moddata import ModData
