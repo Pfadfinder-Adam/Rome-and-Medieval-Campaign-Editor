@@ -96,6 +96,17 @@ class NewFactionFixesTest(unittest.TestCase):
                                                     "beta", "", "gamma", "take_rome",
                                                     "short_campaign outlive_factions", "beta", ""])
 
+    def test_new_faction_takes_no_undiscovered_line(self):
+        """Medieval II: a template marked 'undiscovered' (the Grand Campaign's Aztecs come later by script): the new
+        faction copied the line and got no leader nor armies, its towns went to the rebels, dead on turn 1."""
+        sp = self.set_strat("faction\talpha, balanced smith\r\ndenari\t1000\r\n",
+                            "faction\talpha, balanced smith\r\nundiscovered\r\ndenari\t1000\r\n")
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Boris"}}})
+        self.assertEqual(self.head_of(plan.files[sp], "beta"), ["denari"])
+        self.assertIn("undiscovered", self.head_of(plan.files[sp], "alpha"))
+        self.assertIn("'undiscovered' line", plan.report())
+
 
 if __name__ == "__main__":
     unittest.main()
