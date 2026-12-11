@@ -37,7 +37,7 @@ from .strat import Strat, first_names
 from .textio import tokens
 from .units import faction_units, read_units
 
-VERSION = "0.35.5"
+VERSION = "0.35.6"
 KOFI = "https://ko-fi.com/pfadfinder"
 SPONSORS = "https://github.com/sponsors/Pfadfinder-Adam"
 DISCORD = "https://discord.gg/uqA9MEn4Z"

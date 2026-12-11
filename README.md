@@ -1,7 +1,7 @@
 > [!CAUTION]
-> **Version 0.35.5 is not supported right now.**
+> **Version 0.35.6 is not supported right now.**
 >
-> The whole program is being rewritten. Until the new version is out, 0.35.5 gets no fixes and its bug reports are
+> The whole program is being rewritten. Until the new version is out, 0.35.6 gets no further fixes and its bug reports are
 > not answered. You can still use it at your own risk: make a backup of your mod first.
 
 # <img src="assets/icon_256.png" width="64" alt="" align="top"> RMCE™ (Rome and Medieval Campaign Editor)
@@ -59,7 +59,7 @@ This repository holds the editor's full source code.
 | `assets/` | icons, sounds, themes, UI languages, built-in Plugins |
 | `tests/` | test data and expected results |
 | `docs/` | the guide (wiki) and pictures |
-| `old/` | the old editor in Python (0.35.5): you may keep developing it here |
+| `old/` | the old editor in Python (0.35.6): you may keep developing it here |
 
 Every bit of help counts: a bug report, an idea, a translation check, a fix. Don't be shy - let's make RMCE better
 together. Want to help with a fix or a feature? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.

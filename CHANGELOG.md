@@ -2,6 +2,12 @@
 
 What each version brings, in short.
 
+## 0.35.6 - unreleased
+
+- About 75 fixes, most of them for game crashes caused by what the editor wrote.
+- Check finds more problems that stop the game, with fewer false alarms.
+- Faster Check, Recolour, map and New Faction; long jobs no longer freeze the window.
+
 ## 0.35.5 - 2026-10-28
 
 - About 75 fixes from players' and testers' reports.
