@@ -193,5 +193,21 @@ class AddOns(Base):
         self.assertEqual(AD.read_settings(addon, out)["MY_TEXT"], value)
 
 
+    def test_a_script_with_an_unclosed_list_is_listed(self):
+        """Scripts in the game: someone's .nut whose 'local NAME = [' or '{' never closes (or ends on 'local NAME =')
+        is listed with no settings - it stopped the whole list from opening."""
+        from campaign_editor import scriptmods as SM
+        mod = self.tiny_mod("script\nend_script\n")
+        modules = os.path.join(self.root, "script", "modules")
+        put(os.path.join(self.root, "script", "main.nut"), 'scripting.listModules("modules")\n')
+        put(os.path.join(modules, "odd.nut"), "local A = [1,\nlocal B = { a = true\n")
+        put(os.path.join(modules, "end.nut"), "local C =")
+        put(os.path.join(modules, "fine.nut"), "local D = 3\n")
+        found = {s.file: s for s in SM.scripts(mod)}
+        self.assertEqual(found["odd.nut"].addon.settings, [])
+        self.assertEqual(found["end.nut"].addon.settings, [])
+        self.assertEqual(found["fine.nut"].values, {"D": 3})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -464,9 +464,13 @@ def _span(text, var):
     if not m:
         return None
     start = m.end()
+    if start >= len(text):
+        return None                             # 'local VAR =' at the very end: no value to read
     if text[start] in "{[":
         close = "}" if text[start] == "{" else "]"
-        end = text.index(close, start) + 1
+        end = text.find(close, start) + 1
+        if not end:
+            return None                         # a { or [ never closed: not a setting the panel can change
     else:
         end = start
         quoted = False
