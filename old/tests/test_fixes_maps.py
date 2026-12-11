@@ -100,5 +100,37 @@ class ArmyInAFort(Mini):
         self.assertIn("another army", mod.tile_problem("test", (3, 1), "general", True, {(3, 1)}) or "")
 
 
+class HeightsPictureOnTheCard(unittest.TestCase):
+    def test_the_card_takes_the_heights_picture_again_after_a_brush_stroke(self):
+        """Coast & Heights on the graphics card: the heights brush paints the same picture in place; the card lays
+        it on again when the picture's version moved, not only when it is another picture."""
+        from PIL import Image
+        from campaign_editor.glflat import FlatGL
+
+        class Tex:
+            def __init__(self, size):
+                self.size, self.writes = size, 0
+
+            def write(self, data):
+                self.writes += 1
+
+        class Ctx:
+            NEAREST = 0
+
+            def program(self, **kw):
+                return object()
+
+            def texture(self, size, comps, data):
+                return Tex(size)
+        flat = FlatGL(Ctx())
+        pic = Image.new("RGB", (8, 4))
+        flat.set_picture(pic, 1)
+        flat.set_picture(pic, 1)
+        self.assertEqual(flat.tex.writes, 0)                 # the same picture, not painted on: not sent again
+        pic.putpixel((2, 2), (200, 200, 200))
+        flat.set_picture(pic, 2)
+        self.assertEqual(flat.tex.writes, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
