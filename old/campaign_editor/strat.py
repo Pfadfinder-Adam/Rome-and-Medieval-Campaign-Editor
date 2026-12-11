@@ -336,15 +336,18 @@ def headers_out_of_order(f):
     return out
 
 
-def characters_after_tree(s):
-    """Factions whose block has a character line after its character_record /
-    relative lines - the game crashes on that (a hard-won rule)."""
+def characters_after_tree(s, mixed=False):
+    """Factions whose block has a character line after its family tree - the game crashes on that. Rome reads the
+    characters, then the character_record lines, then the relative lines; Medieval II (mixed=True) reads character
+    and character_record lines in one loop, then the relative lines - CA's own Kingdoms Britannia campaign has
+    characters after England's / Norway's records."""
+    starts = (["relative"],) if mixed else (["character_record"], ["relative"])
     bad = []
     for fb in s.factions:
         tree = False
         for l in s.lines[fb.start:fb.end]:
             w = l.split(None, 1)[:1]
-            if w in (["character_record"], ["relative"]):
+            if w in starts:
                 tree = True
             elif tree and w == ["character"]:
                 bad.append(fb.name)

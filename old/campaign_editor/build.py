@@ -295,8 +295,9 @@ def validate(plan, campaign):
     if depth != 0:
         plan.warn(f, "braces do not balance (%+d)" % depth)
     s = Strat(f)
+    from .limits import game_kind
     from .strat import characters_after_tree
-    for name in characters_after_tree(s):
+    for name in characters_after_tree(s, game_kind(mod) == "medieval2"):
         raise ValueError("internal check failed - a character would follow the family tree of %s "
                          "(the game crashes on that); nothing written" % name)
     from .strat import fix_names

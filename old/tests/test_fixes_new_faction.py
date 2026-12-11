@@ -387,6 +387,28 @@ class NewFactionFixesTest(unittest.TestCase):
             edit(ModData(self.root), "test", "alpha", {"leader": {"name": "Boris"}, "heir": {"name": "Aaron"}})
         self.assertIn("no named character", str(e.exception))
 
+    def test_medieval2_characters_after_the_family_records_are_read(self):
+        """Medieval II reads character and character_record lines in one loop (CA's Kingdoms Britannia has spies
+        after England's records): every write to such a mod was refused 'internal check failed'. Rome reads the
+        records after every character, and after a relative line neither reads a character."""
+        from campaign_editor import limits
+        from campaign_editor.edit import edit
+        from campaign_editor.strat import characters_after_tree
+        self.set_strat("unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\r\n;#####<",
+                       "unit\t\talpha general\t\texp 1 armour 0 weapon_lvl 0\r\n"
+                       "character_record\t\tEleanor, \tfemale, age 35, alive, never_a_leader\r\n"
+                       "character\tJacob, spy, male, age 21, x 1, y 2\r\n;#####<")
+        sp = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        s = Strat(TextFile.load(sp))
+        self.assertEqual(characters_after_tree(s, mixed=True), [])
+        self.assertEqual(characters_after_tree(s), ["alpha"])
+        self.addCleanup(setattr, limits, "game_kind", limits.game_kind)
+        limits.game_kind = lambda mod: "medieval2"
+        edit(ModData(self.root), "test", "alpha", {"denari": 1234})       # no refusal
+        limits.game_kind = lambda mod: "rome"
+        with self.assertRaises(ValueError):
+            edit(ModData(self.root), "test", "alpha", {"denari": 1234})
+
 
 if __name__ == "__main__":
     unittest.main()

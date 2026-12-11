@@ -172,8 +172,9 @@ def edit(mod, campaign, faction, opts):
               towns_changed=bool(opts.get("take") or given))
     sp = mod.campaign_file(campaign, "descr_strat.txt")
     if sp in plan.files:
+        from .limits import game_kind
         from .strat import characters_after_tree
-        bad = characters_after_tree(Strat(plan.files[sp]))
+        bad = characters_after_tree(Strat(plan.files[sp]), game_kind(mod) == "medieval2")
         if bad:
             raise ValueError("internal check failed - a character would follow the family tree of %s "
                              "(the game crashes on that); nothing written" % ", ".join(bad))

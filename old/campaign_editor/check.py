@@ -484,7 +484,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     step("characters...")
     nchar = sum(len(fb.characters) for fb in s.factions)
     say("CHARACTERS: %d in descr_strat.txt" % nchar)
-    for n in characters_after_tree(s):
+    for n in characters_after_tree(s, game_kind(mod) == "medieval2"):    # Medieval II reads them mixed
         bad("%s: a character stands after the family tree lines - the game crashes" % n)
     from .strat import empty_armies, stray_units
     for _, a in stray_units(s):
@@ -1441,7 +1441,9 @@ def rehearse(data, campaign, step=None):
 
 def _file_checks(plan, mod, campaign, fac, what, fails):
     s = Strat(plan.files[mod.campaign_file(campaign, "descr_strat.txt")])
-    msgs = ["internal: character after the family tree of %s" % n for n in characters_after_tree(s)]
+    from .limits import game_kind
+    msgs = ["internal: character after the family tree of %s" % n
+            for n in characters_after_tree(s, game_kind(mod) == "medieval2")]
     seen = set()
     for fb in s.factions:
         for st in fb.settlements:
