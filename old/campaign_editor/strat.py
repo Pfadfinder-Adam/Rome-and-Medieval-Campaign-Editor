@@ -390,6 +390,19 @@ def unlisted_factions(s):
     return [fb.name for fb in s.factions if fb.name not in listed]
 
 
+def playable_without_block(s):
+    """Factions in the playable / unlockable lists at descr_strat's top with no faction block in the file: the start
+    screen offers them and the game crashes as the campaign opens for one."""
+    have = {fb.name for fb in s.factions}
+    out = []
+    for x in (s.playable, s.unlockable):
+        for _, name in (x or {}).get("items", []):
+            name = name.rstrip(",")
+            if name and name not in have and name not in out:
+                out.append(name)
+    return out
+
+
 def undiscovered_line(lines, fb):
     """The line number of 'undiscovered' in a faction's head (before its towns and characters), else None."""
     for i in range(fb.start + 1, fb.end):

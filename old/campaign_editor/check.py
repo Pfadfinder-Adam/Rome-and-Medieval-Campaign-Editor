@@ -183,6 +183,8 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad("%s: its block in descr_strat.txt is in none of the playable / unlockable / nonplayable lists at the "
             "file's top - the game stops at the start ('Faction %s not listed in playable/nonplayable header section.'); add it "
             "to one of the lists (Edit faction: tick Playable)" % (n, n))
+    for why in faction_block_problems(s):
+        bad(why)
     from .strat import undiscovered_playable
     for n in undiscovered_playable(s):
         # M2EX logs it and leaves the faction discovered - the tester saw the plain game's
@@ -1505,6 +1507,15 @@ def mod_summary(mod, campaign=None):
         return "%d: %s" % (sum(tops.values()), ", ".join("%s %d" % kv for kv in tops.most_common(12)))
     part("own files", own_files)
     return "\n".join(out)
+
+
+def faction_block_problems(s):
+    """[message] for a faction offered to play (playable / unlockable list of descr_strat.txt, s a Strat) that has
+    no faction block in the file: the start screen offers it and the game crashes as the campaign opens for it."""
+    from .strat import playable_without_block
+    return ["%s: in the playable (or unlockable) list at the top of descr_strat.txt, but the file has no block for "
+            "it - the start screen offers it and the game crashes as the campaign opens for it; give it a block "
+            "with a town (Edit faction) or take it out of the list" % n for n in playable_without_block(s)]
 
 
 def no_ownership_words(no_owner, engine):

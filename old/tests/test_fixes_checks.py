@@ -128,6 +128,21 @@ class FixesTest(unittest.TestCase):
         check_mod(ModData(self.root), "test", found=found)
         self.assertTrue([p for p in found if "2 x 2 river tiles" in p and "crossroads are forbidden" in p], found)
 
+    def _strat(self, old, new):
+        p = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        with open(p, encoding="latin-1") as fh:
+            text = fh.read()
+        self.assertIn(old, text)
+        write(p, text.replace(old, new, 1))
+
+    # ---- C8: a playable faction with no descr_strat block ----
+    def test_playable_faction_without_a_block(self):
+        from campaign_editor.check import check_mod
+        self._strat("playable\n\talpha\nend", "playable\n\talpha\n\tgamma\nend")
+        found = []
+        check_mod(ModData(self.root), "test", found=found)
+        self.assertTrue([p for p in found if p.startswith("gamma: in the playable (or unlockable) list")], found)
+
 
 if __name__ == "__main__":
     unittest.main()
