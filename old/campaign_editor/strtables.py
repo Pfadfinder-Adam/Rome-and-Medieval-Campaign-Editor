@@ -141,6 +141,16 @@ def write_texts(plan, name, values):
     elif binp:
         with open(binp, "rb") as fh:
             entries = read_strings_bin(fh.read())
+        made = plan.binaries.get(binp[:-len(".strings.bin")])
+        if made is not None:            # a .txt this plan made from the .bin already: its texts kept, not lost
+            last = None
+            for line in made.decode("utf-16-le", "replace").lstrip("\ufeff").split("\r\n")[1:-1]:
+                m = re.match(r"\{([^}]+)\}\t(.*)$", line)
+                if m:
+                    last = m.group(1)
+                    entries[last] = m.group(2)
+                elif last is not None:              # a text of several lines
+                    entries[last] += "\n" + line
         low = {k.lower(): k for k in entries}
         for k, v in values.items():
             entries[low.get(k.lower(), k)] = v

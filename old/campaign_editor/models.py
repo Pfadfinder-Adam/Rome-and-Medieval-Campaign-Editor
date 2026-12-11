@@ -596,6 +596,27 @@ def _game_word(mod):
     return "Medieval II" if game_kind(mod) == "medieval2" else "Rome"
 
 
+def give_unit_textures(plan, unit, factions):
+    """Each battle model the unit's soldiers and officers wear gets texture entries for factions that have none
+    (a unit given to a faction, or a copy made for other owners): without one its men wear no texture of that
+    faction's own (the model's first or another's)."""
+    from .units import owner_factions
+    mod = plan.mod
+    if not mod.file("edu"):
+        return
+    lines = unit_lines(mod, unit, plan.edit(mod.file("edu")))
+    facs = [x for x in owner_factions(mod, factions) if x in dict(mod.factions())]
+    if not lines or not facs:
+        return
+    cat = catalogue(mod)
+    done = set()
+    for _, _, model in unit_slots(lines):
+        info = cat.get(model.lower())
+        if info is not None and model.lower() not in done:
+            done.add(model.lower())
+            _give_textures(plan, info, facs)
+
+
 def _give_textures(plan, info, factions):
     """Texture entries for the owning factions that have none, in every place the model is (text and modeldb)."""
     from . import modeldb as MDB
