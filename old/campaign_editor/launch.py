@@ -96,15 +96,23 @@ def start_line(data):
         exe = next((e for e in M2_EXES if os.path.isfile(os.path.join(game, e))), None)
         if not exe:
             raise ValueError("no game exe (M2EX.exe, medieval2.exe) in %s" % game)
+        # the mod's own .cfg (any name: Divide and Conquer EUR's is TATW.cfg) goes in with @ - M2EX reads only
+        # medieval2.preference.cfg by itself, so the mod's settings (army size, the HD interface, unit size) were lost
+        # when M2EX.exe was started with --features.mod alone
+        cfg = mod_cfg(data) if base else None
+        at = ["@" + os.path.relpath(cfg, game).replace(os.sep, "\\")] if cfg else []
         if not base:
             args = []
         elif exe.lower() == "m2ex.exe":
-            args = ["--features.mod=mods/%s" % base]
+            args = at + ["--features.mod=mods/%s" % base]
         else:
-            if not os.path.isfile(os.path.join(mod_dir, base + ".cfg")):
-                raise ValueError("the mod has no start script and no %s.cfg - Medieval II starts a mod with one "
-                                 "(New mod folder... makes both)" % base)
-            args = ["@mods\\%s\\%s.cfg" % (base, base)]
+            if not at and os.path.isfile(os.path.join(mod_dir, base + ".cfg")):
+                at = ["@mods\\%s\\%s.cfg" % (base, base)]       # naming another folder: asked about (problems)
+            if not at:
+                raise ValueError("the mod has no start script and no .cfg naming its folder (mod = mods/%s under "
+                                 "[features]) - Medieval II starts a mod with one (New mod folder... makes both)"
+                                 % base)
+            args = at
     else:
         low = (base or "").lower()
         # -mod: is the mod folder's path from the game folder: 'HLR' beside the exe, 'mods/my_r2' one folder deeper
@@ -224,6 +232,29 @@ def cfg_value(text, section, key):
         if eq and cur == section and k.strip().lower() == key:
             got = v.strip().strip('"').strip()
     return got
+
+
+def mod_cfg(data):
+    """The mod's own start .cfg, whatever its name (Divide and Conquer EUR's TATW.cfg): one in the mod folder whose
+    [features] mod names that folder (<name>.cfg first), else None."""
+    data = os.path.abspath(data)
+    game = game_of(data)
+    _, base = game_root_of(data)
+    if not base:
+        return None
+    mod_dir = os.path.dirname(data)
+    want = os.path.relpath(mod_dir, game).replace(os.sep, "/").lower()
+    try:
+        names = sorted(n for n in os.listdir(mod_dir)
+                       if n.lower().endswith(".cfg") and os.path.isfile(os.path.join(mod_dir, n)))
+    except OSError:
+        return None
+    names.sort(key=lambda n: n.lower() != (base + ".cfg").lower())
+    for n in names:
+        v = cfg_value(_text(os.path.join(mod_dir, n)), "features", "mod")
+        if v and re.sub(r"[/\\]+", "/", v).strip("/").lower() == want:
+            return os.path.join(mod_dir, n)
+    return None
 
 
 def _cfg_problems(path, base):

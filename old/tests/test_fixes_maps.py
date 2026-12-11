@@ -1,0 +1,52 @@
+# Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+"""Fixes of the maps, terrain, climate, new mod folder and game start (tiny mod files in a temp folder)."""
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def put(path, data=b""):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data if isinstance(data, bytes) else data.encode("latin-1"))
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="fixmaps_")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+
+class StartTheGame(Base):
+    def test_m2_mod_cfg_not_named_after_its_folder_goes_in(self):
+        """A Medieval II mod whose start .cfg has another name (TATW.cfg) is started with it: M2EX gets @<the cfg>
+        beside --features.mod, medieval2.exe gets @<the cfg> rather than a refusal."""
+        from campaign_editor import launch
+        m2 = os.path.join(self.root, "m2")
+        put(os.path.join(m2, "medieval2.exe"), b"MZ")
+        put(os.path.join(m2, "mods", "dac", "data", "descr_sm_factions.txt"))
+        put(os.path.join(m2, "mods", "dac", "other.cfg"), "[features]\nmod = mods/elsewhere\n")
+        put(os.path.join(m2, "mods", "dac", "TATW.cfg"), "[features]\nmod = mods\\dac\n[video]\n")
+        data = os.path.join(m2, "mods", "dac", "data")
+        how = launch.start_line(data)
+        self.assertEqual(how["args"], ["@mods\\dac\\TATW.cfg"])
+        self.assertEqual(launch.problems(how, data), [])
+        put(os.path.join(m2, "M2EX.exe"), b"MZ")
+        how = launch.start_line(data)
+        self.assertEqual(how["args"], ["@mods\\dac\\TATW.cfg", "--features.mod=mods/dac"])
+        self.assertEqual(launch.problems(how, data), [])
+        # no .cfg naming the folder: M2EX still starts with --features.mod alone
+        os.remove(os.path.join(m2, "mods", "dac", "TATW.cfg"))
+        self.assertEqual(launch.start_line(data)["args"], ["--features.mod=mods/dac"])
+
+
+if __name__ == "__main__":
+    unittest.main()
