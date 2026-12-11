@@ -979,7 +979,9 @@ def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
         inner = select_inner(bg)                       # the drawing replaces the map only; the frame stays the game's
         # the faction's land in sight inside the frame, wherever the campaign's own pictures look
         sx, sy, dx, dy = select_view((sx, sy, dx, dy), inner, m.getbbox(), (W, H))
-        whole = Image.new("RGB", bg.size, (34, 44, 56))
+        # what the drawn map does not cover (shrunk to keep the land inside the frame) stays the pictures' own
+        # background, never a flat colour
+        whole = bg.copy()
         whole.paste(drawn((max(1, round(W * sx)), max(1, round(H * sy)))), (int(round(dx)), int(round(dy))))
         out = bg.copy()
         out.paste(whole.crop(inner), inner[:2])

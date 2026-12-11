@@ -254,6 +254,25 @@ class ReviewTest(unittest.TestCase):
             factionbring.own_select_map(plan, "test", "beta")
         self.assertEqual(got, [(1, 2, 3)])
 
+    def test_select_map_shrunk_inside_the_frame_keeps_the_frame_s_background_round_it(self):
+        """Medieval II select map: when the drawn map was shrunk so the land fits inside the frame, the part of the
+        frame's inside it did not cover came out a flat dark colour, not the pictures' own background."""
+        from unittest import mock
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("no Pillow")
+        from campaign_editor import factionart as FA
+        mod = ModData(self.root)
+        bg = Image.new("RGB", (100, 80), (200, 150, 100))
+        with mock.patch.object(FA, "select_background", lambda mod, campaign: (bg, None)), \
+                mock.patch.object(FA, "select_frame", lambda mod, campaign, size=None: (1.0, 1.0, 0, 0)), \
+                mock.patch.object(FA, "select_inner", lambda im: (10, 10, 90, 70)), \
+                mock.patch.object(FA, "select_view", lambda view, inner, box, wh: (2.0, 2.0, 40, 30)):
+            im = FA.map_drawing(mod, "test", ["A_R"], (255, 0, 0))
+        self.assertEqual(im.size, (100, 80))
+        self.assertEqual(im.getpixel((12, 12))[:3], (200, 150, 100))
+
 
 if __name__ == "__main__":
     unittest.main()
