@@ -129,5 +129,25 @@ class ModuleBuilder(Base):
                 i += 1
 
 
+class Events(Base):
+    def test_a_bare_date_or_position_line_is_edited(self):
+        """descr_events.txt with a 'date' or 'position' line that holds nothing yet: Events writes the new date or
+        place on it (it stopped with an error before) and the event still reads back in the game's order."""
+        from campaign_editor import events as EV
+        from campaign_editor.plan import Plan
+        mod = self.tiny_mod("script\nend_script\n")
+        camp = os.path.dirname(mod.in_campaign("imperial_campaign", "campaign_script.txt"))
+        put(os.path.join(camp, "descr_events.txt"), "event\thistoric\ta\ndate\nposition ; here\n")
+        put(os.path.join(self.root, "data", "text", "historic_events.txt"),
+            "\ufeff{A_TITLE}\ta\n{A_BODY}\ta\n".encode("utf-16-le"))
+        from campaign_editor.moddata import ModData
+        mod = ModData(os.path.join(self.root, "data"))
+        plan = Plan(mod, "e", "e", {})
+        EV.apply(plan, "imperial_campaign", {"edit": {"a": {"date": "3", "position": [4, 5]}}})
+        f = plan.files[EV.path_of(mod, "imperial_campaign")]
+        self.assertEqual(f.texts()[:3], ["event\thistoric\ta", "date\t3", "position 4, 5 ; here"])
+        self.assertEqual([(e["date"], e["position"]) for e in EV.read(f)], [("3", (4, 5))])
+
+
 if __name__ == "__main__":
     unittest.main()
