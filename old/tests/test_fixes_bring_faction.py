@@ -126,6 +126,38 @@ class BringFactionFixesTest(unittest.TestCase):
         self.assertNotIn("character\tBoris, general, age 30, , x 2, y 2", got)
         self.assertIn("character\tCyrus, general, age 30, , x 2, y 2", got)
 
+    def _src_like_this(self, sm):
+        shutil.rmtree(self.src)
+        shutil.copytree(self.root, self.src)
+        write(os.path.join(self.sdata, "descr_sm_factions.txt"), sm)
+        return ModData(self.src)
+
+    def test_brought_chains_bring_the_chains_they_require(self):
+        """A brought faction's own building chain came without the chains its levels require (building_present) -
+        this mod lacks them, so it could never be built. The required chains come along (and what they need)."""
+        from campaign_editor import factionbring as FB
+        chain = ("building %s\n{\n    levels %s\n    {\n        %s city requires %s\n        {\n"
+                 "            construction  1\n        }\n    }\n}\n")
+        write(os.path.join(self.data, "export_descr_buildings.txt"),
+              chain % ("barracks", "muster", "muster", "factions { alpha, }"))
+        src = self._src_like_this("faction\t\tzz\nculture\t\teastern\n;;;;\n\nfaction\t\tslave\n"
+                                  "culture\t\tbarbarian\n;;;;\n")
+        write(os.path.join(self.sdata, "export_descr_buildings.txt"),
+              chain % ("barracks", "muster", "muster", "factions { zz, }") +
+              chain % ("zz_court", "llys", "llys", "factions { zz, } and building_present_min_level hall_x hall") +
+              chain % ("hall_x", "hall", "hall", "factions { slave, } and building_present well") +
+              chain % ("well", "well", "well", "factions { slave, }") +
+              chain % ("unused", "unused", "unused", "factions { slave, }"))
+        mod = ModData(self.root)
+        plan = Plan(mod, "alpha", "beta", {})
+        plan.edit(mod.file("sm_factions")).insert(0, ["faction\t\tbeta", "culture\t\teastern", ";;;;", ""])
+        _, brought = FB.bring_buildings(plan, src, "zz", "beta", {})
+        self.assertEqual(brought, ["zz_court", "hall_x", "well"])
+        got = "\n".join(plan.edit(mod.file("edb")).texts())
+        for c in ("building zz_court", "building hall_x", "building well"):
+            self.assertIn(c, got)
+        self.assertNotIn("building unused", got)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -480,6 +480,15 @@ def bring_buildings(plan, src, faction, new, names):
             continue
         if any(faction in (factions_in(theirs.text(i)) or []) for i in range(a, b)):
             want_chains.append(chain)
+    # ... and the chains they require (building_present ...) this mod lacks too: else never buildable
+    spans = {c.lower(): (c, a, b) for c, a, b in building_blocks(theirs)}
+    for chain in want_chains:                           # grows while it is read: what a brought one needs, too
+        _, a, b = spans[chain.lower()]
+        for i in range(a, b):
+            for need in re.findall(r"building_present(?:_min_level)?\s+(\w+)", strip_comment(theirs.text(i))):
+                got = spans.get(need.lower())
+                if got and got[0].lower() not in mine and got[0] not in want_chains:
+                    want_chains.append(got[0])
     brought = []
     if want_chains:
         try:
