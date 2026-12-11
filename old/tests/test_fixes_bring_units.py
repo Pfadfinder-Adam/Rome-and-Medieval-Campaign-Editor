@@ -169,6 +169,34 @@ class BringUnitsTest(unittest.TestCase):
         g.add_ref("siege_engines/mangonel.modelReferencePoints")
         self.assertEqual(g.files, {"siege_engines/mangonel.modelReferencePoints": b"POINTS"})
 
+    def test_brought_unit_s_accent_this_mod_lacks_speaks_its_owner_s(self):
+        """Medieval II: a brought unit's own 'accent Native' named an accent this mod lacks - the unit was silent in
+        battle. It speaks its owner's accent now, said."""
+        from unittest import mock
+        from campaign_editor import packs
+        mod = ModData(self.root)
+        write(os.path.join(mod.data, "descr_sounds_accents.txt"),
+              "accent English\n{\n\tfactions alpha\n}\naccent Arabic ; the east\n{\n\tfactions slave\n}\n")
+        text = read(mod.file("edu"))
+        with tempfile.TemporaryDirectory() as src:
+            shutil.copytree(self.root, src, dirs_exist_ok=True)
+            write(os.path.join(src, "data", "export_descr_unit.txt"), text +
+                  "\ntype\t\tdragoons\ndictionary\tdragoons\ncategory cavalry\nownership\talpha\n"
+                  "accent         Native ; its own\n\ntype\t\tknights\ndictionary\tknights\ncategory cavalry\n"
+                  "ownership\talpha\naccent Arabic\n")
+            with mock.patch("campaign_editor.packs.game_kind", lambda m: "medieval2"):
+                manifest, files = packs.collect(ModData(src), ["dragoons", "knights"])
+                plan = Plan(mod, "pack", "pack", {})
+                packs.import_pack(plan, manifest, files, ["alpha"])
+            got = plan.edit(mod.file("edu")).texts()
+            self.assertIn("accent         English ; its own", got)
+            self.assertIn("accent Arabic", got)
+            self.assertNotIn("Native", "\n".join(got))
+            self.assertTrue(any("Native" in w and "English" in w for _, w in plan.warnings))
+            # Rome has no accents: nothing changes
+            plan = Plan(mod, "pack", "pack", {})
+            self.assertEqual(packs._fit_accent(plan, ["accent Native"], ["alpha"], None), (["accent Native"], None))
+
 
 class BringBuildingsTest(unittest.TestCase):
     def setUp(self):

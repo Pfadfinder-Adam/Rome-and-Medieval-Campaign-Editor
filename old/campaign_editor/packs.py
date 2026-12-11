@@ -1184,6 +1184,51 @@ def _era_lines(lines, known, owners):
     return out, dropped
 
 
+def _accents_here(plan):
+    """Medieval II: ([accent names], {faction: accent}) of descr_sounds_accents.txt as this plan has it (None when
+    the mod has no such file - Rome)."""
+    from .sounds import ACCENTS_FILE
+    p = plan.mod.find(ACCENTS_FILE)
+    if not p:
+        return None
+    f = plan.files.get(p) or plan.mod.load(p)
+    names, of, acc = [], {}, None
+    for line in f.texts():
+        t = line.split(";", 1)[0].split(None, 1)
+        if not t:
+            continue
+        if t[0].lower() == "accent" and len(t) > 1:
+            acc = t[1].strip()
+            if acc not in names:
+                names.append(acc)
+        elif t[0].lower() == "factions" and acc and len(t) > 1:
+            for fac in t[1].replace(",", " ").split():
+                of.setdefault(fac, acc)
+    return names, of
+
+
+def _fit_accent(plan, lines, owners, here):
+    """A brought unit's own 'accent X' line naming an accent this mod lacks leaves the unit silent in battle (the
+    game finds an accent by its exact name): it speaks its first owner's accent instead (else this mod's first).
+    -> (lines, (old, new) or None)."""
+    if not here or not here[0]:
+        return lines, None
+    names, of = here
+    culture_of = {}
+    for n in _factions_here(plan):
+        culture_of.setdefault(_culture_here(plan, n), []).append(n)
+    like = next((of[f] for o in owners for f in [o] + culture_of.get(o, []) if of.get(f) in names), names[0])
+    out, swap = [], None
+    for line in lines:
+        code = strip_comment(line)
+        m = re.match(r"^(\s*accent\s+)(\S+)(.*)$", code)
+        if m and m.group(2) not in names:
+            swap = (m.group(2), like)
+            line = m.group(1) + like + m.group(3) + line[len(code):]
+        out.append(line)
+    return out, swap
+
+
 def _factions_here(plan):
     """[faction] of plan.mod - and the faction this same write makes (a faction brought from another mod: its
     units come in the plan that creates it)."""
@@ -1238,6 +1283,7 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
     while edu.raw and not edu.text(len(edu.raw) - 1).strip():
         del edu.raw[-1]
     text_renames = {}
+    accents_here = _accents_here(plan) if game_kind(mod) == "medieval2" else None
     for u in manifest["units"]:
         t, d = names[u["type"]]
         lines = _set_line(u["lines"], "type", t)
@@ -1259,6 +1305,10 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
             plan.note(edu, "%s: its era lines named %s, which this mod lacks - taken out, %s put in (the game stops "
                            "at loading on a faction it does not know: 'Invalid ownership type')"
                       % (t, ", ".join(sorted(dropped)), ", ".join(owners)))
+        lines, swap = _fit_accent(plan, lines, owners, accents_here)
+        if swap:
+            plan.warn(edu, "%s speaks the accent %s, which this mod's descr_sounds_accents.txt lacks (the unit would "
+                           "be silent in battle) - it speaks %s now" % (t, swap[0], swap[1]))
         edu.raw.extend(edu.make(x) for x in [""] + lines)
         plan.note(edu, "unit %s added (dictionary %s), owned by %s" % (t, d, ", ".join(owners)))
         if d and u.get("dictionary"):
