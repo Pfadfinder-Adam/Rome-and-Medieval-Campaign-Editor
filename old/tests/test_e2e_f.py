@@ -120,6 +120,27 @@ class ArtTabTest(unittest.TestCase):
         mine = dict(p, shared=[], link=["sm_factions", "loading_logo"])      # its own: the file itself, no line
         self.assertEqual(FA.put_pick(picks, mine, "alpha", "alpha", src), p["rel"])
         self.assertEqual(picks[p["rel"]], src)
+    def test_a_picture_named_after_the_faction_that_only_another_faction_uses_is_not_its_own(self):
+        """After a faction got its own copy of a loading logo it shared, the old file (still named after it) was
+        listed as its picture again, found by its name: Replace and Faction emblem wrote into the other faction's
+        logo. A file only other factions' lines name is theirs; the vanilla lists are unchanged by this."""
+        from PIL import Image
+        from campaign_editor import factionart as FA
+        from campaign_editor.minimod import SM, write
+        from campaign_editor.moddata import ModData
+        sym = os.path.join(self.data, "loading_screen", "symbols")
+        os.makedirs(sym)
+        for n in ("symbol128_alpha.tga", "symbol128_alpha_alpha.tga"):
+            Image.new("RGBA", (128, 128), (1, 2, 3, 255)).save(os.path.join(sym, n))
+        write(os.path.join(self.data, "descr_sm_factions.txt"), SM.replace(
+            "blue 6\n", "blue 6\nloading_logo\t\tloading_screen/symbols/symbol128_alpha_alpha.tga\n").replace(
+            "barbarian\n", "barbarian\nloading_logo\t\tloading_screen/symbols/symbol128_alpha.tga\n"))
+        rels = [p["rel"] for p in FA.faction_pictures(ModData(self.data), "test", "alpha")]
+        self.assertIn("loading_screen/symbols/symbol128_alpha_alpha.tga", rels)
+        self.assertNotIn("loading_screen/symbols/symbol128_alpha.tga", rels)
+        write(os.path.join(self.data, "descr_sm_factions.txt"), SM)     # named by no line: found by its name
+        rels = [p["rel"] for p in FA.faction_pictures(ModData(self.data), "test", "alpha")]
+        self.assertIn("loading_screen/symbols/symbol128_alpha.tga", rels)
 
 
 if __name__ == "__main__":

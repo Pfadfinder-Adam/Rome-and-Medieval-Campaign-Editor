@@ -203,6 +203,14 @@ def leader_portrait(mod, campaign, faction):
     return path, "%s, the faction leader (%s)" % (lead.name, info["how"])
 
 
+def _ref_key(ref):
+    """A picture path as a line writes it or as it lies under data, made comparable: models/textures/x.tga for
+    data/models/textures/X.tga.dds and the like."""
+    r = ref.replace("\\", "/").lower()
+    r = r[5:] if r.startswith("data/") else r
+    return r[:-4] if r.endswith(".dds") else r
+
+
 def faction_pictures(mod, campaign, faction):
     """[{'path', 'rel', 'label', 'size': (w, h, bpp) or None}] of every picture file
     named after the faction under data/ui, data/menu, data/loading_screen, the
@@ -263,6 +271,13 @@ def faction_pictures(mod, campaign, faction):
                 kind, model = l["field"].split(":", 1)
                 e["label"] = "campaign map figure: %s%s" % (model, " (standing still)" if kind != "texture" else "")
                 e["where"] = "the campaign map: the faction's %s" % ", ".join(who[model])
+    # a file named after the faction that only other factions' lines name is theirs, not its own any more (its own
+    # copy was made: the Normans keep England's old loading logo and spy) - Replace / Faction emblem wrote into it
+    mine = {_ref_key(l["ref"]) for l in links if l["faction"] == faction}
+    theirs = {_ref_key(l["ref"]) for l in links if l["faction"] != faction} - mine
+    for e in [e for e in out if not e.get("link") and _ref_key(e["rel"]) in theirs]:
+        out.remove(e)
+        seen.pop(e["rel"].lower(), None)
     for x in extra_pictures(mod, faction):
         e = add(x["path"])
         if e is not None:
