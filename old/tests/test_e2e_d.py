@@ -218,6 +218,28 @@ class E2EUnitsBuildingsTest(unittest.TestCase):
                      "{rebel_pike}\tPikemen", "{rebel_pike_descr}\tLong\nlines"):
             self.assertIn(line, units)
 
+    def test_unit_copied_or_given_to_a_faction_gets_its_battle_texture(self):
+        """Units > New (a copy for other owners) and a unit given to a faction (Rosters): the battle model got no
+        texture line for the new owner, so its men wore no texture of their own in battle."""
+        from campaign_editor import editors as E
+        from campaign_editor import roster as R
+        from campaign_editor.minimod import EDU
+        write(os.path.join(self.data, "export_descr_unit.txt"), EDU.replace(
+            "ownership\tslave", "soldier\t\tzz_model, 20, 0, 1\nownership\tslave"))
+        model = os.path.join(self.data, "descr_model_battle.txt")
+        write(model, "type\t\tzz_model\nskeleton\t\tfs_swordsman\n"
+                     "texture\t\tslave, data/models_unit/textures/a.tga\nmodel_flexi\t\tdata/models_unit/a.cas, max\n")
+        plan = Plan(ModData(self.root), "u", "u")
+        E.copy_unit(plan, "rebel spear", "rebel pike", "rebel_pike", owners=["alpha"])
+        plan.apply()
+        self.assertIn("texture\t\talpha, data/models_unit/textures/a.tga", read(model))
+        write(model, read(model).replace("texture\t\talpha, data/models_unit/textures/a.tga\n", ""))
+        self.assertNotIn("alpha,", read(model))
+        plan = Plan(ModData(self.root), "u", "u")
+        R.give_unit(plan, "alpha", "rebel spear")
+        plan.apply()
+        self.assertIn("texture\t\talpha, data/models_unit/textures/a.tga", read(model))
+
 
 if __name__ == "__main__":
     unittest.main()

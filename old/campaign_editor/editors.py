@@ -543,7 +543,9 @@ def copy_unit(plan, src_type, new_type, new_dict, recruit=True, texts=None, owne
         if bin_texts:
             from .strtables import write_texts
             write_texts(plan, "export_units.txt", bin_texts)
-    if owners:                                      # the new owners' card folders get a copy too
+    if owners:                                      # the new owners' battle textures and card folders
+        from .models import give_unit_textures
+        give_unit_textures(plan, new_type, owners)
         facs = dict(mod.factions())
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
             made = [(a, d) for a, d in plan.copies if os.path.basename(d).lower() == (pattern % new_dict).lower()]

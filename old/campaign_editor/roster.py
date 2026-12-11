@@ -337,6 +337,8 @@ def give_unit(plan, faction, unit):
             plan.warn(e, "%s: recruited only in %s, which %s cannot build - give it one of those levels"
                       % (unit, ", ".join(sorted({"%s/%s" % (c, l) for _, _, c, l in lines})), faction))
     give_cards(plan, faction, unit)
+    from .models import give_unit_textures
+    give_unit_textures(plan, unit, [faction])
 
 
 def new_recruit_line(f, faction, unit, chain, level):
