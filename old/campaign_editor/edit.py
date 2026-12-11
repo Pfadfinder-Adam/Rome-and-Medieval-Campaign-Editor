@@ -225,7 +225,11 @@ def _texts(plan, now, campaign):
     adj = (adj_old, adj_new) if adj_old and adj_new and adj_old != adj_new else None
     # an empty box is the same as no string (Medieval II has no {F_DESCR} tooltip: its greyed box sends "") - never
     # an empty string added for it (tester: Apply wrote an empty {EGYPT_DESCR} into expanded.txt)
-    if o.get("description") is not None and o["description"] != (now.get("description") or ""):
+    # ... nor one the mod has emptied there: the greyed box shows nothing, so a {F_DESCR} the mod has (vanilla's
+    # {NORMANS_DESCR}) was wiped by an Apply that changed nothing of it
+    from .limits import game_kind
+    m2_blank = game_kind(plan.mod) == "medieval2" and not (o.get("description") or "").strip()
+    if o.get("description") is not None and o["description"] != (now.get("description") or "") and not m2_blank:
         set_to[F + "_DESCR"] = o["description"]
     for suffix, k in EXTRA_TEXTS.items():
         if k in now and o.get(k) is not None and o[k] != now[k]:

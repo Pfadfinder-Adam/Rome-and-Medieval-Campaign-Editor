@@ -88,6 +88,21 @@ class FactionE2EFixesTest(unittest.TestCase):
             self.assertNotEqual(fh.read(), b"")
         self.assertTrue(kept)
 
+    def test_medieval2_edit_keeps_a_faction_tooltip_string(self):
+        """Medieval II's Edit faction greys the short description box (its texts have no {FACTION_DESCR} tooltip) and
+        sends it empty: an Apply that changed nothing of it wiped a {FACTION_DESCR} string the mod has (vanilla's
+        {NORMANS_DESCR}). An empty greyed box leaves the string as it is; Rome's box still writes what is typed."""
+        from campaign_editor.edit import edit, read_faction
+        table = ModData(self.root).find("text/expanded_bi.txt")
+        self.assertEqual(read_faction(ModData(self.root), "test", "alpha").get("description"), "Alphans ride")
+        plan = edit(ModData(self.root), "test", "alpha", {"description": "Typed words"})   # Rome: written
+        self.assertIn(table, plan.files)
+        write(os.path.join(self.data, "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        plan = edit(ModData(self.root), "test", "alpha", {"description": ""})
+        self.assertNotIn(table, plan.files)
+        plan = edit(ModData(self.root), "test", "alpha", {"description": "Typed words"})
+        self.assertTrue(any("{ALPHA_DESCR}" in x and "Typed words" in x for x in plan.files[table].texts()))
+
 
 if __name__ == "__main__":
     unittest.main()
