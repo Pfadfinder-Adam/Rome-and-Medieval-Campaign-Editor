@@ -7,6 +7,9 @@ import shutil
 import sys
 import tempfile
 import unittest
+import importlib.util
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -106,6 +109,7 @@ class ArmyInAFort(Mini):
 
 
 class HeightsPictureOnTheCard(unittest.TestCase):
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
     def test_the_card_takes_the_heights_picture_again_after_a_brush_stroke(self):
         """Coast & Heights on the graphics card: the heights brush paints the same picture in place; the card lays
         it on again when the picture's version moved, not only when it is another picture."""
@@ -369,6 +373,7 @@ class RiverRings(Mini):
 
 
 class TerrainMinimapSpeed(unittest.TestCase):
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
     def test_minimap_repaint_of_a_big_painted_area_takes_seconds(self):
         """Terrain Preview / Apply after painting a big area: the minimap repaint looked for the nearest source tile
         anew for every painted tile, ring after ring over the painted land (minutes on a big map). It looks once per

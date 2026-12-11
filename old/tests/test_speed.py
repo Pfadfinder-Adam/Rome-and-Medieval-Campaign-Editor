@@ -13,6 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from campaign_editor.minimod import make as make_minimod   # noqa: E402
 from campaign_editor.textio import TextFile, tokens   # noqa: E402
+import importlib.util
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
 
 STRAT = """campaign\t\timperial_campaign
 playable
@@ -288,6 +291,8 @@ class SpeedTest(unittest.TestCase):
             app.nb.select([app.nb.tab(t, "text").strip() for t in app.nb.tabs()].index("Map"))
             app.update()
             self.assertEqual(len(calls), 1)                     # a tab picked by hand still opens at once
+
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
 
     def test_a_brought_faction_is_built_off_the_window(self):
         """Preview of a New faction brought from another mod: the faction is built in the background (a minute on a

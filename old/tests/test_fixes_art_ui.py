@@ -12,6 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from campaign_editor.minimod import SM, write, make as make_minimod  # noqa: E402
 from campaign_editor.moddata import ModData                          # noqa: E402
+import importlib.util
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
 
 # Barbarian Invasion's Goths: the second comma left out of the primary colour line
 # a Medieval II man's 20 bones and each one's parent (the game's own skeletons)
@@ -37,6 +40,8 @@ class ArtUiTest(unittest.TestCase):
         write(os.path.join(self.root, "data", "descr_sm_factions.txt"), SM_NO_COMMA)
         return ModData(self.root)
 
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
+
     def test_colour_without_a_comma_is_read_everywhere(self):
         """A colour line with a comma left out ('red 247, green 73 blue 2', Barbarian Invasion's Goths) is the
         game's colour too: every reader takes it, none falls back to a stand-in colour."""
@@ -60,6 +65,8 @@ class ArtUiTest(unittest.TestCase):
         self.assertIn("red 10, green 20, blue 30", text)
         self.assertIn("red 40, green 50, blue 60", text)
         self.assertNotIn("247", text)
+
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
 
     def test_recolour_keeps_the_ground_under_the_men(self):
         """A green faction's unit picture: the grass the men stand on is green too. The other factions' copies are
@@ -85,6 +92,8 @@ class ArtUiTest(unittest.TestCase):
         self.assertEqual(m.getpixel((w - 5, h // 2)), 255)        # the cloak: the faction's colour
         grass = [m.getpixel((x, y)) for y in range(2, h - 2) for x in range(2, w // 2 - 3)]
         self.assertEqual(max(grass), 0)                          # the grass: kept
+
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
 
     def test_select_map_drawn_from_the_map_has_the_secondary_colour_line(self):
         """Draw from the map: the line round the faction's land is the faction's secondary colour, as the game draws
@@ -132,6 +141,8 @@ class ArtUiTest(unittest.TestCase):
                  run_long=lambda title, work, done, window=None: ran.append((title, work, done)))
         return NS(app=app, _names=lambda: ("alpha", None), _template_primary=lambda key="primary_colour": None,
                   load=lambda: ran.append("load"))
+
+    @unittest.skipUnless(HAVE_PIL, "Pillow is not installed")
 
     def test_draw_from_the_map_runs_off_the_window_thread(self):
         """Draw from the map: the drawing (seconds on a big map) runs as long work beside the window, which stays
