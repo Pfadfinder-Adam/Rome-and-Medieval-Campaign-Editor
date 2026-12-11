@@ -316,6 +316,24 @@ class FixesTest(unittest.TestCase):
             self.assertTrue(text.startswith("\u00ac"), name)
         self.assertEqual(strtables.strings(mod, "expanded_bi.txt")["ALPHA"], "Alphan Kingdom")
 
+    # ---- D26: the garrison editor's armour: 0-3 for every Rome unit ----
+    def test_rome_units_take_armour_up_to_3(self):
+        from campaign_editor import models as MO
+        from campaign_editor.gui_garrison import GarrisonEditor
+        rome = ["type hun horde peasants", "soldier peasant, 40, 0, 1"]
+        mod = ModData(self.root)
+        self.assertEqual(MO.armour_tiers(rome, mod), 4)                  # armour 0-3
+        ed = GarrisonEditor.__new__(GarrisonEditor)                      # its _armour_top, with no window
+        ed.mod = mod
+        self.assertEqual(ed._armour_top("alpha general"), 3)
+        write(os.path.join(self.root, "data", "descr_religions.txt"), "religions\n{\n    catholic\n}\n")
+        m2 = ModData(self.root)
+        self.assertEqual(MO.armour_tiers(rome, m2), 1)                   # Medieval II: armour 0 only without the line
+        self.assertEqual(MO.armour_tiers(rome + ["armour_ug_levels 0, 1, 2, 3, 4"], m2), 4)    # never past 3
+        game, hlr = self._game("M2EX.exe", medieval2=True)
+        write(os.path.join(hlr, "data", "descr_caps_ex.txt"), "armour_upgrade_gating  universal\n")
+        self.assertEqual(MO.armour_tiers(rome + ["armour_ug_levels 1"], ModData(hlr)), 4)
+
 
 if __name__ == "__main__":
     unittest.main()

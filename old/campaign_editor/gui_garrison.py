@@ -364,13 +364,14 @@ class GarrisonEditor(ttk.Frame):
         self._popup(e, m)
 
     def _armour_top(self, unit):
-        """The highest armour upgrade the unit has (its armour_ug_levels); 3 when its EDU block cannot be read."""
+        """The highest armour upgrade the unit has (its armour_ug_levels; 3 for every Rome unit, which has none); 3
+        when its EDU block cannot be read."""
         tops = self.__dict__.setdefault("_tops", {})
         if (self.mod, unit) not in tops:
             from .models import armour_tiers, unit_lines
             try:
                 lines = unit_lines(self.mod, unit) if self.mod else None
-                n = armour_tiers(lines) if lines else None
+                n = armour_tiers(lines, self.mod) if lines else None
             except Exception:  # a broken EDU: offer what the game's own cap allows
                 n = None
             tops[(self.mod, unit)] = n - 1 if n else 3

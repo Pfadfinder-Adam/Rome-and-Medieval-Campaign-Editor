@@ -227,16 +227,29 @@ def armour_models(lines):
     return [(levels[i] if i < len(levels) else "", m) for i, m in enumerate(models)]
 
 
-def armour_tiers(lines):
+MAX_ARMOUR_UPGRADES = 3         # both games: armour 0 and 3 upgrades at most (the engine keeps 4 levels)
+
+
+def armour_tiers(lines, mod=None):
     """How many armour upgrades a garrison / army line may name for this unit (descr_strat 'armour N'): one per
-    armour_ug_levels value, 1 (armour 0 only) without that line - the engine's own rule (REX logs 'armour N is
-    beyond this unit's M upgrade tiers; clamped', the original exes read past the list). None for REX's 'soldiers'
-    block (its tiers are set inside the block)."""
+    armour_ug_levels value, at most 4 (armour 0-3, the engine keeps no more). Without that line: Rome's units all
+    take armour 0-3 (Rome has no such line), a Medieval II unit armour 0 only (mod given to tell the games apart;
+    without it the Medieval II rule). M2EX's 'armour_upgrade_gating universal' (descr_caps_ex.txt) gives every unit
+    all 4. REX logs 'armour N is beyond this unit's M upgrade tiers; clamped', the original exes read past the list.
+    None for REX's 'soldiers' block (its tiers are set inside the block)."""
     from .packs import _values, soldiers_block
     if soldiers_block(lines or []):
         return None
-    levels = [x for x in (_values(lines or [], "armour_ug_levels") or [[]])[0] if x]
-    return max(1, len(levels))
+    most = MAX_ARMOUR_UPGRADES + 1
+    got = _values(lines or [], "armour_ug_levels")
+    if mod is not None:
+        from .limits import caps_value, engine_of, game_kind
+        if engine_of(mod) == "M2EX.exe" and (caps_value(mod, "armour_upgrade_gating") or "").lower() == "universal":
+            return most
+        if not got and game_kind(mod) == "rome":
+            return most
+    levels = [x for x in (got or [[]])[0] if x]
+    return min(most, max(1, len(levels)))
 
 
 def mount_classes(mod):
