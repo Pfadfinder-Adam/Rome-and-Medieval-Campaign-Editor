@@ -270,14 +270,28 @@ def rescope_pack(src, dst, old, new):
             else:
                 struct.pack_into("<I", out, pos, struct.unpack_from("<I", out, pos)[0] + delta)
         part = dst + ".part"
-        with open(part, "wb") as o:
-            o.write(b"PACK" + struct.pack("<4I", version, files, len(out), chunks))
-            o.write(struct.pack("<%dI" % files, *new_places))
-            o.write(sizes)
-            o.write(bytes(out))
-            f.seek(data_at)
-            shutil.copyfileobj(f, o, 1 << 20)
-    os.replace(part, dst)
+        try:
+            with open(part, "wb") as o:
+                o.write(b"PACK" + struct.pack("<4I", version, files, len(out), chunks))
+                o.write(struct.pack("<%dI" % files, *new_places))
+                o.write(sizes)
+                o.write(bytes(out))
+                f.seek(data_at)
+                shutil.copyfileobj(f, o, 1 << 20)
+        except BaseException:               # a write that failed (disk full...) leaves no half pack in the mod
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+            raise
+    try:
+        os.replace(part, dst)
+    except OSError:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
     return changed
 
 

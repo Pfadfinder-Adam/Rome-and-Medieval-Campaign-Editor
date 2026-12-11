@@ -216,6 +216,27 @@ class ReviewTest(unittest.TestCase):
         ours = code[code.index("function raze_fit_is_ours"):]
         self.assertIn("raze_fit_given[i][1]", ours[:ours.index("\nfunction ")])
 
+    def test_a_failed_pack_write_leaves_no_part_file_in_the_new_mod(self):
+        """New mod folder from a packed mod: a pack whose renamed copy could not be written (disk full) left a
+        '<name>.part' file in the new mod."""
+        from unittest import mock
+        from campaign_editor import gamepacks
+        from tests.test_fixes_bring_units import _write_pack
+        src = os.path.join(self.root, "packs", "a.pack")
+        _write_pack(src, {"mods/old/data/x.txt": b"hello"})
+        out = os.path.join(self.root, "new")
+        os.makedirs(out)
+        dst = os.path.join(out, "a.pack")
+
+        def full(*a, **k):
+            raise OSError("no room on the disk")
+        with mock.patch.object(gamepacks.shutil, "copyfileobj", full):
+            with self.assertRaises(OSError):
+                gamepacks.rescope_pack(src, dst, "mods/old", "mods/new")
+        self.assertEqual(os.listdir(out), [])
+        self.assertEqual(gamepacks.rescope_pack(src, dst, "mods/old", "mods/new"), 1)
+        self.assertEqual(os.listdir(out), ["a.pack"])
+
 
 if __name__ == "__main__":
     unittest.main()
