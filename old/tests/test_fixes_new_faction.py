@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from campaign_editor.build import build                     # noqa: E402
 from campaign_editor.moddata import ModData                 # noqa: E402
 from campaign_editor.plan import Plan                       # noqa: E402
 from campaign_editor.strat import Strat                     # noqa: E402
@@ -49,6 +50,36 @@ class NewFactionFixesTest(unittest.TestCase):
         self.assertEqual(settlement_info(text[st.start:st.end])[1], [("practice_field", "practice_field")])
         self.assertEqual(sum(1 for t in text if t.strip() == "{"), sum(1 for t in text if t.strip() == "}"))
         self.assertEqual(sum(1 for t in text if t.split()[:1] == ["type"]), 1, "\n".join(text))
+
+    def set_strat(self, old, new):
+        sp = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        with open(sp, encoding="latin-1", newline="") as fh:
+            text = fh.read()
+        self.assertIn(old, text)
+        with open(sp, "w", encoding="latin-1", newline="") as fh:
+            fh.write(text.replace(old, new, 1))
+        return sp
+
+    def head_of(self, f, faction):
+        s = Strat(f)
+        fb = s.faction(faction)
+        out = []
+        for l in s.lines[fb.start + 1:fb.end]:
+            t = l.split()
+            if t and not l.startswith(";"):
+                if t[0] in ("settlement", "character", "character_record"):
+                    break
+                out.append(t[0])
+        return out
+
+    def test_new_faction_head_line_after_the_money_stays_after_it(self):
+        """A template with a head line the game reads after its money (Medieval II's name_faction, Kingdoms'
+        Americas): the new faction had it written before denari, and the game stopped reading the factions there."""
+        sp = self.set_strat("faction\talpha, balanced smith\r\ndenari\t1000\r\n",
+                            "faction\talpha, balanced smith\r\ndenari\t1000\r\nname_faction\talpha\r\n")
+        plan = build(ModData(self.root), "test", "alpha", "beta", {"start": {"regions": ["B_R"],
+                                                                             "leader": {"name": "Boris"}}})
+        self.assertEqual(self.head_of(plan.files[sp], "beta"), ["denari", "name_faction"])
 
 
 if __name__ == "__main__":

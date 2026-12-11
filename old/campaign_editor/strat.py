@@ -294,11 +294,14 @@ class Strat:
 
 
 # The faction block's header lines in the order the games read them (every vanilla descr_strat.txt of both games:
-# faction, superfaction / ai_label, dead_until_resurrected, re_emergent, denari, denari_kings_purse, then the towns);
-# out of order the game drops the faction's towns at the start ('Faction Destroyed' on turn 1 - the editor's own
-# test mod)
-HEADER_RANK = {"superfaction": 0, "ai_label": 0, "dead_until_resurrected": 1, "re_emergent": 2, "denari": 3,
-               "denari_kings_purse": 4}
+# faction, superfaction / ai_label, dead_until_resurrected, re_emergent, denari, denari_kings_purse, then the towns;
+# Medieval II also reads dead_until_emerged after dead_until_resurrected, undiscovered before denari and name_faction
+# after denari_kings_purse); out of order the game drops the faction's towns at the start ('Faction Destroyed' on
+# turn 1 - the editor's own test mod) or stops reading the factions (Kingdoms' Americas: a name_faction line put
+# before denari)
+HEADER_RANK = {"superfaction": 0, "ai_label": 0, "dead_until_resurrected": 1, "dead_until_emerged": 2,
+               "re_emergent": 3, "undiscovered": 4, "ai_do_not_attack_faction": 5, "denari": 6,
+               "denari_kings_purse": 7, "name_faction": 8}
 
 
 def header_rank(text):
