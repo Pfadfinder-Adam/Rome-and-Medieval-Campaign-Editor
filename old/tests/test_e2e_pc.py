@@ -452,5 +452,26 @@ class SameMoveTwiceTest(unittest.TestCase):
         with open(os.path.join(data, "world", "maps", "campaign", "test", "descr_strat.txt"), encoding="latin-1") as fh:
             self.assertEqual(fh.read().count("region A_R"), 1)
 
+class RecolourOpensBesideTest(unittest.TestCase):
+    def test_the_faction_pictures_are_read_beside_the_window(self):
+        """Recolour opened on Medieval II: every picture of the faction was read in the window's thread - the
+        window stood still for many seconds. They are read beside it now (gui_util.run_pumped)."""
+        from types import SimpleNamespace
+        from campaign_editor import gui_recolour
+        seen = []
+
+        def pumped(widget, fn, *args):
+            seen.append(fn)
+            return fn(*args)
+        page = SimpleNamespace(only=None, title=lambda *a: None, mod="mod", camp="c", colours={}, pending=None)
+        with mock.patch.object(gui_recolour, "R") as R, mock.patch("campaign_editor.gui_util.run_pumped", pumped):
+            R.targets_of.return_value = [{"group": "units", "skip": False}]
+            R.guess_source.return_value = (((1, 2, 3), None), "alpha")
+            gui_recolour._Recolour._take(page, "alpha")
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(page.items, [{"group": "units", "skip": False}])
+        self.assertEqual(page.source_of, "alpha")
+
+
 if __name__ == "__main__":
     unittest.main()
