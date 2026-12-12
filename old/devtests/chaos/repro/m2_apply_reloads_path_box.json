@@ -1,0 +1,10 @@
+{"game": "m2", "seed": 2, "run": "D:\\Dev\\games\\rmce-old-test\\runs\\m2-2",
+ "steps": [
+  {"i": 1, "kind": "entry", "value": "-1", "then": "<Tab>", "w": {"path": ".!frame.!entry", "cls": "TEntry", "text": "PY_VAR1", "top": "RTW & M2TW Campaign Editor 0.35.6"}},
+  {"i": 2, "kind": "menu", "label": "A mod from zero, step by step...", "w": {"path": ".!frame6.!menubutton2", "cls": "TMenubutton", "text": "Tools", "top": "RTW & M2TW Campaign Editor 0.35.6"}},
+  {"i": 3, "kind": "wait", "s": 2},
+  {"i": 4, "kind": "invoke", "w": {"path": ".!toplevel.!frame.!frame2.!button", "cls": "TButton", "text": "Map from zero...", "top": "A mod from zero"}},
+  {"i": 5, "kind": "wait", "s": 2},
+  {"i": 6, "kind": "invoke", "w": {"path": ".!toplevel2.!frame.!frame2.!button", "cls": "TButton", "text": "Make it", "top": "Map from zero"}, "dlg": [{"k": "ask", "a": true}]},
+  {"i": 7, "kind": "wait", "s": 3}
+ ]}

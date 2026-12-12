@@ -1,0 +1,58 @@
+{
+ "game": "rome",
+ "seed": 11,
+ "run": "D:\\Dev\\games\\rmce-old-test\\runs\\rome-11",
+ "steps": [
+  {
+   "i": 1,
+   "kind": "menu",
+   "label": "Layout board - every page side by side (move, size, rename its buttons)...",
+   "w": {
+    "path": ".!frame6.!menubutton2",
+    "cls": "TMenubutton",
+    "text": "Tools",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   }
+  },
+  {
+   "i": 2,
+   "kind": "wait",
+   "s": 60
+  },
+  {
+   "i": 3,
+   "kind": "close",
+   "how": "protocol",
+   "w": {
+    "path": ".!layoutboard",
+    "cls": "Toplevel",
+    "text": "",
+    "top": "Layout board"
+   }
+  },
+  {
+   "kind": "menu",
+   "label": "Layout board - every page side by side (move, size, rename its buttons)...",
+   "w": {
+    "path": ".!frame6.!menubutton2",
+    "cls": "TMenubutton",
+    "text": "Tools",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   },
+   "i": 4
+  },
+  {
+   "kind": "canvas",
+   "x": 146,
+   "y": 189,
+   "how": "click",
+   "w": {
+    "path": ".!layoutboard2.!frame2.!canvas",
+    "cls": "Canvas",
+    "text": "",
+    "top": "Layout board"
+   },
+   "i": 5
+  }
+ ]
+}
