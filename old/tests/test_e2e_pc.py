@@ -274,5 +274,39 @@ class ReloadAfterWriteTest(unittest.TestCase):
             app.destroy()
 
 
+class DropThemTest(unittest.TestCase):
+    def test_drop_them_on_another_campaign_drops_the_kept_parts(self):
+        """Recolour: pictures ticked (a kept part), another campaign picked, 'Drop them', then Apply: the
+        pictures were written all the same - nothing dropped the kept part (the mod stays the same)."""
+        from campaign_editor import log, minimod
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        saved = log._home, log._path
+        log._home, log._path = os.path.join(tmp, "home"), None
+        os.makedirs(log._home)
+        self.addCleanup(lambda: setattr(log, "_home", saved[0]) or setattr(log, "_path", saved[1]))
+        data = minimod.make(os.path.join(tmp, "a"))
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:
+            self.skipTest("no window: %s" % e)
+        try:
+            with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showerror"), \
+                    mock.patch("campaign_editor.gui_util.ask_choice", lambda *a, **k: k.get("cancel", 0)):
+                app.v_path.set(data)
+                app.load()
+                app.session_add("recolour", "Recolour: 1 picture", None, build=lambda: None)
+                self.assertIn("recolour", [k for k, _ in app.pending_parts()])
+                with mock.patch.object(gui, "ask", lambda *a, **k: False):
+                    self.assertFalse(app.may_drop("Open the campaign other"))          # Stay: kept
+                self.assertIn("recolour", [k for k, _ in app.pending_parts()])
+                with mock.patch.object(gui, "ask", lambda *a, **k: True):
+                    self.assertTrue(app.may_drop("Open the campaign other"))           # Drop them
+                self.assertNotIn("recolour", [k for k, _ in app.pending_parts()])
+        finally:
+            app.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

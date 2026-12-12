@@ -4714,9 +4714,16 @@ class App(tk.Tk):
         waiting = self.unwritten(editors)
         if not waiting:
             return True
-        return ask(APP, "%s?\n\nThese changes are not written yet and would be dropped:\n%s\n\n"
-                                        "(Stay, then Apply writes them first.)"
-                                   % (what, "\n".join("- " + w for w in waiting)), yes='Drop them', no='Stay', danger=True)
+        if not ask(APP, "%s?\n\nThese changes are not written yet and would be dropped:\n%s\n\n"
+                        "(Stay, then Apply writes them first.)"
+                   % (what, "\n".join("- " + w for w in waiting)), yes='Drop them', no='Stay', danger=True):
+            return False
+        if editors:
+            # dropped as said: the own windows' kept parts too (another campaign keeps the same mod, so nothing
+            # else let them go - Recolour's pictures were written by the next Apply after 'Drop them')
+            for key in list(getattr(self, "_session", None) or {}):
+                self.session_drop(key)
+        return True
 
     def load_clicked(self):
         """Load (the button, F5, Browse...): the mod in the data folder box - after asking when changes made on the
