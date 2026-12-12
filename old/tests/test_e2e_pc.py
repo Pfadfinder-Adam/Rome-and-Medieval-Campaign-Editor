@@ -168,5 +168,26 @@ class WonderBesideWatchtowerTest(unittest.TestCase):
         self.assertIn("stands there", FT.problem(mod, "c", tower, [tower], "watchtower", apart_from=[]))
 
 
+class MapPictureNameTest(unittest.TestCase):
+    def test_save_picture_with_a_name_of_another_kind(self):
+        """Maps > Save picture... with 'map.txt' typed: the fault window ('unknown file extension: .txt').
+        The picture is saved as PNG with .png added; a .tga name stays a TGA."""
+        from types import SimpleNamespace
+        from PIL import Image
+        from campaign_editor.gui_map import MapView
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        said = []
+        view = SimpleNamespace(cmap=True, PICTURE_PX=2, _base=lambda: Image.new("RGB", (8, 8)),
+                               _per_tile=lambda pic: 2, readout=SimpleNamespace(configure=lambda **k: said.append(k)))
+        got = MapView.save_picture(view, os.path.join(tmp, "map.txt"))
+        self.assertEqual(got, os.path.join(tmp, "map.txt.png"))
+        self.assertEqual(Image.open(got).format, "PNG")
+        got = MapView.save_picture(view, os.path.join(tmp, "map.tga"))
+        self.assertEqual(Image.open(got).format, "TGA")
+        got = MapView.save_picture(view, os.path.join(tmp, "map"))
+        self.assertTrue(got.endswith("map.png"))
+
+
 if __name__ == "__main__":
     unittest.main()

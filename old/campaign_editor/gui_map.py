@@ -1485,6 +1485,10 @@ class MapView(ttk.Frame):
         pic = self._base().convert("RGB")
         k = self.PICTURE_PX / float(self._per_tile(pic))  # the base is 2 px a tile (4 by points)
         pic = pic.resize((int(pic.width * k), int(pic.height * k)), Image.NEAREST)
+        Image.init()
+        if "." + path.rsplit(".", 1)[-1].lower() not in Image.EXTENSION or "." not in path.replace("\\", "/") \
+                .rsplit("/", 1)[-1]:
+            path += ".png"     # 'map.txt' typed in the save box: the fault window (PIL knows no .txt) - a PNG now
         pic.save(path)
         self.readout.configure(text="the map saved as a picture: %s (%d x %d px)" % (path, pic.width, pic.height))
         return path
