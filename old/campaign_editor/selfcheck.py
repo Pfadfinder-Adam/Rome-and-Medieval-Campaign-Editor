@@ -179,6 +179,11 @@ def _tiny_mod(ok, fail):
             ok("the tiny mod loads")
             check_mod(mod, "test")
             ok("Check mod files runs")
+            from .cores import _in_processes
+            pids = _in_processes(os.getpid, [(), ()], 2, None)
+            if os.getpid() in pids:
+                raise ValueError("the deep Check's processes ran here: %s" % pids)
+            ok("the deep Check's rehearsal can use several cores")
             before = _snapshot(data)
             plan = build(mod, "test", "alpha", "beta", {"start": {"regions": ["B_R"], "leader": {"name": "Boris"}}})
             bdir = plan.apply()

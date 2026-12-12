@@ -4,12 +4,17 @@
 
     python campaign_editor.py                      (window)
     python campaign_editor.py list --data PATH     (command line, see README)
+    python campaign_editor.py --dev                (window, restarts by itself when its code changes)
 """
 import sys
 
 from campaign_editor.cli import main as cli_main
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()          # a process the deep Check started does its piece and nothing else
+    from campaign_editor.devmode import take_arg
+    take_arg(sys.argv)
     if len(sys.argv) > 1:
         sys.exit(cli_main())
     try:

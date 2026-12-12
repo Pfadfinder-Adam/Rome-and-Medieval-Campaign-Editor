@@ -42,7 +42,7 @@ def sea_colour(mod, campaign):
     seas = [c for c in img.colours() if tuple(c[:3]) not in taken]
     if (41, 140, 233) in seas or not seas:
         return (41, 140, 233)
-    from .terrain import sea_colour as most_common_sea   # the one counter (R-20261021-05D38C: find() is a generator)
+    from .terrain import sea_colour as most_common_sea   # the one counter (a report: find() is a generator)
     return most_common_sea(img, taken)
 
 
@@ -136,7 +136,7 @@ def region_problems(mod, campaign, painted, new_regions):
         else:
             # the game's own rule (STRATEGY_MAP::is_settlement_placement_on_a_valid_tile): no town on mountains, dense
             # forest, a river, ford or cliff - else it skips the region ('invalid tile ... skipping region'): land with
-            # no town and no owner, and Medieval II with M2EX crashed as the campaign started (R-20261023-D68B3A)
+            # no town and no owner, and Medieval II with M2EX crashed as the campaign started
             why = mod.land_problem(campaign, tuple(c))
             if why:
                 errors.append("%s: the town stands on %s - the game puts no town there and leaves the region empty "
@@ -231,7 +231,7 @@ MUSIC = "world/maps/base/descr_sounds_music_types.txt"
 
 def music_join(plan, region, like=None):
     """Medieval II: descr_sounds_music_types.txt lists every region in one music type - a new one missing there and
-    the game logs 'music_types: wrong number of regions (108 vs 110 in region_db' (report #186). The region goes on
+    the game logs 'music_types: wrong number of regions (108 vs 110 in region_db'. The region goes on
     the regions line of like (the region most of its land came from), else on the first one; nothing when it is
     listed already or the game has no such file (Rome)."""
     from .textio import strip_comment
@@ -377,6 +377,13 @@ def apply_regions(plan, campaign, painted, new_regions):
         plan.note(f, "labels for %s" % ", ".join(r["name"] for r in new_regions))
     else:
         plan.warn(None, "no %s_regions_and_settlement_names.txt found - the new names show as keys" % campaign)
+    # another campaign reading the same descr_regions.txt (vanilla Medieval II's norman_prologue reads base's) looks
+    # every region's and town's name up in its own names text too
+    from .regiondelete import _names_known_one, sharing
+    for c in sharing(mod, campaign)[1:]:
+        for r in new_regions:
+            _names_known_one(plan, c, r["name"], r.get("label") or None)
+            _names_known_one(plan, c, r["settlement"], r.get("settlement_label") or None)
     # descr_strat: a settlement for an owner; without one the game makes a rebel village
     sf = plan.edit(mod.campaign_file(campaign, "descr_strat.txt"))
     for r in new_regions:

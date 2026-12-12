@@ -1691,15 +1691,16 @@ def s_interface_own(c, mod):
                 pics.append(red)
             else:
                 stem = doc.own_stem(page, x["index"])
+                short = doc.region_stem(stem, regs)     # every region name within the engine's 32 letters
                 w, h = pics[0].size
-                rel = "%s\\%s.tga" % (L.OWN_FOLDER, stem)
-                names = {st: "%s_%s" % (stem, st) for st in regs}
+                rel = "%s\\%s.tga" % (L.OWN_FOLDER, short)
+                names = {st: "%s_%s" % (short, st) for st in regs}
                 boxes = {names[st]: (0, i * h, w - 1, (i + 1) * h - 1) for i, st in enumerate(regs)}
                 doc.own_picture(page, x["index"], {st: (rel, names[st]) for st in regs}, texture=(rel, boxes),
                                 stem=stem)
                 plan = Plan(mod, "interface", "interface", {})
                 L.plan_write(plan, path, doc)
-                plan.binary(os.path.join(os.path.dirname(path), L.OWN_FOLDER, stem + ".tga"),
+                plan.binary(os.path.join(os.path.dirname(path), L.OWN_FOLDER, short + ".tga"),
                             L.own_picture_file(pics, (w, h)))
                 return plan
     raise Skip("no button picture with a 'mouse over' state whose picture file is found (Medieval II keeps them "
@@ -2111,7 +2112,7 @@ RULES_LEFT = {
                  "unevenly",
     "show_date_as_turns": "the turn counter keeps showing turns, as the game has it",
     "disable_console": "the console stays on - add-ons are looked at through it",
-    "faction_unlock": "'earned' would hide the test's new factions from the faction list",
+    "faction_unlock": "'locked' would hide the test's new factions from the faction list",
     "portrait_pool": "'isolated' takes the game's portraits away from a mod with none of its own",
     "sprite_format": "names the files the engine loads - another value needs other files",
     "marian_reforms_disabled": "kept with its pair marian_reforms_activated",
@@ -3237,7 +3238,7 @@ def seen_working(fn, game):
 
 def fine_words(results):
     """'86 of 87 steps fine, 1 skipped (not for this game)' - the ONE count the report and the status line say
-    (report #186: the report said 86 of 87, the status line 87 of 87 - a skip counted fine there)."""
+    (a report: the report said 86 of 87, the status line 87 of 87 - a skip counted fine there)."""
     ok = sum(1 for r in results if r["status"] == "OK" and not r["new_problems"])
     skipped = sum(1 for r in results if r["status"] == "SKIPPED")
     return "%d of %d steps fine%s" % (ok, len(results), ", %d skipped (not for this game)" % skipped if skipped else "")

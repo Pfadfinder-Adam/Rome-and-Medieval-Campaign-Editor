@@ -120,7 +120,7 @@ def install(root, mod_of, pictures, culture=None):
 
     def cards(w=None):
         # a list of another mod's units (Bring units) names that mod: its cards, never the loaded mod's ones of the
-        # same name (report #290: the hover showed another faction's card) - widget._cards_mod
+        # same name (a report: the hover showed another faction's card) - widget._cards_mod
         own = getattr(w, "_cards_mod", None)
         if own is not None:
             if id(own) not in state["own"]:

@@ -1,0 +1,6 @@
+{"game": "rome", "seed": 3, "run": "<test games>\\runs\\rome-3",
+ "steps": [
+  {"i": 71, "kind": "invoke",
+   "w": {"path": ".!frame.!button", "cls": "TButton", "text": "Browse...", "top": "RTW & M2TW Campaign Editor 0.35.6"},
+   "dlg": [{"k": "askdirectory", "a": "<test games>\\runs\\rome-3\\chaos_out\\pack"}]}
+ ]}

@@ -230,7 +230,7 @@ class GarrisonEditor(ttk.Frame):
         cell = (kids[0].winfo_reqwidth() + 2) if kids else 58
         width = inner.canvas.winfo_width()
         if width <= 1:                       # not laid out yet: as wide as it asks, never one column of 500 cards
-            width = max(inner.canvas.winfo_reqwidth(), 600)  # (46 000 pixels tall - report #155, slow to open)
+            width = max(inner.canvas.winfo_reqwidth(), 600)  # (46 000 pixels tall - a report, slow to open)
         cols = max(1, (width - 4) // cell)
         if cols == inner.cols and inner.winfo_children():
             return
@@ -364,13 +364,14 @@ class GarrisonEditor(ttk.Frame):
         self._popup(e, m)
 
     def _armour_top(self, unit):
-        """The highest armour upgrade the unit has (its armour_ug_levels); 3 when its EDU block cannot be read."""
+        """The highest armour upgrade the unit has (its armour_ug_levels; 3 for every Rome unit, which has none); 3
+        when its EDU block cannot be read."""
         tops = self.__dict__.setdefault("_tops", {})
         if (self.mod, unit) not in tops:
             from .models import armour_tiers, unit_lines
             try:
                 lines = unit_lines(self.mod, unit) if self.mod else None
-                n = armour_tiers(lines) if lines else None
+                n = armour_tiers(lines, self.mod) if lines else None
             except Exception:  # a broken EDU: offer what the game's own cap allows
                 n = None
             tops[(self.mod, unit)] = n - 1 if n else 3

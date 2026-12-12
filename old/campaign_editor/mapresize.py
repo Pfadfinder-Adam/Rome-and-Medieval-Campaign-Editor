@@ -266,7 +266,7 @@ def places(mod, campaign):
 
 def off(p, W, H, left=0, bottom=0, right=0, top=0, town=False):
     """Whether place p (as now) is off the W x H map the edges make. town: a town or port is off on the edge a cut
-    makes too - the game cannot place one there and stops while it builds map.rwm (report #158: Girga and Quseir
+    makes too - the game cannot place one there and stops while it builds map.rwm (a report: Girga and Quseir
     left on the bottom row)."""
     x, y = p[0] + left, p[1] + bottom
     if not (0 <= x < W and 0 <= y < H):
@@ -355,7 +355,7 @@ def clear_cut(plan, campaign, left=0, bottom=0, right=0, top=0, factions_out=())
     """Everything standing on the part a cut takes off, taken off first, in the plan (the modder said yes to it):
     - a town: its region goes from every file (regiondelete), with or without an engine (the user: 'just
       delete the region, the modder fills the gap himself'); the part of its land that stays never stays without a
-      region (report #178: 'Region has no descr_regions.txt entry', then a crash): with REX / M2EX it goes to the ONE
+      region (a report: 'Region has no descr_regions.txt entry', then a crash): with REX / M2EX it goes to the ONE
       common wasteland (regiondelete.common_wasteland - the user: 'variant B'), without an engine to the
       neighbour that stays (refused when it touches none);
     - the port of a region that stays: taken off with the harbour buildings (mapedit._remove_ports);
@@ -364,7 +364,7 @@ def clear_cut(plan, campaign, left=0, bottom=0, right=0, top=0, factions_out=())
     - resources, forts, watchtowers, wonders: their lines go;
     - an event placed there goes;
     - places in the campaign's scripts there come in to the new edge (plan_resize's mover; said); lines naming a
-      town or region cut: list entries and one-line commands commented out, conditions warned (report #179);
+      town or region cut: list entries and one-line commands commented out, conditions warned;
     - a faction left without a town, when it is in factions_out (the modder said yes): taken out of the campaign
       with all its people (factionout.take_out - it stays in the mod).
     Refused before anything is written (ValueError, every reason in plain words): a faction left without a town, a
@@ -401,7 +401,7 @@ def clear_cut(plan, campaign, left=0, bottom=0, right=0, top=0, factions_out=())
                           "campaign loads and the game crashes; give it a town that stays first" % (
                               fac, ", ".join(r for r in cut if owners.get(r) == fac)))
     # a town cut = its region goes from the files (the user: 'just delete the region'); the land of it
-    # that stays never keeps a colour with no region - the game stops at it (report #178): with REX / M2EX it goes to
+    # that stays never keeps a colour with no region - the game stops at it: with REX / M2EX it goes to
     # the ONE common wasteland (the user: 'variant B - all the free land into ONE common wasteland
     # region'), without an engine to the neighbour that stays (a region ringed by other cut towns' land follows them)
     into, waste, leftover = {}, set(), {}
@@ -462,7 +462,7 @@ def clear_cut(plan, campaign, left=0, bottom=0, right=0, top=0, factions_out=())
         plan.patch_tga(path, paint)
         if wl and wl[2]:
             RD.make_wasteland(plan, campaign, wl[0], wl[1], paint)
-        if wl:                                       # Medieval II: no resource on a wasteland's land (report #186)
+        if wl:                                       # Medieval II: no resource on a wasteland's land
             from . import resources as RS
             RS.drop_on(plan, campaign, paint, "the land left by the cut is %s, the common wasteland; %s" % (
                 wl[0], RS.WASTE_WORDS))
@@ -722,6 +722,8 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
             raise ValueError("the cut would leave %d place(s) off the map - move them first:\n%s" % (
                 len(gone), "\n".join(gone[:30]) + ("\n... and %d more" % (len(gone) - 30) if len(gone) > 30
                                                     else "")))
+    before = set(plan.binaries) | set(plan.files)      # what the cut's clearing changed (not the resize's own)
+
     def layer(name):
         # each map file found the way the game finds it: the campaign's folder
         # first, then base - the mod's own, then the game's under a mod holding only its changes (written then as
@@ -744,7 +746,7 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
                 p = os.path.join(folder, name)
             src = p
             if not os.path.isfile(p):               # a mod keeping only what it changes: the game's picture, written
-                rel = os.path.relpath(p, mod.data)  # as the mod's own (report #186: the minimap kept its old size)
+                rel = os.path.relpath(p, mod.data)  # as the mod's own (a report: the minimap kept its old size)
                 src = mod.find(rel) if hasattr(mod, "find") and not rel.startswith("..") else None
                 if not src:
                     continue
@@ -862,6 +864,7 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
             warn.append("Lua / Squirrel scripts: %s - their map places moved by %d, %d too; look them over (a place "
                         "computed in code, not written as numbers, cannot be seen)"
                         % (", ".join("%s (%d)" % x for x in moved_code[:8]), left, bottom))
+    _keep_for_own_maps(plan, campaign, regions_path, before)
     for folder in {base, camp, os.path.join(mod.data, "world", "maps", "base")}:
         p = os.path.join(folder, "map.rwm")         # the game keeps it in the campaign's folder when a layer is there
         if os.path.isfile(p):
@@ -874,6 +877,43 @@ def plan_resize(plan, campaign, left=0, bottom=0, right=0, top=0, clear=False, f
     for w_ in warn:
         plan.warn(None, w_)
     return warn
+
+
+def _same(a, b):
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _keep_for_own_maps(plan, campaign, regions_path, before=()):
+    """Another campaign with a map_regions.tga of its own that reads some map files from world/maps/base (vanilla
+    Medieval II's norman_prologue: its own map, base's descr_terrain.txt, map_fog.tga, water_surface.tga) keeps
+    them as they were: the game takes each map file from the campaign's folder first, then base, so a base file
+    resized for this campaign's map would no longer fit that campaign's own map. It gets a copy of the old file in
+    its own folder (written before the resized one). before: the files changed before the resize (the cut's
+    clearing) - not the map's size, left out."""
+    mod = plan.mod
+    base = os.path.join(mod.data, "world", "maps", "base")
+    changed = [p for p in list(plan.binaries) + list(plan.files)
+               if p not in before and os.path.basename(p).lower() != "map.rwm" and any(
+                   _same(os.path.dirname(p), os.path.join(r, "world", "maps", "base")) for r in mod.roots())]
+    if not changed:
+        return
+    for c in mod.campaigns():
+        if c == campaign:
+            continue
+        own = mod.campaign_file(c, "map_regions.tga")
+        if not own or _same(own, regions_path):
+            continue                                # the same map: resized with it
+        dirs = mod.campaign_dirs(c)
+        if not dirs:
+            continue
+        for p in changed:
+            name = os.path.basename(p)
+            got = mod.campaign_file(c, name)
+            if not got or not _same(os.path.dirname(got), os.path.dirname(p)):
+                continue                            # a copy of its own: not touched
+            src = mod.find(os.path.relpath(os.path.join(base, name), mod.data)) or p
+            plan.copy(src, os.path.join(dirs[0], name))
+            plan.note(None, "%s keeps its own map: the old %s goes into its folder (it read base's)" % (c, name))
 
 
 def _words(left, bottom, right, top):

@@ -131,7 +131,7 @@ class Map3DView(ttk.Frame):
                    "each minimap picture, its size and border kept. Kept for Apply; Restore takes it back.")
         hint(bar, HINT, width=460).pack(side="left", padx=(theme.BUTTON_GAP * 2, 0))
         # what was made and how long a frame takes: a row under the map, as the Map's tile readout (the switches are
-        # in the tab row - reports #337 / #338)
+        # in the tab row)
         under = ttk.Frame(self)
         under.pack(side="bottom", fill="x")
         self.lbl = ttk.Label(under, foreground=theme.palette()["muted"], anchor="w")
@@ -245,12 +245,21 @@ class Map3DView(ttk.Frame):
         the file as it is."""
         app = self.app
         self._moved = dict(getattr(app, "place_moves", None) or {})     # towns / ports the Map moved, not written
+        # every character where the Map shows him (dragged, or carried by a moved town): the figures follow the Map's
+        # list, also when descr_strat below is the file (an army dragged out of its town, then the town dragged: its
+        # figure jumped back to the town's old tile)
+        for ch in (getattr(app, "_map_chars", None) or {}).values():
+            src = ch.get("from")
+            if src and ch.get("xy") and tuple(ch["xy"]) != tuple(src):
+                self._moved[("char", ch["faction"], ch["name"], tuple(src))] = tuple(ch["xy"])
         moved = tuple(sorted(self._moved.items())) or None
         try:
             from .plan import kept_texts
             from .strat import Strat
             plans = [p["plan"] for p in app.session_parts().values() if p.get("plan") is not None]
-            if app.faction_pending():
+            # a faction brought from another mod is built by Preview / Apply in the background (minutes on a big
+            # mod): here only once it is built, never on the window's thread
+            if app.faction_pending() and not app._bring_waiting():
                 plans.append(app._faction_plan())
             want = os.path.normcase(os.path.abspath(app.mod.campaign_file(app.v_campaign.get(), "descr_strat.txt")))
             f = next((f for p, f in kept_texts(plans).items() if os.path.normcase(os.path.abspath(p)) == want), None)
@@ -843,7 +852,7 @@ class Map3DView(ttk.Frame):
     def _carry_start(self, e):
         """The left button held on anything the Map moves - an army, agent or fleet (an army in a town: on the town),
         a town, a port, a resource, a fort - and the mouse moved: it is lifted and goes with the mouse, drawn where it
-        would stand, until let go (report #331: everything on the map, as on the Map; following the mouse, no wait)."""
+        would stand, until let go (a report: everything on the map, as on the Map; following the mouse, no wait)."""
         x0, y0, (what, key, name), tile = self._pressed
         self._pressed = None
         self._carry, self._mouse = (what, key, name, tile), (e.x, e.y)
@@ -1030,7 +1039,7 @@ class Map3DView(ttk.Frame):
         self._hover(e)
 
     def _grab_tick(self):
-        """The grabbed land moved to where the mouse is now (report #331: the land follows the mouse, no queue of
+        """The grabbed land moved to where the mouse is now (a report: the land follows the mouse, no queue of
         old moves to catch up on)."""
         self._grab_job = None
         if not (self._paint and self._grab is not None):

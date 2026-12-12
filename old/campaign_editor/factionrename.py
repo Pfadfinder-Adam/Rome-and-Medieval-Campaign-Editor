@@ -22,7 +22,7 @@ What follows the new name, in one plan (Preview lists every line; one backup, Re
   stay;
 - Medieval II's battle_models.modeldb: its texture entries for the faction renamed.
 - the campaign scripts (campaign_script.txt and the like - the game's own script words): the name as a word of its
-  own, as in the data files (report #186: venice renamed, 'I_LocalFaction venice' left - the game logged
+  own, as in the data files (a report: venice renamed, 'I_LocalFaction venice' left - the game logged
   "'venice' is not a known faction" thousands of times);
 Not changed, only listed: Lua / Squirrel scripts naming it (code - a blind change there can break it)."""
 

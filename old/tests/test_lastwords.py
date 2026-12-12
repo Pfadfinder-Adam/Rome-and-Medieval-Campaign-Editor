@@ -125,7 +125,7 @@ if __name__ == "__main__":
 
 class VillageTileTaken(unittest.TestCase):
     def test_a_character_on_a_rebel_village_tile_is_named(self):
-        """R-20261025-1B9504 (SSHIM_EXPANDED): a region with no town in descr_strat.txt gets its rebel village on its
+        """A report (SSHIM_EXPANDED): a region with no town in descr_strat.txt gets its rebel village on its
         town tile only when no faction's army or agent stands there - else the game skips it (no town, no owner) and
         crashes once a faction's town is next to it."""
         from campaign_editor.check import town_tile_problems
@@ -150,7 +150,7 @@ class VillageTileTaken(unittest.TestCase):
 
 class GrownSignStays(unittest.TestCase):
     def test_a_script_sign_grown_and_put_back_stays_where_it_was(self):
-        """R-20261025-E34803: a script place's scroll (with its name beside it, which keeps its size) walked aside
+        """A report: a script place's scroll (with its name beside it, which keeps its size) walked aside
         each time it grew under the mouse - its box's middle was measured anew at every step."""
         try:
             import tkinter as tk
@@ -175,7 +175,7 @@ class GrownSignStays(unittest.TestCase):
 
 class StratMoveAtFullSize(unittest.TestCase):
     def test_a_move_kept_at_the_skeletons_size_is_put_back_to_the_models(self):
-        """R-20261024-95E302 (EB II): the pack keeps strat_named_with_army's moves at 0.7 - posed on the full-size
+        """A report (EB II): the pack keeps strat_named_with_army's moves at 0.7 - posed on the full-size
         model as they were, every bone stood 0.7 of its length from its parent and the figures looked pressed
         together. The offsets go back to full size; descr_model_strat.txt's scale makes the figure smaller after."""
         try:

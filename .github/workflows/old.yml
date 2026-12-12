@@ -32,14 +32,19 @@ jobs:
     if: inputs.mode == 'build'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      start: ${{ steps.start.outputs.start }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: pip install ruff==0.15.20 numpy
       - run: ruff check --output-format github
       - run: python -m unittest discover -s tests
+      # the license's Countdown start date (LICENSE: the build day + 6 months), the same for both builds
+      - id: start
+        run: echo "start=$(date -u -d '+6 months' +%F)" >> "$GITHUB_OUTPUT"
 
   windows:
     needs: test
@@ -49,8 +54,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: pip install nuitka==4.3.1 pillow certifi numpy moderngl zstandard
+      - name: the license's start date
+        shell: bash
+        env:
+          START: ${{ needs.test.outputs.start }}
+        run: |
+          case "$START" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "no start date"; exit 1;; esac
+          sed -i "s/^{start date} (ISO 8601-1:2019)$/$START (ISO 8601-1:2019)/" LICENSE
+          grep -qx "$START (ISO 8601-1:2019)" LICENSE
       - name: build the exe (Nuitka)
         run: python build_exe.py
       - name: no Python source in the exe
@@ -78,9 +91,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: sudo apt-get update -q && sudo apt-get install -y -q patchelf xvfb
       - run: pip install nuitka==4.3.1 pillow certifi numpy moderngl zstandard
+      - name: the license's start date
+        shell: bash
+        env:
+          START: ${{ needs.test.outputs.start }}
+        run: |
+          case "$START" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "no start date"; exit 1;; esac
+          sed -i "s/^{start date} (ISO 8601-1:2019)$/$START (ISO 8601-1:2019)/" LICENSE
+          grep -qx "$START (ISO 8601-1:2019)" LICENSE
       - name: build the Linux program (Nuitka)
         run: python build_exe.py
       - name: no Python source in the program
@@ -97,6 +118,11 @@ jobs:
         with:
           name: linux
           path: old/RTW-M2TW-Campaign-Editor-linux.tar.gz
+      # the license with its start date, for LICENSE.txt in the release's Assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: license
+          path: old/LICENSE
 
   release:
     if: inputs.mode == 'release'
@@ -118,7 +144,13 @@ jobs:
           case "$RUN_ID" in ''|*[!0-9]*) echo "run_id: the number of a build run"; exit 1;; esac
           gh run download "$RUN_ID" -R "$REPO" -D files
           ls -l files/*/*
-          set -- files/windows/RTW-M2TW-Campaign-Editor.exe files/linux/RTW-M2TW-Campaign-Editor-linux.tar.gz
+          # the license of the build run, with its Countdown start date, as LICENSE.txt; the release text names the date
+          START=$(sed -n 's/^\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\) (ISO 8601-1:2019)$/\1/p' files/license/LICENSE)
+          [ -n "$START" ] || { echo "the build run's LICENSE has no start date"; exit 1; }
+          cp files/license/LICENSE LICENSE.txt
+          sed -i "s/^- License: .*/- License: PolyForm Perimeter 1.0.1; from $START this release is also under the MIT License (LICENSE.txt in Assets)./" RELEASE.md
+          grep -q "^- License: .*$START" RELEASE.md
+          set -- files/windows/RTW-M2TW-Campaign-Editor.exe files/linux/RTW-M2TW-Campaign-Editor-linux.tar.gz LICENSE.txt
           if gh release view "v$VERSION" -R "$REPO" > /dev/null 2>&1; then
             # the release is there: its files and notes are replaced, its date and tag stay
             gh release upload "v$VERSION" -R "$REPO" --clobber "$@"

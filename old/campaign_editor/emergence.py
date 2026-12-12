@@ -271,7 +271,7 @@ def set_way(plan, faction, way, of=None, both_ok=False):
         text = f.text(i)
         k = text.find(";")
         code, rest = (text[:k], text[k:]) if k >= 0 else (text, "")
-        f.set(i, code.rstrip() + ", " + words + ((" " + rest) if rest else ""))
+        f.set(i, code.rstrip().rstrip(",").rstrip() + ", " + words + ((" " + rest) if rest else ""))
 
     at = dict((n, i) for i, n in heads)
     if way == "event":
@@ -300,11 +300,10 @@ def set_dead(plan, campaign, faction, dead, re_emergent=False):
     for i in reversed(gone):
         f.delete(i, i + 1)
     if dead:
-        # after superfaction / ai_label, before denari - the games' own order (strat.HEADER_RANK)
-        from .strat import header_rank
+        # after ai_label (Medieval II), before superfaction (Rome) and denari - the games' own order
+        # (strat.HEADER_RANK)
         at = fb.start + 1
-        while at < fb.end and tokens(strip_comment(f.text(at)))[:1] and header_rank(f.text(at)) < 1 and \
-                tokens(strip_comment(f.text(at)))[0] in ("superfaction", "ai_label"):
+        while at < fb.end and tokens(strip_comment(f.text(at)))[:1] == ["ai_label"]:
             at += 1
         f.insert(at, ["dead_until_resurrected"] + (["re_emergent"] if re_emergent else []))
     plan.note(f, "%s: %s" % (faction, ("starts dead%s" % (", may come back after it dies" if re_emergent else ""))
@@ -315,7 +314,7 @@ def keep_up(plan):
     """Every write that changes a descr_strat.txt: a faction that starts dead (dead_until_resurrected - it comes
     later, by an event) but holds a town or a character now starts alive - the engine cannot give a town to a dead
     faction and stops at the campaign's start ('world_map.cpp: faction->get_faction_status() == ALIVE', report
-    R-20261018-969A72: Constantinople given on the Map to SS 6.3's latin_empire). Said in the write's report; never
+    a report: Constantinople given on the Map to SS 6.3's latin_empire). Said in the write's report; never
     stops a write. -> [factions made alive]."""
     out = []
     try:
@@ -494,7 +493,7 @@ def set_event_texts(plan, faction):
     with M2EX asked for them: 'Couldn't find title string for historic event ...') AND the games' own form
     {THE_FACTION_EMERGE_TITLE} / _BODY - the only one vanilla has (Medieval II's THE_MONGOLS_EMERGE_*,
     THE_TIMURIDS_EMERGE_*, Barbarian Invasion's THE_SLAVS_EMERGE_*): every test run still asked with the first form
-    alone (report #186). One the mod has stays."""
+    alone. One the mod has stays."""
     from .build import display_names
     from .strtables import strings, write_texts
     have = strings(plan.mod, "historic_events.txt")
@@ -558,10 +557,11 @@ def set_event(plan, campaign, faction, date=None, region=None, remove=False):
     set_horde(plan, faction)
 
 
-def rising_regions(mod, campaign):
-    """The regions a faction that comes by an event may rise in: the ones the rebels hold at the start."""
+def rising_regions(mod, campaign, strat=None):
+    """The regions a faction that comes by an event may rise in: the ones the rebels hold at the start. strat: the
+    campaign's descr_strat.txt read already (read again it held the window on Load of a big mod)."""
     from .strat import Strat
-    owners = Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))).owners()
+    owners = (strat or Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt")))).owners()
     return sorted(r for r, o in owners.items() if o == "slave")
 
 

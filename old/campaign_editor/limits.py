@@ -68,7 +68,7 @@ HARD_LIMITS = {
 # cultures, model etc. limits"), HLR's 750 regions under REX. Factions stay a number of their own (max_factions).
 # Not named anywhere: building chains, levels, hidden resources - those keep the original's number as a note.
 # A key is here ONLY when the game's code shows it lifted; lifted() lifts
-# nothing else (officers 3, rebel unit types 20, army 20 / 40 stay - the source keeps them).
+# nothing else (officers - 3, REX 9 -, rebel unit types 20, army 20 / 40 stay - the source keeps them).
 _LIFTS = {
     "regions": "lifted by REX / M2EX (REGION_ID int32, region arrays grow)",
     "map_size": "lifted by REX / M2EX (map coordinates int16, about 32767)",
@@ -96,13 +96,13 @@ def manhood_age(mod):
     return family_age(mod, "age_of_manhood")
 
 
-FAMILY_AGES = {"age_of_manhood": 16, "daughters_age_of_consent": 12}
+FAMILY_AGES = {"age_of_manhood": 16, "daughters_age_of_consent": 12, "parent_to_child_min_age_diff": 12}
 
 
 def family_age(mod, key):
-    """A family tree age setting (`age_of_manhood`, `daughters_age_of_consent`) as the engine reads it: Rome + REX
-    from descr_ex.txt (defaults 16 / 12; the original RomeTW.exe has them fixed at the
-    same), Medieval II from descr_campaign_db.xml's family_tree block (the mod's copy, else the
+    """A family tree age setting (`age_of_manhood`, `daughters_age_of_consent`, `parent_to_child_min_age_diff`) as
+    the engine reads it: Rome + REX from descr_ex.txt (defaults 16 / 12 / 12; the original RomeTW.exe has them fixed
+    at the same), Medieval II from descr_campaign_db.xml's family_tree block (the mod's copy, else the
     game's) - vanilla Medieval II's own file says 16 for both, not 12."""
     import re
     from .newmod import game_of
@@ -135,6 +135,21 @@ def ex_file(mod, name):
     if own or name.lower() == "descr_caps_ex.txt":
         return own
     return game_ex_file(mod, name)
+
+
+def caps_value(mod, key, default=None):
+    """A switch of descr_caps_ex.txt as the engine reads it for this mod ('key value', the first word after the key;
+    a line switched off by ';' does not count): the mod's own copy only (ex_file), else default - the engine's
+    built-in one."""
+    p = ex_file(mod, "descr_caps_ex.txt")
+    if not p:
+        return default
+    with open(p, encoding="latin-1") as fh:
+        for line in fh:
+            t = line.split(";", 1)[0].split()
+            if len(t) > 1 and t[0] == key:
+                return t[1]
+    return default
 
 
 def game_ex_file(mod, name="descr_ex.txt"):
@@ -210,6 +225,12 @@ def engine_of(mod):
     if m2 and rex:
         return "M2EX.exe" if game_kind(mod) == "medieval2" else "REX.exe"
     return "M2EX.exe" if m2 else "REX.exe"
+
+
+def officers_kept(mod):
+    """How many officer lines of a unit the game keeps: 3 (the original exes stop past it, M2EX keeps the first 3 and
+    ignores the rest), 9 with REX (Rome)."""
+    return 9 if engine_of(mod) == "REX.exe" and game_kind(mod) == "rome" else 3
 
 
 def engine_report(mod):

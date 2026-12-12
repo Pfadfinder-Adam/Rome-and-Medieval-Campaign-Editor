@@ -109,7 +109,7 @@ def _rome_body(c):
     imperator, take_rome, or outlive_factions with the factions on the next line. A part starting with anything else
     ('take_regions 20' alone) is an 'Unrecognised win condition', and a word left after the condition is taken for
     the next faction's name: the reading stops there and every faction after it has no victory conditions ('No win
-    condition has been set for this campaign', report #427)."""
+    condition has been set for this campaign')."""
     if c["hold"] or c["take"] is not None:
         body = [("hold_regions " + " ".join(c["hold"])).rstrip()]
         if c["take"] is not None:

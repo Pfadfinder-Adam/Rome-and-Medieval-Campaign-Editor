@@ -217,7 +217,7 @@ def put(plan, carried):
     target = loaded_set(mod)
     if target is not None:
         # a skeleton naming an animation found nowhere - not in the set, not carried, no loose .cas brought or here -
-        # stops the game at its start (Medieval II: 'skeleton.cpp(1035): adata != 0', report R-20261018-D47E51): it
+        # stops the game at its start (Medieval II: 'skeleton.cpp(1035): adata != 0'): it
         # is left out, the units take the nearest skeleton the mod has
         have = {k for k, _, _, _ in target.anims()}
         loose = {_key(r) for r in (getattr(plan, "carried_files", None) or {})}

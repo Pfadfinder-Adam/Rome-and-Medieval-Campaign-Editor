@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+CampaignEditor/
+dist/
+build/
+modules.txt

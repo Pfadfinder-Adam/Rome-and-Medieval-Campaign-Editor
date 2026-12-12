@@ -124,11 +124,13 @@ class ArtEditor(ttk.Frame):
             return f, f
         return a.v["template"].get().strip(), (a.v["name"].get().strip().lower() or None)
 
-    def _thumb(self, parent, path, box=(72, 72), crop=None):
+    def _thumb(self, parent, path, box=(72, 72), crop=None, slot=None):
         try:
             from PIL import ImageTk                  # (no Pillow, no picture: '(none)', the card still there)
             from .recolour import read_picture       # .tga, .dds, Medieval II's .texture
             im = read_picture(path).convert("RGBA")
+            if slot:                                     # the select map as the screen shows it, in its box
+                im = FA.in_game_look(FA.fit_slot(im, slot), slot)
             if crop:                                     # a symbol on a shared sheet
                 x, y, w, h = crop
                 im = im.crop((x, y, x + w, y + h))
@@ -250,26 +252,39 @@ class ArtEditor(ttk.Frame):
         if not regions and a.strat and a.strat.faction(src_faction):
             regions = [st.region for st in a.strat.faction(src_faction).settlements]
         colour = a.colours.get("primary") or self._template_primary() or (200, 200, 200)
-        try:
-            im = FA.map_drawing(a.mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None)
-        except Exception as e:
-            messagebox.showerror("Draw from the map", "Could not draw it: %s" % e, parent=self)
-            return
-        if im is None:
-            messagebox.showerror("Draw from the map", "Drawing needs Pillow (the exe has it).", parent=self)
-            return
+        outline = a.colours.get("secondary") or self._template_primary("secondary_colour")   # the line round its land
         from . import log
         folder = os.path.join(log.home(), "drawn")
-        os.makedirs(folder, exist_ok=True)
         stem = "map" if os.path.basename(target).lower().startswith("map_") else \
             os.path.basename(os.path.dirname(target)) or "map"
         path = os.path.join(folder, "%s_%s.png" % (stem, new or src_faction))
-        im.save(path)
-        a.remember()
-        a.art_replace[target] = path
-        a.status.set("%s drawn from the map: %d region(s) in its colour - Preview, then Apply (Keep the current one "
-                     "takes it back)." % (os.path.basename(target), len(regions)))
-        self.load()
+        mod = a.mod
+
+        def work(report):                   # the drawing takes seconds on a big map: off the window's thread
+            report("the map seen from above")
+            im = FA.map_drawing(mod, camp, regions, tuple(colour), tuple(size[:2]) if size else None, outline)
+            if im is not None:
+                os.makedirs(folder, exist_ok=True)
+                im.save(path)
+            return im is not None
+
+        def done(made, error):
+            if a.mod is not mod:
+                return                      # another mod loaded meanwhile: the drawing is not its
+            if error is not None:
+                a.status.set("")
+                messagebox.showerror("Draw from the map", "Could not draw it: %s" % error, parent=self)
+                return
+            if not made:
+                a.status.set("")
+                messagebox.showerror("Draw from the map", "Drawing needs Pillow (the exe has it).", parent=self)
+                return
+            a.remember()
+            a.art_replace[target] = path
+            a.status.set("%s drawn from the map: %d region(s) in its colour - Preview, then Apply (Keep the current "
+                         "one takes it back)." % (os.path.basename(target), len(regions)))
+            self.load()
+        a.run_long("Drawing %s from the map" % os.path.basename(target), work, done)
 
     def load(self):
         a = self.app
@@ -316,7 +331,8 @@ class ArtEditor(ttk.Frame):
         row = ttk.Frame(parent, padding=3, relief="groove")
         pick = a.art_replace.get(target)
         pending = FA.art_source(pick) if pick else None
-        self._thumb(row, pending or p["path"], box=box, crop=None if pending else p.get("crop")).grid(
+        slot = FA.select_slot(a.mod) if a.mod and FA.is_select_map(target) else None
+        self._thumb(row, pending or p["path"], box=box, crop=None if pending else p.get("crop"), slot=slot).grid(
             row=0, column=0, rowspan=4, sticky="n")
         title = ttk.Label(row, text=p["label"], font=("", 9, "bold"), wraplength=wrap)
         if slim:
@@ -332,8 +348,12 @@ class ArtEditor(ttk.Frame):
         note = p.get("note") or ""
         if p.get("symbol") and new and new != src_faction:
             note = note.split(" - ")[0]              # the template's sheet; the new faction's own is below
-        text = "%s\n%s" % (note if p.get("symbol") else os.path.basename(target) if short else target,
-                           self._need(p["size"], target))
+        need = self._need(p["size"], target)
+        if slot:
+            need = ("the screen's box: %d x %d (the mod's menu layout); the game shows the picture at its own size "
+                    "in the box's middle - a bigger one is fitted in whole with black bars on Replace, nothing cut"
+                    % slot)
+        text = "%s\n%s" % (note if p.get("symbol") else os.path.basename(target) if short else target, need)
         if p.get("symbol") and new and new != src_faction:
             text += "\n%s gets a copy of its own (%s's until you replace it)" % (new, src_faction)
         if note and not p.get("symbol"):
@@ -453,11 +473,14 @@ class ArtEditor(ttk.Frame):
             with Image.open(src) as im:
                 got = im.size
         except Exception as e:
-            # a .zip picked in the box (R-20261019-C56BC1): said in plain words
+            # a .zip picked in the box: said in plain words
             why = ("it is a .zip archive, not a picture - unpack it first and pick the picture inside"
                    if src.lower().endswith((".zip", ".7z", ".rar")) else str(e))
             messagebox.showerror("Replace", "Cannot read %s: %s" % (os.path.basename(src), why))
             return
+        slot = FA.select_slot(self.app.mod) if FA.is_select_map(target) else None
+        if FA.is_select_map(target):
+            size = None                                  # the game shows it at its own size: nothing resized here
         if size and tuple(got) != tuple(size[:2]):
             if not ask("Replace", "%s is %d x %d; the game's picture is %d x %d.\n\n"
                                                   "Resize it to %d x %d?" % ((os.path.basename(src),) + tuple(got) +
@@ -466,7 +489,12 @@ class ArtEditor(ttk.Frame):
         self.app.remember()
         self.app.art_replace[target] = {"src": src, "extra": extra} if extra else \
             {"src": src, "link": link} if link else src
-        self.app.status.set("%s: %s - Preview, then Apply." % (label, os.path.basename(src)))
+        how = ""
+        if slot:
+            how = (" - bigger than the screen's box (%d x %d): fitted in whole with black bars, nothing cut" % slot
+                   if got[0] > slot[0] or got[1] > slot[1] else
+                   " - kept %d x %d, the game shows it in the middle of its %d x %d box" % (tuple(got) + tuple(slot)))
+        self.app.status.set("%s: %s%s - Preview, then Apply." % (label, os.path.basename(src), how))
         self.load()
 
     def emblem_window(self):
@@ -602,7 +630,7 @@ class ArtEditor(ttk.Frame):
                     a.art_replace[FA.picture_target(p, src_faction, src_faction)] = {
                         "src": paths[p["rel"]], "extra": [x["kind"], x["ref"]]}
                 else:
-                    a.art_replace[FA.picture_target(p, src_faction, new or src_faction)] = paths[p["rel"]]
+                    FA.put_pick(a.art_replace, p, src_faction, new or src_faction, paths[p["rel"]])
             w.destroy()
             a.status.set("Faction emblem: %d pictures made from %s - Preview, then Apply." % (
                 len(paths), os.path.basename(src)))
@@ -704,7 +732,7 @@ class ArtEditor(ttk.Frame):
                 a.art_replace[FA.picture_target(p, src_faction, src_faction)] = {
                     "src": paths[p["rel"]], "extra": [x["kind"], x["ref"]]}
             else:
-                a.art_replace[FA.picture_target(p, src_faction, new or src_faction)] = paths[p["rel"]]
+                FA.put_pick(a.art_replace, p, src_faction, new or src_faction, paths[p["rel"]])
         a.status.set("Battle banners: %d picture(s) made - Preview, then Apply." % len(paths))
         self.load()
 
@@ -737,12 +765,12 @@ class ArtEditor(ttk.Frame):
                 return got
         return FA.default_map_colour(a.colours.get("primary") or self._template_primary())
 
-    def _template_primary(self):
+    def _template_primary(self, key="primary_colour"):
         a = self.app
         t = a.v["template"].get().strip()
         try:
             from .edit import read_faction
-            return read_faction(a.mod, a.v_campaign.get(), t).get("primary_colour") if t else None
+            return read_faction(a.mod, a.v_campaign.get(), t).get(key) if t else None
         except Exception:
             return None
 
@@ -773,18 +801,31 @@ class ArtEditor(ttk.Frame):
         theme.paint(self.b_colour, col)
         if not a.mod:
             return
-        finding = ("select_frame", a.v_campaign.get()) not in a.mod._cache
-        if finding:
-            # the first time for a mod (Medieval II): learning where the map lies takes a few seconds
-            a.status.set("Finding where the map lies in the campaign-select pictures (once per mod)...")
-            self.update_idletasks()
-        try:
-            im = FA.draw_select_map(a.mod, a.v_campaign.get(), list(a.chosen), col)
-        except Exception as e:
-            im = None
-            self.lbl_map.configure(text="cannot draw it: %s" % e)
-        if finding and a.status.get().startswith("Finding where the map lies"):
-            a.status.set("")
+        mod, camp, chosen = a.mod, a.v_campaign.get(), list(a.chosen)
+        self._map_turn = getattr(self, "_map_turn", 0) + 1
+        turn = self._map_turn
+        finding = ("select_frame", camp) not in mod._cache
+        title = ("Finding where the map lies in the campaign-select pictures (once per mod)" if finding
+                 else "Drawing the campaign-select map")
+
+        def work(report):                   # the first time for a mod (Medieval II) it takes seconds: off the thread
+            return FA.draw_select_map(mod, camp, chosen, col)
+
+        def done(im, error):
+            if a.status.get().startswith(title):
+                a.status.set("")
+            if turn != self._map_turn or a.mod is not mod:
+                return                      # drawn again meanwhile (another colour, other towns): the newer one counts
+            try:
+                self._show_select_map(im, error)
+            except tk.TclError:
+                pass                        # the tab closed meanwhile
+        a.run_long(title, work, done)
+
+    def _show_select_map(self, im, error):
+        a = self.app
+        if error is not None:
+            self.lbl_map.configure(text="cannot draw it: %s" % error)
         if im is None:
             self._map_im = None
             self.map_pic.configure(image="", text="(this campaign has fewer than three\ncampaign-select maps "
@@ -871,6 +912,6 @@ def _same(a, b):
 
 def picture_words(p, made=None):
     """A picture's label and size for its card - the made picture's size when the file's own could not be read
-    (report R-20261021-BFEE56: the emblem window stopped on a picture of no known size)."""
+    (a report: the emblem window stopped on a picture of no known size)."""
     size = p.get("size") or (made.get(p["rel"]).size if made and made.get(p["rel"]) is not None else None)
     return "%s\n%s" % (p.get("label") or p.get("rel", ""), "%d x %d" % tuple(size[:2]) if size else "size unknown")

@@ -337,6 +337,8 @@ def give_unit(plan, faction, unit):
             plan.warn(e, "%s: recruited only in %s, which %s cannot build - give it one of those levels"
                       % (unit, ", ".join(sorted({"%s/%s" % (c, l) for _, _, c, l in lines})), faction))
     give_cards(plan, faction, unit)
+    from .models import give_unit_textures
+    give_unit_textures(plan, unit, [faction])
 
 
 def new_recruit_line(f, faction, unit, chain, level):
@@ -396,7 +398,7 @@ def set_recruit(plan, faction, chain, level, unit, give=True):
             e.insert(at, make(line))
         plan.note(e, "%s recruited by %s in %s" % (unit, faction, where))
         if not covers(factions_in(e.text(level_heads(e)[(chain, level)])), faction, culture):
-            # a level above the ones it builds: the line waits there for the day it may (report #283)
+            # a level above the ones it builds: the line waits there for the day it may
             plan.note(e, "%s: %s may not build this level yet - the line counts once it may" % (where, faction))
         return True
     if not let_in:

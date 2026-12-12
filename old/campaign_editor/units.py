@@ -141,12 +141,12 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
     out of range (Rome 6-60, Medieval II 4-100, non-combatants 1-300), more than 300 extras, more than 3 officers,
     and in Rome an attribute it does not know. With REX / M2EX numbers are no limit (REX's
     `soldiers { }` block stands for the soldier line). factions: [(faction, culture)]. In every game also: pikes
-    without phalanx (or schiltrom), a unit with none of square / horde / phalanx, and - projectiles given (the names
+    without phalanx (or schiltrom; not with M2EX, its check is off), a unit with none of square / horde / phalanx, and - projectiles given (the names
     of descr_projectile(_new).txt) - a weapon firing a projectile there is not. Also (every game and engine): a
     mount / engine / ship / animal line the unit's category does not take, or two of them ('Missing attributes
     field'), a handler without its animal line, and - mounts given (descr_mount.txt's types) - a mount there is not;
-    a missile weapon (not 'prec') with ammo below 2 (REX / M2EX: 0) and, in Rome without REX, a range below 20 m (REX:
-    0)."""
+    a missile weapon (not 'prec') with ammo below 2 and, in Rome, a range below 20 m - not with REX / M2EX (they clamp
+    both to 1 first)."""
     owners = {f for f, _ in factions} | {c for _, c in factions if c} | {"all"}
     blocks, cur = [], None
     for n, l in enumerate(lines, 1):
@@ -160,6 +160,8 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
         elif cur is not None:
             rest = code.split(None, 1)[1] if len(code.split(None, 1)) > 1 else ""
             cur["keys"].setdefault(t[0], rest)
+            if t[0] == "era":                   # every 'era N a, b' line is a faction list like ownership
+                cur.setdefault("eras", []).extend(rest.replace(",", " ").split()[1:])
             cur["officers"] += t[0] == "officer"
             if t[0] in TYPE_LINES:
                 cur["kinds"].append(t[0])
@@ -187,7 +189,8 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
             say(b, "More than one special formation (other than square,column,wedge,mob) found in unit type '%s'." %
                 name)
         pikes = set(re.findall(r"[a-z_]+", keys.get("stat_pri_attr", "") + " " + keys.get("stat_sec_attr", "")))
-        if pikes & {"short_pike", "long_pike"} and not words & {"phalanx", "schiltrom"}:
+        # M2EX's own pike check is commented out: it takes pikes without phalanx
+        if pikes & {"short_pike", "long_pike"} and not words & {"phalanx", "schiltrom"} and engine != "M2EX.exe":
             say(b, "Unit type '%s' must be able to do phalanx to use pikes." % name)
         if projectiles:
             for k in ("stat_pri", "stat_sec"):
@@ -212,17 +215,13 @@ def edu_problems(lines, factions, kind="rome", engine=None, projectiles=None, mo
             if len(f) < 5 or not f[2] or f[2] == "no" or "prec" in attr or not (f[3].isdigit() and f[4].isdigit()):
                 continue
             rng, ammo = int(f[3]), int(f[4])
-            if engine:                     # REX / M2EX: 1 at least
-                if ammo == 0:
-                    say(b, "Missile ammo amount is less than the absolute minimum of 1 on unit type '%s'." % name)
-                if rng == 0 and engine == "REX.exe":       # M2EX's range check is commented out
-                    say(b, "Missile range is less than the absolute minimum of 1m on unit type '%s'." % name)
+            if engine:                     # REX / M2EX clamp ammo and range to 1 before their check: never a stop
                 continue
             if min(max(ammo, 1), 127) < 2:
                 say(b, "Missile ammo amount is less than the absolute minimum of 2 on unit type '%s'." % name)
             if kind == "rome" and min(max(rng, 1), 511) < 20:
                 say(b, "Missile range is less than the absolute minimum of 20m on unit type '%s'." % name)
-        for o in keys.get("ownership", "").replace(",", " ").split():
+        for o in dict.fromkeys(keys.get("ownership", "").replace(",", " ").split() + b.get("eras", [])):
             if o not in owners:
                 say(b, "Invalid ownership type '%s' found in unit '%s'." % (o, name))
         if engine:

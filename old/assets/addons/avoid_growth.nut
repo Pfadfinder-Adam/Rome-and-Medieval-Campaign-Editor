@@ -49,7 +49,7 @@ local AG_INK = [128, 119, 97, 255]      // both games' tick words (read in their
 // too high, its words darker, bigger and closer together, its box square): the words' em AG_M2_TEXT units in the
 // scroll's light ink, AG_M2_TRACK units between letters (the game's face is wider than Verdana), AG_M2_GAP from the
 // words to the box, the box AG_M2_BOX units wide x high (wider than high, the tick stretched over it).
-// Measured again on report #277: the game's capitals 9 px high to ours 12, its small letters 7 to
+// Measured again on a report: the game's capitals 9 px high to ours 12, its small letters 7 to
 // 9, 2-3 px between letters to ours 4, its ink (128, 119, 97) - ours were too big, spaced and light
 // Read in medieval2.exe / M2EX.exe: the box is
 // 18 x 18 layout units stretched on each axis alone (W / 1024 wide, H / 768 high - so on a wide screen it is wider
@@ -60,10 +60,10 @@ local AG_M2_TRACK = 0.5
 local AG_M2_GAP_BOX = 8
 local AG_M2_BOX = [18, 18]
 local AG_INK_M2 = [128, 119, 97, 255]
-// Rome's Automanage, measured on a tester's screenshot (report R-20261007-8A29B4): its words (128, 119, 97), its box
+// Rome's Automanage, measured on a tester's screenshot: its words (128, 119, 97), its box
 // 24 x 18 units (wider than high) standing 99 units right of where its words start - ours stands in that column too
 // (a tester's photo: with 98 / 25 our box stood out 1 px on the left, its right edge even;
-// R-20261014-78BEE6 at 1600 x 900: the left edges even, ours 28 px wide against Automanage's 27 - so 23 units)
+// a report at 1600 x 900: the left edges even, ours 28 px wide against Automanage's 27 - so 23 units)
 local AG_INK_ROME = [128, 119, 97, 255]
 local AG_ROME_BOX = [99, 23]
 local AG_KEY = "avoid_growth"        // this add-on's place in the saved game (persistent.avoid_growth)

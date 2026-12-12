@@ -211,15 +211,30 @@ def _family(plan, f, brought, capital, place, start):
     return out, tree
 
 
+def in_any_list(plan, name):
+    """Whether a men's first name is in some list of descr_names.txt as this plan leaves it - '_' and space alike,
+    as the game matches it. The game looks a name up over EVERY list (a mod's leaders may wear names of another
+    list): only a name in no list crashes it."""
+    from .moddata import all_pools
+    from .namelists import _same
+    path = plan.mod.file("names")
+    if not path:
+        return False
+    f = plan.files.get(path) or plan.mod.load(path)
+    want = _same(name)
+    return any(_same(k) == want for pools in all_pools(f.texts()).values() for k in pools.get("characters", []))
+
+
 def _own_name(plan, f, chunk, name, kind, pool, used, owner=None):
     """A character who joins a new faction with a town (a clone or a brought one), his first name not in its name
     list (a Gaul's captain joining the Celts): he takes a free name of its own list - a character of a faction whose
     list lacks his name crashes the game as the campaign loads ('Couldn't find name ... in the names database').
     owner: the faction he joins (the plan's new one when None). -> (chunk, name)."""
     owner = owner or plan.new
+    from .namelists import _same, strat_name
     names = first_names(pool, kind)
-    first = (name or "").split(" ")[0]
-    if not names or first in names:
+    first = strat_name(name, names)[0]
+    if not names or _same(first) in map(_same, names):
         return chunk, name
     fresh = next((n for n in names if n not in used), None)
     if fresh is None:
@@ -325,7 +340,7 @@ def build_start(plan, campaign, start):
             break
         if tk[0] == "superfaction" and not start.get("superfaction"):
             # the template's tie to its master (Rome: a Roman house under romans_senate - shared sight, wars together,
-            # the Senate's missions) is the template's own: a new faction stands alone unless asked (report #414)
+            # the Senate's missions) is the template's own: a new faction stands alone unless asked
             plan.note(f, "%s's 'superfaction %s' not taken: %s is no house of %s (New faction: tick 'one of %s's "
                          "houses' for that)" % (t, " ".join(tk[1:]), new, " ".join(tk[1:]), " ".join(tk[1:])))
             continue
@@ -568,12 +583,13 @@ def build_start(plan, campaign, start):
         who = start.get(role)
         if not who:
             continue
+        from .namelists import _same, strat_name
         name = who["name"].strip()
-        first = name.split(" ")[0]
-        if pool and first not in pool.get("characters", []):
+        # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
+        first, rest, written = strat_name(name, (pool or {}).get("characters", []))
+        if pool and _same(first) not in map(_same, pool.get("characters", [])) and not in_any_list(plan, first):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no "
                              "string for; pick one from the list" % (role, first, pool_of))
-        rest = name[len(first):].strip()
         if rest and pool and rest not in pool.get("surnames", []):
             plan.warn(None, "%s: surname '%s' is not in the %s surname list - the game shows no surname%s"
                       % (role, rest, pool_of, SURNAME_WHY))
@@ -604,7 +620,7 @@ def build_start(plan, campaign, start):
         if region:
             units = merge(units, region, name)
         heads.append(f.make(";;\t%s" % role))
-        heads.append(f.make(character_line(f, name, "named character", who.get("age", 30), xy, role=role)))
+        heads.append(f.make(character_line(f, written, "named character", who.get("age", 30), xy, role=role)))
         mine = next((m for m in (brought or {}).get("family", {}).get("men", []) if m["name"] == name), None)
         if mine:                                         # a brought faction's leader / heir: his own traits
             heads.extend(f.make(x) for x in mine["rest"])
@@ -657,7 +673,7 @@ def build_start(plan, campaign, start):
                 if len(extra) > room:
                     plan.warn(f, "%s: %d garrison unit(s) dropped - an army holds %d"
                               % (r, len(extra) - room, army_cap(plan.mod)))
-            # its own name list: a name of another list is renamed - a clone too (report #292: captain Acamus
+            # its own name list: a name of another list is renamed - a clone too (a report: captain Acamus
             # joined epiros with Bruttium, his name not in its list, and Rome crashed as the campaign loaded)
             chunk, name = _own_name(plan, f, chunk, name, kind, pool, used)
             block.extend(chunk)
@@ -799,6 +815,21 @@ def general_here(c, lines, owner):
     return bool(c.get("general")) and (owner != "slave" or medieval(lines))
 
 
+def kind_problem(mod, rtw_kind, faction, plan=None):
+    """Why faction cannot have a character of descr_strat type rtw_kind, or None: descr_character.txt gives that type
+    no line for it (Medieval II: only the rebels have heretics and witches, only the Pope inquisitors, the rebels no
+    princess, merchant or priest) - the game cannot make him ('Descr link error: character type is not valid for this
+    faction'). plan: descr_character.txt as the write leaves it (a new faction's blocks)."""
+    p = mod.file("character")
+    f = plan.files.get(p) if plan is not None and p else None
+    have = mod.character_factions(f.texts() if f is not None else None).get(" ".join(rtw_kind.split()).lower())
+    if have is None or faction.lower() in have:
+        return None
+    return "%s has no %s in descr_character.txt - the game cannot make one for it ('character type is not valid " \
+           "for this faction'); pick another kind, or give %s a '%s' block there first" % (
+               faction, rtw_kind, faction, rtw_kind)
+
+
 def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
     """Lines for descr_strat for start['characters'] / opts['characters']:
     [{'kind': army|spy|assassin|diplomat|fleet, 'name', 'age', 'units', 'xy'}].
@@ -806,6 +837,10 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
     left out (said). armies_at is updated."""
     out = []
     owner = owner or plan.new
+    from .strat import Strat as _Strat, faction_names
+    # the game wants each name once per faction (strat.faction_names): a second Zyraxes of dacia added on the Map
+    # was written beside the first
+    have = {' '.join(x.split()).lower() for x in faction_names(_Strat(f), owner) if x}
     for n, c in enumerate(chars, 1):
         kind = c.get("kind")
         if kind not in KINDS:
@@ -818,6 +853,9 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
             continue
         if kind == "army" and general_here(c, f, owner):
             rtw_kind = "named character"
+        why = kind_problem(plan.mod, rtw_kind, owner, plan)
+        if why:
+            raise ValueError(why)
         name = (c.get("name") or "").strip()
         if not name:
             raise ValueError("%s %d needs a name" % (kind, n))
@@ -827,12 +865,17 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
             sub = c.get("sub_faction") or (rebel_look(Strat(f), tuple(c["xy"]), plan.mod, campaign)
                                            if c.get("xy") else None)
             names_from = (plan.name_pool(sub) or {}) if sub else pool
-        first = name.split(" ")[0]
+        from .namelists import _same, strat_name
         names = first_names(names_from, rtw_kind)
-        if names_from and first not in names:
+        first, rest, name = strat_name(name, names)
+        whole = ' '.join(name.split()).lower()
+        if whole in have:
+            raise ValueError("%s: %s already has a character named %s - the game wants each name once in a "
+                             "faction; pick another name" % (kind, owner, name))
+        have.add(whole)
+        if names_from and _same(first) not in map(_same, names):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no string for"
                              % (kind, first, "women's" if rtw_kind in FEMALE_KINDS else "men's"))
-        rest = name[len(first):].strip()
         if rest and names_from and rest not in names_from.get("surnames", []):
             plan.warn(f, "%s: surname '%s' is not in the surname list - the game shows no surname%s"
                       % (kind, rest, SURNAME_WHY))

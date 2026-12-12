@@ -24,7 +24,7 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
 
 ## The old editor in Python (`old/`)
 
-`old/` holds the source of the old editor (0.35.5), written in Python. It is not frozen: you may keep developing it
+`old/` holds the source of the old editor (0.35.6), written in Python. It is not frozen: you may keep developing it
 here. Send your changes as pull requests to this repository, the same way as above.
 
 ## Forks

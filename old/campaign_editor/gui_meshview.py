@@ -137,7 +137,7 @@ class ModelViewer(tk.Toplevel):
                             command=self.reframe).pack(anchor="w")
         self.b_look = ttk.Button(side, text="Another man", command=self.next_look)
         self.b_look.pack(anchor="w", pady=(8, 0))
-        # Face and parts, the mount's colour (a modder, R-20261020-4B454C: 'a face tab to change between the head
+        # Face and parts, the mount's colour (a modder: 'a face tab to change between the head
         # models; a mount tab to change the colour of the horse'); Front / Back gone - the model turns with the mouse
         # (the user)
         self.picks, self.mount_pick = {}, None

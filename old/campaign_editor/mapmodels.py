@@ -230,7 +230,7 @@ class Loader:
 
 
 def _face_camera(V, game):
-    """A figure turned to look south, at the camera, as the game shows them - both games alike (report #330: Rome's
+    """A figure turned to look south, at the camera, as the game shows them - both games alike (a report: Rome's
     stood with their backs to it; #331: Medieval II's too, they were left unturned)."""
     V[..., 0] *= -1
     V[..., 2] *= -1
@@ -240,7 +240,7 @@ def _port_dock(x, y, sea):
     """(degrees clockwise from the north, dock tile) of the port at (x, y), as the engine works them out
     (PORT_BUILDING::setup_orientation): of the sea tiles north, east, south, west of it, the one with the most sea
     around it - its count not started again when it loses, as the engine's - the port's sea side (the models' south,
-    -z: Rome's port_sea and Medieval II's port_land are a U of walls open there, report #329) turned toward it.
+    -z: Rome's port_sea and Medieval II's port_land are a U of walls open there) turned toward it.
     port_land stands on the port's own tile (land), port_sea on the dock, both turned alike - so the houses stand
     inside the walls and the columns in the water."""
     H, W = sea.shape

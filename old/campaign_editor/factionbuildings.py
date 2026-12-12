@@ -38,7 +38,7 @@ def conversion_words(c):
     """What a chain of chains() is when Medieval II's engine counts it a conversion - its name begins 'convert_'
     (building_db: the classification by the name's first letters, as temple_ / guild_ / hinterland_), or ''. Built,
     it turns the settlement itself into a castle or back into a city, keeping its men; it is no building that
-    stands (report #423: 'what is this Convert to Motte and Bailey?')."""
+    stands (a report: 'what is this Convert to Motte and Bailey?')."""
     if not c["chain"].startswith("convert_"):
         return ""
     kinds = {x["kind"] for x in c["levels"]} - {None}
@@ -165,7 +165,7 @@ def with_changes(items, changes):
 def upward(chain, level, unit, give, has_unit):
     """The Roster's keys for adding (give) or taking away a unit at a level of a chain (a chains() item): that level
     and every one above it - the game trains only what the town's CURRENT level lists, a unit put in one level was
-    gone once the building grew (report #283). has_unit(level) tells
+    gone once the building grew. has_unit(level) tells
     whether the level recruits it for the faction now (as the files say). [(key, give)], give None where the files
     are so already (a pick there is dropped)."""
     names = [x["name"] for x in chain["levels"]]

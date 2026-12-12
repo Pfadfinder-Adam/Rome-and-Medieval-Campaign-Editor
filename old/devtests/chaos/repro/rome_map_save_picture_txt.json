@@ -1,0 +1,57 @@
+{
+ "game": "rome",
+ "seed": 3,
+ "fast": true,
+ "unpack": "random",
+ "run": "<test games>\\runs\\rome-3-fast",
+ "steps": [
+  {
+   "w": {
+    "path": ".!notebook",
+    "cls": "TNotebook",
+    "text": "",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   },
+   "index": 4,
+   "kind": "tab",
+   "i": 20,
+   "t": 0.02
+  },
+  {
+   "w": {
+    "path": ".!notebook.!frame6.!mapview.!frame2.!button2",
+    "cls": "TButton",
+    "text": "Save picture...",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   },
+   "kind": "invoke",
+   "i": 29,
+   "dlg": [
+    {
+     "k": "asked:filedialog.asksaveasfilename",
+     "v": " | "
+    },
+    {
+     "k": "askopenfilename",
+     "a": "<test games>\\runs\\rome-3-fast\\chaos_out\\pack.zip"
+    },
+    {
+     "k": "save-ext",
+     "a": ".txt"
+    },
+    {
+     "k": "callback-refusal",
+     "v": "ValueError: unknown file extension: .txt"
+    },
+    {
+     "k": "asked:ask_choice",
+     "v": "RTW & M2TW Campaign Editor | Something went wrong inside the editor - a fault of the editor itself, not of your mod.  Your files are safe: a write either finishes with its backup or is put "
+    }
+   ],
+   "t": 0.08,
+   "fails": [
+    "fault-window"
+   ]
+  }
+ ]
+}

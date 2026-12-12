@@ -32,7 +32,7 @@ class TownWindow(AutoKeep, tk.Toplevel):
         self.load(region)
 
     def _size(self, small):
-        """A town: 960 x 680 (report #155: the screen's height was 'a bit long'), never past the screen (a 900-pixel
+        """A town: 960 x 680 (a report: the screen's height was 'a bit long'), never past the screen (a 900-pixel
         screen kept the buttons under the taskbar), or the size the modder gave it last (kept in the settings); the
         short note of a region with no town: as big as its words (a tester's screen: two lines in a window the size of
         the screen)."""
@@ -334,7 +334,7 @@ class TownWindow(AutoKeep, tk.Toplevel):
         if select:
             self.views.select(self.ged if self.v_view.get() == "garrison" else self.bed)
         if self.v_view.get() == "garrison" and not self.ged_loaded:
-            self.load_garrison()                            # HLR's owners have 500+ cards (report #155: slow to open)
+            self.load_garrison()                            # HLR's owners have 500+ cards (a report: slow to open)
         if self.v_view.get() == "garrison":
             t = self.town
             self.lbl_view.configure(text=("the army in the town: %s%s" % (t.get("army") or "a captain",

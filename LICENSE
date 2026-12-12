@@ -8,6 +8,12 @@ you copy or port code.
 
 The editor is licensed under the PolyForm Perimeter License 1.0.1, written out below unchanged in its words.
 
+Each release of the editor also comes with the PolyForm Countdown License Grant 1.0.0, written out unchanged at the
+end of this file. With it the release is also licensed under the MIT License from 12:00 noon UTC on its start date.
+The start date is the day the release files were built plus 6 months. The build writes it into the LICENSE file
+inside the release and into LICENSE.txt in the release's Assets. In this repository the start date stays
+"{start date}": code that is not part of a release has no start date.
+
 This license applies to every version of the editor released with it or after it. Versions up to and including
 0.35.4 were released under the GNU General Public License v3.0 and stay under it; versions from 0.35.5 up to the
 last one before this text stay under the license they came with.
@@ -113,3 +119,54 @@ policies by vote, contract, or otherwise.  Control can be direct or indirect.
 Your licenses are all the licenses granted to you for the software under these terms.
 
 Use means anything you do with the software requiring one of your licenses.
+
+----------------------------------------------------------------------------------------------------------------
+
+PolyForm Countdown License Grant
+
+Version 1.0.0
+
+https://polyformproject.org/licenses/countdown/1.0.0
+
+Start Date
+
+{start date} (ISO 8601-1:2019)
+
+License
+
+Each contributor licenses this release to you on the new license terms below, starting at 12:00 noon UTC on the
+start date above.
+
+Scope
+
+This license grant applies only to this release, not to any other releases.  Other releases may come with their
+own license grants.
+
+Reliability
+
+No contributor can revoke the new license before it starts.  If the new license terms allow a contributor to revoke,
+they can do so only after the new license starts.
+
+Legalities
+
+Legally, this is a present grant of a license on the date of release, not a contract promise to grant the license
+later.
+
+New License Terms
+
+MIT License
+
+Copyright (c) 2026 Pfadfinder (Adam)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

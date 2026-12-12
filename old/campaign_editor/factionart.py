@@ -203,6 +203,14 @@ def leader_portrait(mod, campaign, faction):
     return path, "%s, the faction leader (%s)" % (lead.name, info["how"])
 
 
+def _ref_key(ref):
+    """A picture path as a line writes it or as it lies under data, made comparable: models/textures/x.tga for
+    data/models/textures/X.tga.dds and the like."""
+    r = ref.replace("\\", "/").lower()
+    r = r[5:] if r.startswith("data/") else r
+    return r[:-4] if r.endswith(".dds") else r
+
+
 def faction_pictures(mod, campaign, faction):
     """[{'path', 'rel', 'label', 'size': (w, h, bpp) or None}] of every picture file
     named after the faction under data/ui, data/menu, data/loading_screen, the
@@ -263,6 +271,13 @@ def faction_pictures(mod, campaign, faction):
                 kind, model = l["field"].split(":", 1)
                 e["label"] = "campaign map figure: %s%s" % (model, " (standing still)" if kind != "texture" else "")
                 e["where"] = "the campaign map: the faction's %s" % ", ".join(who[model])
+    # a file named after the faction that only other factions' lines name is theirs, not its own any more (its own
+    # copy was made: the Normans keep England's old loading logo and spy) - Replace / Faction emblem wrote into it
+    mine = {_ref_key(l["ref"]) for l in links if l["faction"] == faction}
+    theirs = {_ref_key(l["ref"]) for l in links if l["faction"] != faction} - mine
+    for e in [e for e in out if not e.get("link") and _ref_key(e["rel"]) in theirs]:
+        out.remove(e)
+        seen.pop(e["rel"].lower(), None)
     for x in extra_pictures(mod, faction):
         e = add(x["path"])
         if e is not None:
@@ -861,7 +876,56 @@ SELECT_SIZE = 384                 # Rome's campaign-select pictures: 384 wide (3
 FILL = 0.5           # the faction's colour over its land on the select map (75 % still looked a full fill)
 
 
-def map_drawing(mod, campaign, regions, colour, size=None):
+def select_view(frame, inner, land, size, margin=0.1):
+    """(sx, sy, dx, dy): where the drawn map goes in a select picture so the faction's land is in sight. frame: where
+    the map lies in the campaign's own select pictures; inner: the part inside their decorated frame (select_inner);
+    land: the faction's land (left, top, right, bottom) in tiles, or None; size: the map (W, H) in tiles. The land
+    is kept `margin` off the frame's edge (the map shrunk when it is too big for that, never below filling the
+    frame one way), centred where the map is bigger than the frame - a mod whose select pictures show another part
+    of the world (Stainless Steel's Fatimids) had the faction's land on the edge, half under the frame."""
+    sx, sy, dx, dy = frame
+    if not land:
+        return sx, sy, dx, dy
+    x0, y0, x1, y1 = land
+    l, t, r, b = inner
+    iw, ih = r - l, b - t
+    w, h = size
+    k = min(1.0, (1 - 2 * margin) * iw / max(1e-9, (x1 - x0) * sx), (1 - 2 * margin) * ih / max(1e-9, (y1 - y0) * sy))
+    k = max(k, min(1.0, max(iw / (w * sx), ih / (h * sy))))
+    sx, sy = sx * k, sy * k
+
+    def place(lo, hi, a0, a1, s, n):
+        if n * s <= hi - lo:
+            return lo + (hi - lo - n * s) / 2.0
+        want = (lo + hi) / 2.0 - (a0 + a1) / 2.0 * s
+        return min(lo, max(hi - n * s, want))
+    return sx, sy, place(l, r, x0, x1, sx, w), place(t, b, y0, y1, sy, h)
+
+
+def max_filtered(im, size):
+    """Pillow's MaxFilter(size) of a grey picture ('L'), the same pixels: each the brightest of the size x size square
+    round it, the picture's edge pixels repeated outside it. Worked out by rows then columns (Pillow sorts every
+    square: seconds for the wide filter over a big map picture); Pillow's own way without numpy."""
+    from PIL import Image, ImageFilter
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    if np is None or im.mode != "L" or size < 5:
+        return im.filter(ImageFilter.MaxFilter(size))
+    r = size // 2
+    a = np.pad(np.asarray(im, dtype=np.uint8), r, mode="edge")
+    h, w = im.size[1], im.size[0]
+    rows = a[:, 0:w].copy()
+    for d in range(1, size):
+        np.maximum(rows, a[:, d:d + w], out=rows)
+    out = rows[0:h].copy()
+    for d in range(1, size):
+        np.maximum(out, rows[d:d + h], out=out)
+    return Image.fromarray(out)
+
+
+def map_drawing(mod, campaign, regions, colour, size=None, outline=None):
     """The faction-select map drawn from the campaign map itself: the map seen from above in the game's own ground
     textures (minimap.top_view: relief, rivers, the sea's depths - the user: 'like our snapshot'), the
     faction's regions filled with its colour at FILL (the land shows through - a full fill 'looked ugly') inside a
@@ -869,7 +933,8 @@ def map_drawing(mod, campaign, regions, colour, size=None):
     land's own coast). Without the heights picture: the editor's map picture (ground colours, relief, rivers).
     Where the campaign's other select pictures have a frame round the map (Medieval II), the drawing goes where the
     map lies in them; else the whole picture is the map, `size` (the other pictures' size, else 384 wide in the
-    map's shape). Pillow RGB image, or None without Pillow."""
+    map's shape). outline: the faction's secondary colour - the line round its land, as the game draws it (without
+    one: dark round a bright colour, light round a dark one). Pillow RGB image, or None without Pillow."""
     try:
         from PIL import Image, ImageChops, ImageFilter
     except ImportError:
@@ -888,7 +953,7 @@ def map_drawing(mod, campaign, regions, colour, size=None):
     cols = {info[r]["colour"] for r in regions if r in info}
     m = _map_mask(mod, campaign, lambda c: c in cols)
     if base.size[0] < m.size[0] * 4:
-        # a picture of a pixel or two a tile (the editor's own, Barbarian Invasion in report #271): the outline is
+        # a picture of a pixel or two a tile (the editor's own, Barbarian Invasion in a report): the outline is
         # rounded on one 6 pixels a tile, as on the picture from above - else it stays in tile steps
         big = (m.size[0] * 6, m.size[1] * 6)
         base, land = base.resize(big, Image.BICUBIC), land.resize(big, Image.NEAREST)
@@ -898,7 +963,7 @@ def map_drawing(mod, campaign, regions, colour, size=None):
     smooth = m.resize(base.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(k * 0.9)).point(
         lambda v: 255 if v >= 128 else 0)               # rounded, not stair steps
     water = ImageChops.invert(land)
-    near_sea = water.filter(ImageFilter.MaxFilter(2 * max(1, round(k * 1.5)) + 1))
+    near_sea = max_filtered(water, 2 * max(1, round(k * 1.5)) + 1)
     sharp = m.resize(base.size, Image.NEAREST)          # along the sea the land's own coast is the line
     smooth = ImageChops.lighter(smooth, ImageChops.multiply(sharp, ImageChops.multiply(land, near_sea)))
     smooth = ImageChops.multiply(smooth, land)          # never out into the water
@@ -909,6 +974,8 @@ def map_drawing(mod, campaign, regions, colour, size=None):
         edge = (20, 20, 20) if on_colour(rgb) == "black" else (245, 245, 245)
     except ImportError:                             # no tkinter: the same rule by the light of the colour
         edge = (20, 20, 20) if 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140 else (245, 245, 245)
+    if outline:
+        edge = tuple(max(0, min(255, int(c))) for c in outline)
 
     def drawn(size):                                # at its final size: shrunk from the big picture, line drawn there
         big = base.resize(size, Image.LANCZOS)
@@ -924,13 +991,88 @@ def map_drawing(mod, campaign, regions, colour, size=None):
         bg, _ = got
         frame = select_frame(mod, campaign, bg.size) or (bg.size[0] / W, bg.size[1] / H, 0, 0)
         sx, sy, dx, dy = frame if len(frame) == 4 else (frame[0], frame[0], frame[1], frame[2])
-        whole = bg.copy()
-        whole.paste(drawn((max(1, round(W * sx)), max(1, round(H * sy)))), (int(dx), int(dy)))
         inner = select_inner(bg)                       # the drawing replaces the map only; the frame stays the game's
+        # the faction's land in sight inside the frame, wherever the campaign's own pictures look
+        sx, sy, dx, dy = select_view((sx, sy, dx, dy), inner, m.getbbox(), (W, H))
+        # what the drawn map does not cover (shrunk to keep the land inside the frame) stays the pictures' own
+        # background, never a flat colour
+        whole = bg.copy()
+        whole.paste(drawn((max(1, round(W * sx)), max(1, round(H * sy)))), (int(round(dx)), int(round(dy))))
         out = bg.copy()
         out.paste(whole.crop(inner), inner[:2])
         return out
     return drawn(tuple(size or (SELECT_SIZE, max(1, round(SELECT_SIZE * H / W)))))
+
+
+# the faction-select screen's map: both engines draw map_<faction>.tga at its own size, centred in the menu
+# layout's UIP_SELECT_FACTION_MAP box, never stretched nor cut (UI_FACTION_MAP sets centred; UI_FACTION_ART::draw,
+# src/game/menu/menu_components.cpp and src/game_rtw/menu/menu_components.cpp) - a picture bigger than the box spills
+# over the screen around it. The box's size is in the mod's own menu layout (.lnt): a mod with its own interface has
+# its own. Pages in the order the campaign screen uses them.
+SELECT_MAP_PAGES = ("ImpCam_choose_faction", "PC_choose_faction_M2", "PC_choose_faction", "ImpCam_choose_faction_v2")
+
+
+def select_slot(mod):
+    """(width, height) of the box the faction-select screen shows the map in, read from the mod's menu layout (its
+    own data/menu first, then the game's); None when there is no layout or no such box."""
+    key = ("select_slot",)
+    cache = getattr(mod, "_cache", None)
+    if cache is not None and key in cache:
+        return cache[key]
+    got = None
+    try:
+        from . import lnt as L
+        path = L.find(mod)
+        if path:
+            with open(path, "rb") as fh:
+                lay = L.Lnt(fh.read().decode("latin-1"))
+            boxes = {}
+            for page in lay.pages():
+                for x in lay.pieces(page):
+                    if x["identifier"] == "UIP_SELECT_FACTION_MAP" and x["width"] and x["height"]:
+                        boxes.setdefault(page, (x["width"], x["height"]))
+            got = next((boxes[p] for p in SELECT_MAP_PAGES if p in boxes), None) or \
+                (max(boxes.values(), key=lambda b: b[0] * b[1]) if boxes else None)
+    except Exception:
+        got = None
+    if cache is not None:
+        cache[key] = got
+    return got
+
+
+def is_select_map(rel):
+    """True for a campaign's faction-select map (world/maps/campaign/<campaign>/map_<faction>.tga)."""
+    r = rel.replace("\\", "/").lower()
+    return "world/maps/campaign/" in r and bool(re.match(r"map_.+\.tga$", r.rsplit("/", 1)[-1])) and \
+        r.rsplit("/", 1)[-1] not in ("map_regions.tga", "map_heights.tga", "map_ground_types.tga", "map_climates.tga",
+                                     "map_features.tga", "map_trade_routes.tga", "map_fog.tga", "map_roughness.tga")
+
+
+def fit_slot(im, slot):
+    """The picture as the game will show it whole: kept as it is when it fits the box; a bigger one made smaller to
+    fit, its shape kept, the rest of the box black bars (as a screen at another resolution) - nothing cut."""
+    from PIL import Image
+    if not slot or (im.width <= slot[0] and im.height <= slot[1]):
+        return im
+    k = min(slot[0] / im.width, slot[1] / im.height)
+    w, h = max(1, round(im.width * k)), max(1, round(im.height * k))
+    small = im.convert("RGBA").resize((w, h), Image.LANCZOS)
+    out = Image.new("RGBA", tuple(slot), (0, 0, 0, 255))
+    out.paste(small, ((slot[0] - w) // 2, (slot[1] - h) // 2), small)
+    return out
+
+
+def in_game_look(im, slot, ground=(40, 40, 40)):
+    """What the screen shows: the box (dark, where the screen's own art is) with the picture at its own size in its
+    middle - a bigger one spilling past the box is cut here only to show the box's edges."""
+    from PIL import Image, ImageDraw
+    if not slot:
+        return im
+    out = Image.new("RGBA", tuple(slot), ground + (255,))
+    pic = im.convert("RGBA")
+    out.paste(pic, ((slot[0] - pic.width) // 2, (slot[1] - pic.height) // 2), pic)
+    ImageDraw.Draw(out).rectangle((0, 0, slot[0] - 1, slot[1] - 1), outline=(200, 170, 60, 255))
+    return out
 
 
 def image_tga(im, like=None):
@@ -984,6 +1126,31 @@ def own_select_map(plan, campaign, faction, regions, colour):
         plan.copies[:] = [c for c in plan.copies if os.path.normcase(os.path.abspath(c[1])) != drawn]
 
 
+def secondary_colour(plan, faction):
+    """The faction's secondary colour (r, g, b) as the plan leaves descr_sm_factions.txt (a new faction's, a colour
+    just picked), else None."""
+    from .recolour import RE_RGB
+    from .textio import tokens
+    mod = plan.mod
+    p = mod.file("sm_factions")
+    if not p:
+        return None
+    try:
+        lines = (plan.files[p] if p in plan.files else mod.load(p)).texts()
+    except Exception:
+        return None
+    cur = None
+    for l in lines:
+        t = tokens(l)
+        if t[:1] == ["faction"] and len(t) > 1:
+            cur = t[1].rstrip(",")
+        elif cur == faction and t[:1] == ["secondary_colour"]:
+            m = RE_RGB.search(l)
+            if m:
+                return tuple(int(x) for x in m.groups())
+    return None
+
+
 def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
     """map_<faction>.tga drawn from its regions (a note says so), on the map as the plan
     leaves it: lit on the campaign's own select background, or with from_map (or when the campaign has no select
@@ -1004,7 +1171,7 @@ def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
                     size = o.size
             except Exception:
                 size = None
-        im = map_drawing(fut, campaign, regions, tuple(colour), size)
+        im = map_drawing(fut, campaign, regions, tuple(colour), size, secondary_colour(plan, faction))
         how = "drawn from the campaign map (relief, rivers, its land one solid patch)"
         if im is None:
             return False
@@ -1021,11 +1188,16 @@ def write_select_map(plan, campaign, faction, regions, colour, from_map=False):
 # ---------------------------------------------------------------------------
 def replace_picture(plan, src, target, like=None):
     """src (PNG, JPG, TGA...) written over target in the size and depth of `like`
-    (the file it replaces, or the template's picture it is copied from)."""
+    (the file it replaces, or the template's picture it is copied from). A faction-select map keeps its own size
+    and is only fitted whole into the screen's box (fit_slot) - the game shows it at its size, never stretched."""
     from PIL import Image
     info = picture_info(like) if like else None
     im = Image.open(src)
     size = info[:2] if info else None
+    if is_select_map(plan.mod.rel(target)):
+        im = fit_slot(im, select_slot(plan.mod))
+        size = None
+        info = (im.width, im.height) + tuple(info[2:]) if info else None
     if size and im.size != tuple(size):
         im = im.resize(tuple(size), Image.LANCZOS)
     dds = target.lower().endswith((".dds", ".texture"))
@@ -1040,6 +1212,67 @@ def replace_picture(plan, src, target, like=None):
     if info:
         what = " (%d x %d, %s)" % (info[0], info[1], ("DDS " + info[2]) if dds else "%d-bit" % info[2])
     plan.notes.append((plan.mod.rel(target), "picture replaced by %s%s" % (os.path.basename(src), what)))
+
+
+def _kept_blocks(data, like, im, fmt):
+    """The compressed blocks of the file it replaces kept where the picture did not change there: a block whose
+    4 x 4 pixels are the file's own to the pixel keeps its bytes, a DXT5 / DXT3 block whose transparency alone is
+    unchanged keeps its alpha half (the first 8 of its 16 bytes); a smaller mipmap's block when every pixel it
+    stands for is unchanged. Pillow's encoder moved untouched alpha by up to 51 of 255 and colour by up to 70 (flag
+    symbols, far-away sprites lost their edges' see-through; every write of the shared flag sheet wore the other
+    factions' flags down)."""
+    from PIL import Image
+    unit = 8 if fmt == "DXT1" else 16
+    try:
+        with open(like, "rb") as fh:
+            old = fh.read()
+        if old[:4] != b"DDS " or old[84:88] != fmt.encode() or len(old) - 128 != len(data):
+            return data
+        with Image.open(like) as was:
+            was = was.convert("RGBA")
+        if was.size != im.size:
+            return data
+    except Exception:
+        return data
+    w, h = im.size
+    a0, a1 = was.getchannel("A").tobytes(), im.getchannel("A").tobytes()
+    c0, c1 = was.tobytes(), im.tobytes()
+    bw, bh = max(1, (w + 3) // 4), max(1, (h + 3) // 4)
+    same_a, same = [], []                           # level 0: per 4 x 4 block
+    for by in range(bh):
+        ra, rc = [], []
+        for bx in range(bw):
+            x0, x1 = bx * 4, min(w, bx * 4 + 4)
+            rows = range(by * 4, min(h, by * 4 + 4))
+            ra.append(all(a0[y * w + x0:y * w + x1] == a1[y * w + x0:y * w + x1] for y in rows))
+            rc.append(all(c0[(y * w + x0) * 4:(y * w + x1) * 4] == c1[(y * w + x0) * 4:(y * w + x1) * 4]
+                          for y in rows))
+        same_a.append(ra)
+        same.append(rc)
+    out = bytearray(data)
+    at, lw, lh = 0, w, h
+    while at < len(out):
+        nbx, nby = max(1, (lw + 3) // 4), max(1, (lh + 3) // 4)
+        if at + nbx * nby * unit > len(out) or len(same) < nby or len(same[0]) < nbx:
+            return data                             # not laid out as expected: Pillow's bytes as they are
+        for by in range(nby):
+            for bx in range(nbx):
+                i = at + (by * nbx + bx) * unit
+                if same[by][bx]:
+                    out[i:i + unit] = old[128 + i:128 + i + unit]
+                elif unit == 16 and same_a[by][bx]:
+                    out[i:i + 8] = old[128 + i:136 + i]
+        at += nbx * nby * unit
+        if lw == 1 and lh == 1:
+            break
+        # the next level's block stands for 2 x 2 of this one's
+        def half(grid):
+            gh, gw = len(grid), len(grid[0])
+            return [[all(grid[y][x] for y in (2 * j, 2 * j + 1) if y < gh for x in (2 * i, 2 * i + 1) if x < gw)
+                     for i in range(max(1, (gw + 1) // 2))] for j in range(max(1, (gh + 1) // 2))]
+        lw, lh = max(1, lw // 2), max(1, lh // 2)
+        same, same_a = half(same), half(same_a)
+    return bytes(out)
 
 
 def image_dds(im, like=None):
@@ -1081,6 +1314,8 @@ def image_dds(im, like=None):
         put(28, len(levels))
         put(108, get(108) | 0x400008)                  # DDSCAPS_COMPLEX | DDSCAPS_MIPMAP
     data = b"".join(lv[128:] for lv in levels)
+    if fmt and like and info and (info[0], info[1]) == (w, h) and info[3] == len(levels):
+        data = _kept_blocks(data, like, im, fmt)
     if like and info and fmt and like.lower().endswith(".dds") and (info[0], info[1]) == (w, h) and \
             info[3] == len(levels):
         # the same size, format and mipmaps as the file it replaces: its own header, byte for byte
@@ -1184,6 +1419,16 @@ def redraw_others(plan, campaign, changed_factions, force=False):
 def art_source(pick):
     """The file an Art pick takes its picture from (a pick is a path, or {'src', 'exact', 'link'})."""
     return pick.get("src") if isinstance(pick, dict) else pick
+
+
+def put_pick(picks, p, owner, new, src):
+    """A made picture (Faction emblem, Banner...) put among the Art picks as Replace... puts it: a picture a line
+    names, written under the faction's own name (shared with others, or a new faction's copy), carries that line
+    along - without it the line kept naming the old file and the game never showed the new one (Medieval II's
+    loading-screen logo England shares with the Normans)."""
+    target = picture_target(p, owner, new)
+    picks[target] = {"src": src, "link": list(p["link"])} if p.get("link") and target != p["rel"] else src
+    return target
 
 
 def write_art(plan, faction, rel, pick):

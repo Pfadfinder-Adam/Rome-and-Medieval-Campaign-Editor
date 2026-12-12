@@ -167,7 +167,7 @@ class RecordEditor(ttk.Frame):
         if not getattr(self, "_unmap_bound", False):
             self._unmap_bound = True
             self.bind("<Unmap>", lambda e: self.toggle_lines() if e.widget is self and self._lines_open else None, "+")
-        # 'Add line...' in the lines' own window, where the lines are (report #316: 'this button belongs in the
+        # 'Add line...' in the lines' own window, where the lines are (a report: 'this button belongs in the
         # stats window itself')
         bar = ttk.Frame(top, padding=(6, 6, 6, 0))
         bar.pack(fill="x")
@@ -673,7 +673,7 @@ class RecordEditor(ttk.Frame):
             ttk.Label(head, text="    " * fd.depth + fd.key, font=("", 9, "bold", "overstrike") if gone else
                       ("", 9, "bold")).pack(side="left")
             # what each value means, for what is typed there now (a modder: 'we can edit every line but do not know
-            # what the numbers mean'; the buildings too - report #316)
+            # what the numbers mean'; the buildings too)
             explain = EF.explain if self.kind == "unit" else BF.explain
             if explain(fd.key, v.get(), m2):
                 hint(head, lambda fd=fd, v=v, x=explain: x(fd.key, v.get(), m2), width=640).pack(side="left")
@@ -1268,7 +1268,7 @@ class RecordEditor(ttk.Frame):
         if self.kind != "unit" or not self.current:
             return None
         cat, lines = self._model_catalogue(), self._unit_lines()
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # a REX / M2EX soldiers list: its first model
         info = cat.get(slots[0][2].lower()) if slots else None
         if info is None:
             messagebox.showinfo("3D", "%s has no battle model this mod knows - nothing to show." % self.current[0])
@@ -1318,7 +1318,7 @@ class RecordEditor(ttk.Frame):
                         side="left", padx=6)
             return
         seat = MO.unit_seat(self.mod, lines)
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # REX / M2EX: the men's models of a soldiers list
         if not slots:
             ttk.Label(box, text="no soldier line - nothing to show").grid(sticky="w")
             return
@@ -1336,7 +1336,9 @@ class RecordEditor(ttk.Frame):
         for r, (key, idx, model) in enumerate(slots):
             info = cat.get(model.lower())
             self._texture_card(box, r, info, MO.model_texture(self.mod, info, facs), facs)
-            txt = "%s: %s" % ("Soldiers" if key == "soldier" else "Officer %d" % (idx + 1), model)
+            listed = key == "soldiers"                      # one model of a REX / M2EX soldiers list
+            txt = "%s: %s" % ("Soldiers" if key == "soldier" else "Soldiers (list, model %d)" % (idx + 1) if listed
+                              else "Officer %d" % (idx + 1), model)
             about, problems = "", []
             if info is None:
                 problems = [(True, "not in this mod's battle models - the game cannot show the unit")]
@@ -1352,6 +1354,8 @@ class RecordEditor(ttk.Frame):
             head.pack(anchor="w")
             ttk.Label(head, text=txt, font=("", 9, "bold")).pack(side="left")
             ug = MO.armour_models(lines) if key == "soldier" else []
+            if listed:
+                about += " One of the models of the unit's soldiers list (REX / M2EX): each man wears one of them."
             if ug:                                         # Medieval II: each armour level its own model
                 about += " Armour upgrades: %s - View in 3D shows each (Armour)." % ", ".join(
                     "%s (level %s)" % (m, lv) if lv else m for lv, m in ug)
@@ -1363,20 +1367,23 @@ class RecordEditor(ttk.Frame):
                     anchor="w")
             bar = ttk.Frame(cell)
             bar.pack(anchor="w", pady=(2, 0))
-            ttk.Button(bar, text="Replace model...",
-                       command=lambda k=key, i=idx, m=model: self.replace_model(k, i, m)).pack(side="left")
+            if not listed:                                  # Replace / Your own files rewrite a soldier line
+                ttk.Button(bar, text="Replace model...",
+                           command=lambda k=key, i=idx, m=model: self.replace_model(k, i, m)).pack(side="left")
             if info is not None:
                 # Medieval II: the armour upgrades (each level its own model) picked in the 3D window
                 ups = [("level %s - %s" % (lv, m) if lv else m, cat.get(m.lower()))
                        for lv, m in MO.armour_models(lines)] if key == "soldier" else []
-                ttk.Button(bar, text="View in 3D...", command=lambda i=info, k=key, u=ups: self.view_model(
-                    i, mount=mount if k == "soldier" else None, unit=k == "soldier", upgrades=u)).pack(
+                men = key in ("soldier", "soldiers")
+                ttk.Button(bar, text="View in 3D...", command=lambda i=info, m=men, u=ups: self.view_model(
+                    i, mount=mount if m else None, unit=m, upgrades=u)).pack(
                     side="left", padx=4)
                 ttk.Button(bar, text="Save its files...", command=lambda i=info: self.save_model_files(i)).pack(
                     side="left")
-                ttk.Button(bar, text="Your own files...", command=lambda k=key, i=idx, m=model: self.own_files(
-                    k, i, m)).pack(side="left", padx=(4, 0))
-                # every armour upgrade's own model in the list too, each viewed by itself (a modder, R-20261020-4B454C:
+                if not listed:
+                    ttk.Button(bar, text="Your own files...", command=lambda k=key, i=idx, m=model: self.own_files(
+                        k, i, m)).pack(side="left", padx=(4, 0))
+                # every armour upgrade's own model in the list too, each viewed by itself (a modder:
                 # 'show all the models the unit really has - soldiers, armour upgrades, mounts, officers')
                 for (lv, m), (words, uinfo) in zip(MO.armour_models(lines) if key == "soldier" else [], ups):
                     if m.lower() == model.lower():
@@ -2542,11 +2549,12 @@ class RecordEditor(ttk.Frame):
         now = {b[1]: b[0] for b in (E.unit_blocks(g) if self.kind == "unit" else E.building_blocks(g))}
         adds = [dict(op, block=now.get(op["at"], op["block"])) for op in self.adds]
         E.restructure(plan, path, self.kind, adds, sorted(self.removes))
-        from .roster import copy_cards, dictionary, _find_unit, own_unit
+        from .roster import copy_cards, dictionary, _find_unit, own_unit, recruit_of
         for op in self.adds:                            # a recruit line's factions that do not own the unit
-            if not op.get("own"):
+            got = recruit_of(op["text"]) if op.get("own") else None
+            if not got:                                 # recruit_pool / retrain lines too (Medieval II, REX)
                 continue
-            unit = E.re.match(r'\s*recruit\s+"([^"]+)"', op["text"]).group(1)
+            unit = got[1]
             edu = plan.edit(mod.file("edu"))
             blk = _find_unit(edu, unit)
             facs = dict(mod.factions())
@@ -2556,8 +2564,12 @@ class RecordEditor(ttk.Frame):
         for src, targets, size in self.imports:
             E.import_picture(plan, src, targets, size)
         if self.text_edits:                              # names and descriptions players read
-            E.set_text_values(plan, mod.text_file("export_buildings.txt" if self.kind == "building" else
-                                                  "export_units.txt"), dict(self.text_edits))
+            table = "export_buildings.txt" if self.kind == "building" else "export_units.txt"
+            if mod.text_file(table):
+                E.set_text_values(plan, mod.text_file(table), dict(self.text_edits))
+            else:                                       # Medieval II's .strings.bin alone: a .txt made from it
+                from .strtables import write_texts
+                write_texts(plan, table, dict(self.text_edits))
         for src, new, d in self.copy_ops:                 # after the field changes: copies add lines
             E.write_new_record(plan, self.kind, src, new, d)
         for name in getattr(self, "deletes", []):        # last: what the other changes did to it goes with it

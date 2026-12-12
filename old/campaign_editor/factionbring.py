@@ -256,6 +256,28 @@ def _battle_blocks(f):
     return out
 
 
+def _battle_slot(f, a, b, key):
+    """Where a faction's line of this kind goes in the model block a..b of descr_model_battle.txt: after the block's
+    last line of the same kind; a model_sprite with none yet after the last model_flexi line (before model_tri), a
+    texture line after the last texture line, else before the first model line."""
+    kinds = [(tokens(f.text(i))[:1] or [""])[0] for i in range(a, b)]
+
+    def after_last(test):
+        return next((a + k + 1 for k in range(len(kinds) - 1, -1, -1) if test(kinds[k])), None)
+    at = after_last(lambda k: k == key)
+    if at is not None:
+        return at
+    if key == "model_sprite":
+        at = after_last(lambda k: k.startswith("model_flexi"))
+        if at is not None:
+            return at
+        return next((a + k for k, w in enumerate(kinds) if w == "model_tri"), b)
+    at = after_last(lambda k: k in ("texture", "texture_attachments"))
+    if at is not None:
+        return at
+    return next((a + k for k, w in enumerate(kinds) if w.startswith("model")), b)
+
+
 def _text_battle_textures(plan, src, faction, new):
     from .packs import _rebase_line, game_kind
     tp, sp = plan.mod.file("model_battle"), src.file("model_battle")
@@ -288,16 +310,14 @@ def _text_battle_textures(plan, src, faction, new):
         old = [i for i in range(a, b) if f.text(i) in own(mine, new)]
         if [f.text(i) for i in old] == want:
             continue
-        if old:
-            at = old[0]                                 # in place of the frame's copies
-        else:                                           # after the block's last faction line
-            at = next((i + 1 for i in range(b - 1, a - 1, -1) if tokens(f.text(i))[:1] and
-                       tokens(f.text(i))[0] in BATTLE_FACTION_KEYS), None)
-            if at is None:
-                continue
-        for i in reversed(old):
+        if not any(tokens(f.text(i))[:1] and tokens(f.text(i))[0] in BATTLE_FACTION_KEYS for i in range(a, b)):
+            continue
+        for i in reversed(old):                         # the frame's copies go
             f.delete(i, i + 1)
-        f.insert(at, want)
+        b -= len(old)
+        for x in want:                                  # each line among the lines of its own kind: the engine
+            f.insert(_battle_slot(f, a, b, tokens(x)[0]), [x])   # reads a model's lines in groups - a model_sprite
+            b += 1                                      # among the texture lines closed Rome before its menu
         n += 1
     if n:
         plan.note(f, "%d battle model(s): %s's men in %s's own textures" % (n, new, faction))
@@ -460,6 +480,15 @@ def bring_buildings(plan, src, faction, new, names):
             continue
         if any(faction in (factions_in(theirs.text(i)) or []) for i in range(a, b)):
             want_chains.append(chain)
+    # ... and the chains they require (building_present ...) this mod lacks too: else never buildable
+    spans = {c.lower(): (c, a, b) for c, a, b in building_blocks(theirs)}
+    for chain in want_chains:                           # grows while it is read: what a brought one needs, too
+        _, a, b = spans[chain.lower()]
+        for i in range(a, b):
+            for need in re.findall(r"building_present(?:_min_level)?\s+(\w+)", strip_comment(theirs.text(i))):
+                got = spans.get(need.lower())
+                if got and got[0].lower() not in mine and got[0] not in want_chains:
+                    want_chains.append(got[0])
     brought = []
     if want_chains:
         try:
@@ -526,12 +555,23 @@ def start_of(plan, src, campaign, faction, new, names):
         u = unit_name(line)
         got = names.get(u, u)
         return line.replace(u, have[got.lower()], 1).strip() if got.lower() in have else None
+    known = _known_traits(plan)
+    left_out = set()
     for c in fb.characters:
         if not c.named:
             continue
         body = ss.lines[c.start:c.end]
         units = [x for x in body if tokens(x)[:1] == ["unit"]]
-        rest = [x for x in body[1:] if tokens(x)[:1] not in (["unit"], ["army"]) and x.strip()]
+        rest = []
+        for x in body[1:]:
+            if tokens(x)[:1] in (["unit"], ["army"]) or not x.strip():
+                continue
+            if known is not None and tokens(x)[:1] == ["traits"]:
+                x, gone = keep_known_traits(x, known)
+                left_out.update(gone)
+                if x is None:
+                    continue
+            rest.append(x)
         guard = here(units[0]) if units else None
         if c.role == "leader" and guard:
             out["bodyguard"] = guard
@@ -550,7 +590,43 @@ def start_of(plan, src, campaign, faction, new, names):
         plan.warn(None, "%s's generals' bodyguard is not a unit of this mod - its family stays in the other mod "
                         "(only the leader and heir picked in the window come)" % faction)
         out["family"]["men"] = []
+    if left_out:
+        plan.warn(None, "%s's leader and family lose traits this mod's export_descr_character_traits.txt does not "
+                        "define: %s (the game stops at a trait it cannot find)" % (faction, ", ".join(sorted(left_out))))
     return out
+
+
+def _known_traits(plan):
+    """{trait name (lower case)} this mod's export_descr_character_traits.txt defines, or None without that file
+    (nothing to check against: every trait stays)."""
+    p = plan.mod.find("export_descr_character_traits.txt")
+    if not p:
+        return None
+    f = plan.files.get(p) or plan.mod.load(p)
+    return {t[1].lower() for t in (tokens(x) for x in f.texts()) if len(t) > 1 and t[0] == "Trait"}
+
+
+def keep_known_traits(line, known):
+    """A descr_strat 'traits A 1 , B 2' line without the traits known (lower case) lacks: (the line, or None when
+    nothing is left; [the names left out]) - the game stops at loading on a trait its traits file does not define
+    ('Could not find X in traits database')."""
+    i = line.find("traits")
+    if i < 0:
+        return line, []
+    head, kept, gone = line[:i + len("traits")], [], []
+    for part in strip_comment(line[i + len("traits"):]).split(","):
+        name = (part.split() or [""])[0]
+        if not name:
+            continue
+        if name.lower() in known:
+            kept.append(part.strip())
+        else:
+            gone.append(name)
+    if not gone:
+        return line, []
+    if not kept:
+        return None, gone
+    return "%s %s" % (head, " , ".join(kept)), gone
 
 
 def bring_names(plan, src, faction, new):
@@ -627,6 +703,63 @@ def bring_cards(plan, src, faction, new, shared):
     if n:
         plan.note(None, "%d card(s) and description picture(s) of %s's own for the units %s shares with this mod"
                   % (n, faction, new))
+    return n
+
+
+def _agent_pictures(f, culture):
+    """[(agent, its big picture, its recruit card)] of the culture's block of descr_cultures.txt (spy, assassin,
+    diplomat, admiral...: the lines outside its braces naming .tga / .dds pictures)."""
+    out, inside, depth = [], False, 0
+    for text in (f.texts() if f is not None else []):
+        code = strip_comment(text)
+        t = tokens(text)
+        if depth == 0 and t[:1] == ["culture"]:
+            inside = t[1:2] == [culture]
+        elif inside and depth == 0 and len(t) >= 4 and t[2].lower().endswith((".tga", ".dds")):
+            out.append((t[0], t[2], t[3]))
+        depth = max(0, depth + code.count("{") - code.count("}"))
+    return out
+
+
+def bring_agent_cards(plan, src, faction, new):
+    """The agents' recruit cards and big pictures (spy, assassin, diplomat, admiral...): the game reads them per
+    FACTION - ui/units/<faction>/<card>, ui/unit_info/<faction>/<picture>, Medieval II also '<religion>_<card>'. The
+    brought faction's own of the other mod, under the names new's culture here gives them; its frame's where the
+    other mod has none. -> how many."""
+    from .roster import culture_of
+    cp, sp = plan.mod.find("descr_cultures.txt"), src.find("descr_cultures.txt")
+    if not cp:
+        return 0
+    mine = _agent_pictures(plan.files.get(cp) or plan.mod.load(cp), culture_of(plan, new))
+    try:
+        their_culture = src.culture(faction)
+    except Exception:
+        their_culture = None
+    theirs = {a: (b, c) for a, b, c in _agent_pictures(src.load(sp) if sp else None, their_culture)}
+    n = 0
+    for agent, big, card in mine:
+        tb, tc = theirs.get(agent, (big, card))
+        for folder, name, their in (("units", card, tc), ("unit_info", big, tb)):
+            if plan.mod.find("ui/%s/%s/%s" % (folder, new, name)):
+                continue                                # a picture of its own here already
+            got, low = [], their.lower()
+            for d in src.dirs("ui/%s/%s" % (folder, faction)):
+                for f in sorted(os.listdir(d)):
+                    fl = f.lower()
+                    if fl == low:                       # the card, and its religions' cards (Medieval II)
+                        got.append((name + f[len(their):], os.path.join(d, f)))
+                    elif not fl.startswith("#") and fl.endswith("_" + low):
+                        got.append((f[:len(f) - len(their)] + name, os.path.join(d, f)))
+            if not got:                                 # the frame's, as a new faction of it would have
+                p = plan.mod.find("ui/%s/%s/%s" % (folder, plan.template, name))
+                if p:
+                    got.append((name, p))
+            for to, path in got:
+                _put_over(plan, path, os.path.join(plan.mod.data, "ui", folder, new, to))
+                n += 1
+    if n:
+        plan.note(None, "%d agent card(s) and picture(s) for %s (spy, assassin, diplomat...): %s's own of the other "
+                        "mod where it has them" % (n, new, faction))
     return n
 
 
@@ -716,6 +849,27 @@ def _put_over(plan, src, dst):
         plan.copy(src, dst)
 
 
+def bring_cas_textures(plan, src, rel, path):
+    """The textures a brought campaign-map model (.cas: the 3D symbol, a figure) names inside it, from the other mod,
+    where this mod lacks them - the game stops as the campaign loads without one ('Failed to find texture')."""
+    from .castex import _rel, texture_at, _texture_there, texture_names
+    rel = _rel(rel)
+    try:
+        with open(path, "rb") as fh:
+            names = texture_names(fh.read())
+    except OSError:
+        return
+    for tex in names:
+        if _texture_there(plan.mod, rel, tex):
+            continue
+        got = texture_at(src, rel, tex)
+        if not got:
+            continue                                    # the other mod lacks it too: Check mod files says so
+        dst = os.path.join(plan.mod.data, *got[0].split("/"))
+        if not _queued(plan, got[1], dst):
+            plan.copy(got[1], dst)
+
+
 # the faction's lines in descr_sm_factions that name its own files: its 3D symbol on the campaign map and its movies
 SM_FILES = ("symbol", "intro_movie", "victory_movie", "defeat_movie", "death_movie")
 
@@ -740,6 +894,8 @@ def bring_sm_files(plan, src, faction, new):
             dst = os.path.join(plan.mod.data, *rel.split("/"))
             if not _queued(plan, path, dst):
                 plan.copy(path, dst)
+            if rel.lower().endswith(".cas"):
+                bring_cas_textures(plan, src, rel, path)
         _set_value(sm, mine[0], got[1])
         plan.note(sm, "%s's %s now %s (%s's own)" % (new, key, got[1], faction))
 
@@ -909,7 +1065,8 @@ def bring_characters(plan, src, faction, new):
     if not src.file("character") or not mod.file("character") or not mod.file("model_strat"):
         return 0
     game = packs.game_kind(mod)
-    theirs = {e["type"]: e for e in SM._entries(src.load(src.file("character"))) if faction in e["factions"]}
+    sf = src.load(src.file("character"))
+    theirs = {e["type"]: e for e in SM._entries(sf) if faction in e["factions"]}
     sk = SM.model_types(src)
     ms = plan.edit(mod.file("model_strat"))
     added = []
@@ -930,16 +1087,58 @@ def bring_characters(plan, src, faction, new):
                 dst = os.path.join(mod.data, *rel.split("/"))
                 if not mod.find(rel) and not _queued(plan, path, dst):
                     plan.copy(path, dst)
+                    if rel.lower().endswith(".cas"):    # the textures the model names inside it
+                        bring_cas_textures(plan, src, rel, path)
             added.append(m)
         try:
             if SM.set_figure(plan, new, ctype, models):
                 n += 1
         except ValueError as err:
             plan.warn(None, "%s's %s on the campaign map stays its frame's: %s" % (new, ctype, err))
+        n += _bring_strat_card(plan, src, sf, e, ctype, new)
     if added:
         plan.note(ms, "campaign-map figure(s) of %s brought: %s" % (faction, ", ".join(added)))
     n += _bring_battle_models(plan, src, theirs, new)
     return n
+
+
+def _card_value(ref):
+    """A strat_card's picture as this mod writes it: rooted at a data folder ('bi/data/x', 'data/x') -> 'data/x'."""
+    return "data/" + _data_rel(ref) if re.match(r"(?i)^(?:[A-Za-z0-9_]+[/\\])?data[/\\]", ref) else ref
+
+
+def _bring_strat_card(plan, src, sf, e, ctype, new):
+    """new's character card of this type on the campaign map (descr_character.txt 'strat_card') as the brought
+    faction has it, its picture brought when this mod lacks it - not its frame's. -> 1 when changed."""
+    from . import stratmodels as SM
+    i = next((i for i in range(e["head"], e["end"]) if tokens(sf.text(i))[:1] == ["strat_card"]), None)
+    if i is None or len(tokens(sf.text(i))) < 2:
+        return 0
+    ref = tokens(sf.text(i))[1]
+    _bring_file(plan, src, ref)
+    value = _card_value(ref)
+    f = plan.edit(plan.mod.file("character"))
+
+    def find():
+        mine = next((x for x in SM._entries(f) if x["type"] == ctype and new in x["factions"]), None)
+        if mine is None:
+            return None, None
+        return mine, next((i for i in range(mine["head"], mine["end"])
+                           if tokens(f.text(i))[:1] == ["strat_card"]), None)
+    mine, at = find()
+    if mine is None or (at is not None and tokens(f.text(at))[1:2] == [value]):
+        return 0
+    if len(mine["factions"]) > 1:                       # shared with others: the frame's entry stays theirs
+        SM._own_entry(f, mine, new)
+        mine, at = find()
+    if at is None:
+        lead = next((i for i in range(mine["head"], mine["end"]) if tokens(f.text(i))[:1] == ["dictionary"]),
+                    mine["head"])
+        f.insert(lead + 1, ["strat_card\t\t%s" % value])
+    else:
+        f.set(at, re.sub(r"^(\s*strat_card\s+)\S+", lambda m: m.group(1) + value, f.text(at), count=1))
+    plan.note(f, "%s's %s card on the campaign map: %s (the brought faction's own)" % (new, ctype, value))
+    return 1
 
 
 def _bring_battle_models(plan, src, theirs, new):
@@ -986,6 +1185,88 @@ def _bring_battle_models(plan, src, theirs, new):
         plan.note(f, "%s's characters in battle wear the brought models: %s" % (
             new, ", ".join(sorted({renamed.get(m, m) for m in want.values()}))))
     return n
+
+
+def _lbc_sections(f, faction):
+    """[(first, end)] of the faction's sections of descr_lbc_db.txt: its 'faction' line and its 'model' lines (the
+    blank lines after them stay where they are)."""
+    out, i, n = [], 0, len(f)
+    while i < n:
+        t = tokens(f.text(i))
+        if t[:1] == ["faction"] and len(t) > 1 and t[1] == faction:
+            j = i + 1
+            while j < n and tokens(f.text(j))[:1] in ([], ["model"]):
+                j += 1
+            while j > i + 1 and not strip_comment(f.text(j - 1)).strip():
+                j -= 1
+            out.append((i, j))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def bring_townsfolk(plan, src, faction, new):
+    """The people walking its towns in battle (Rome, descr_lbc_db.txt): the brought faction's own models and shares
+    in place of the frame's copy, each battle model this mod lacks brought with its files (Bring units' way); one
+    neither mod has is left out, said. -> the model lines written."""
+    from . import packs
+    from .packs import type_blocks
+    if packs.game_kind(plan.mod) == "medieval2" or not src.file("lbc_db"):
+        return []
+    theirs = src.load(src.file("lbc_db"))
+    want = [theirs.text(i) for a, b in _lbc_sections(theirs, faction) for i in range(a + 1, b)
+            if tokens(theirs.text(i))[:1] == ["model"] and len(tokens(theirs.text(i))) > 1]
+    if not want:
+        return []
+    path = plan.mod.file("lbc_db")
+    if not path:
+        plan.warn(None, "%s's townsfolk stay the game's: this mod has no descr_lbc_db.txt" % new)
+        return []
+    models = list(dict.fromkeys(tokens(x)[1] for x in want))
+    mb = plan.mod.file("model_battle")
+    have = {k.lower() for k in type_blocks(plan.edit(mb))} if mb else set()
+    lack, dropped, renamed = [], [], {}
+    for m in models:
+        if m.lower() in have:
+            continue
+        try:
+            packs.collect_models(src, [m])
+            lack.append(m)
+        except ValueError:
+            dropped.append(m)                           # the other mod lacks it too
+    if dropped:
+        plan.warn(None, "%s's townsfolk: left out, neither mod has the battle model(s) %s" % (new, ", ".join(dropped)))
+    if lack:
+        try:
+            manifest, files = packs.collect_models(src, lack)
+            renamed = packs.import_models(plan, manifest, files, [new]) or {}
+        except ValueError as err:
+            plan.warn(None, "%s's townsfolk: %s - the ones this mod has are used" % (new, err))
+            dropped += lack
+            lack = []
+    lines = []
+    for x in want:
+        m = tokens(x)[1]
+        if m in dropped:
+            continue
+        here = renamed.get(m, m)
+        lines.append(re.sub(r"(?<!\S)%s(?!\S)" % re.escape(m), lambda _: here, x, count=1) if here != m else x)
+    if not lines:
+        return []
+    f = plan.edit(path)
+    spans = _lbc_sections(f, new)
+    for a, b in reversed(spans):
+        f.delete(a, b)
+    block = ["faction %s" % new] + lines
+    if spans:                                           # the frame's copy (clone.faction_blocks): theirs in its place
+        f.insert(spans[0][0], block)
+    else:
+        f.insert(len(f), ([""] if len(f) and f.text(len(f) - 1).strip() else []) + block)
+    plan.note(f, "%s's townsfolk in battle come from %s: %s%s" % (
+        new, faction, ", ".join(renamed.get(m, m) for m in models if m not in dropped),
+        " (brought: %s)" % ", ".join(renamed.get(m, m) for m in lack) if lack else ""))
+    return lines
 
 
 def bring_figures(plan, src, faction, new):
@@ -1158,7 +1439,7 @@ def blank_frame_pictures(plan, campaign, picks_done, folder):
     own = re.compile(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(t), re.I)
     art = plan.opts.setdefault("art", {})
     blank, out = None, []
-    # its campaign-select map gets the stand-in of this map (own_select_map), not an empty picture
+    # its campaign-select map is drawn with its own land lit (own_select_map / factionart), not left empty
     select_map = os.path.relpath(FA.map_name(plan.mod.campaign_dir(campaign), new), plan.mod.data).replace("\\", "/")
     for e in pics:
         rel = e.get("rel") or ""
@@ -1206,30 +1487,34 @@ def select_screen_source(mod, campaign, template, bring):
 
 
 def own_select_map(plan, campaign, new):
-    """A brought faction is made from zero (report #270: 'not a clone - pictures of the clone stayed'): its
-    faction-select map is never its frame's copy (the frame's land lit). It gets a stand-in, this map with no land
-    lit (the user: 'a stub in case you forget and start the game' - Art's Draw from the map lights its
-    land once its towns are given), unless a picture of its own was given. The picture's path, or None."""
+    """A brought faction is made from zero (a report: 'not a clone - pictures of the clone stayed'): its
+    faction-select map is never its frame's copy (the frame's land lit), nor this map with no land lit - its own
+    land is lit, the towns it is given. With the Art copy on, the New faction Apply draws it once its start is written
+    (factionart.apply_opts, own_map: its land as the plan leaves it); without it, it is drawn here from the towns
+    picked. A picture of its own given wins. The picture's path when drawn here, or None."""
     from . import log
-    from .factionart import map_drawing, map_name
+    from .factionart import default_map_colour, map_drawing, map_name, secondary_colour
     target = map_name(plan.mod.campaign_dir(campaign), new)
     rel = os.path.relpath(target, plan.mod.data).replace("\\", "/")
     art = plan.opts.setdefault("art", {})
-    if rel in art:
+    if rel in art or plan.opts.get("copy_art", True):
         return None
+    regions = list((plan.opts.get("start") or {}).get("regions") or [])
+    colour = (plan.opts.get("select_map") or {}).get("colour") or default_map_colour(plan.opts.get("primary_colour"))
     try:
-        im = map_drawing(plan.mod, campaign, [], (128, 128, 128))
+        # the line round its land in its secondary colour, as the game's own select maps have (and the Art tab's)
+        outline = secondary_colour(plan, new) or plan.opts.get("secondary_colour")
+        im = map_drawing(plan.mod, campaign, regions, tuple(colour), None, tuple(outline) if outline else None)
     except Exception:
         im = None
     if im is None:
         return None
     folder = os.path.join(log.logs_dir() or os.path.expanduser("~"), "brought_pictures")
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, "map_%s_empty.png" % new)
+    path = os.path.join(folder, "map_%s.png" % new)
     im.save(path)
     art[rel] = path
-    plan.note(None, "%s's faction-select map: this map with no land lit yet - Art > Draw from the map lights its "
-                    "land once its towns are given" % new)
+    plan.note(None, "%s's faction-select map: this map with its %d town(s) lit" % (new, len(regions)))
     return path
 
 
@@ -1254,6 +1539,57 @@ def own_culture(plan, src, faction, new):
                 break
     elif culture:
         plan.warn(sm, "%s's culture %s is not in this mod - %s keeps its frame's culture" % (faction, culture, new))
+
+
+def bring_culture_pictures(plan, src, faction):
+    """The other mod's ui/<culture>/ pictures this mod (and the game under it) lacks, for the brought faction's culture
+    when this mod has that culture: a culture the mod has but never plays (Medieval II's mesoamerican: no event
+    pictures, no fort or watchtower icons, no interface) left the brought faction with 'Couldn't find image
+    data/ui/mesoamerican/eventpics/...' and 'UI image failed to load ... #fort.tga'. Building cards only of the levels
+    this mod's export_descr_buildings.txt has; a picture this mod has is never replaced. -> the number copied."""
+    try:
+        culture = src.culture(faction)
+    except Exception:
+        return 0
+    if not culture or culture not in {c for _, c in plan.mod.factions() if c}:
+        return 0                                        # a culture this mod lacks: the frame's (said by own_culture)
+    from .buildings import read_buildings
+    from .gamepacks import in_packs
+    levels = set()
+    edb = plan.mod.file("edb")
+    if edb:
+        try:
+            levels = {lv.name.lower() for b in read_buildings(plan.files.get(edb) or plan.mod.load(edb))
+                      for lv in b.levels}
+        except Exception:
+            levels = set()
+    got = {}
+    for d in reversed(src.dirs("ui/" + culture)):      # the game's first, the other mod's own over it
+        for root, _, files in os.walk(d):
+            rel = os.path.relpath(root, d).replace("\\", "/")
+            for name in files:
+                rp = name if rel == "." else rel + "/" + name
+                if rp.lower().startswith("buildings/"):
+                    stem = re.sub(r"_constructed$", "", os.path.splitext(name)[0].lstrip("#").lower())
+                    if not any(stem == lv or stem.endswith("_" + lv) for lv in levels):
+                        continue
+                got[rp.lower()] = (rp, os.path.join(root, name))
+    queued = {os.path.normcase(os.path.abspath(c[1])) for c in plan.copies}
+    roots = plan.mod.roots()
+    n = 0
+    for rp, path in sorted(got.values()):
+        rel = "ui/%s/%s" % (culture, rp)
+        if plan.mod.find(rel) or in_packs(roots, rel):
+            continue                                    # this mod's own (or the game's): kept
+        dst = plan.mod.own(os.path.join(plan.mod.data, "ui", culture, *rp.split("/")))
+        if os.path.normcase(os.path.abspath(dst)) in queued:
+            continue
+        plan.copy(path, dst)
+        n += 1
+    if n:
+        plan.note(None, "%d picture(s) of the culture %s this mod lacked brought from the other mod's ui/%s/ (event "
+                        "pictures, icons, portraits, interface)" % (n, culture, culture))
+    return n
 
 
 class Preview:
@@ -1296,6 +1632,19 @@ def preview(mod, template, new, bring):
     return Preview(plan)
 
 
+# what a brought faction's Apply is busy with, for the window's status line: progress(text) when set (it takes a
+# while on a big mod - minutes on a slow PC with nothing shown)
+progress = None
+
+
+def _step(text):
+    if progress is not None:
+        try:
+            progress(text)
+        except Exception:
+            pass
+
+
 def overlay(plan, campaign, bring):
     """Lay the brought faction (bring = {'src': its data folder, 'faction', 'campaign'}) over plan.new, made on its
     frame (build.build calls this before the start is written)."""
@@ -1306,15 +1655,24 @@ def overlay(plan, campaign, bring):
     if game_kind(src) != game_kind(plan.mod):
         raise ValueError("a faction goes between mods of one game (this one is %s, %s's %s)" % (
             game_kind(plan.mod), faction, game_kind(src)))
+    _step("its culture")
     own_culture(plan, src, faction, new)
+    _step("its units, with their models and cards")
     shared, brought, names = bring_units(plan, src, faction, new)
     recruit_owned(plan, new, shared)
+    _step("its men's textures in battle")
     bring_battle_textures(plan, src, faction, new)
+    _step("its buildings")
     bring_buildings(plan, src, faction, new, names)
+    _step("its texts")
     bring_texts(plan, src, faction, new)
+    _step("its cards")
     bring_cards(plan, src, faction, new, shared)
+    bring_agent_cards(plan, src, faction, new)
+    _step("its family")
     plan.bring_start = start_of(plan, src, bring.get("campaign") or campaign, faction, new, names)
     if plan.opts.get("copy_art", True):                 # its pictures where the frame's copies went (yours win)
+        _step("its pictures")
         from . import log
         folder = os.path.join(log.logs_dir() or os.path.expanduser("~"), "brought_pictures")
         art = plan.opts.setdefault("art", {})
@@ -1329,16 +1687,22 @@ def overlay(plan, campaign, bring):
             else:
                 art[rel] = pic                          # a cut-out or another format: made to fit (Art's way)
         blank_frame_pictures(plan, campaign, set(art) | set(picks), folder)
+        bring_culture_pictures(plan, src, faction)
+    _step("its symbol, movies and ways")
     bring_sm_files(plan, src, faction, new)
     bring_sm_ways(plan, src, faction, new)
     bring_horde(plan, src, faction, new, names)
     own_select_map(plan, campaign, new)
+    _step("its names")
     if not plan.opts.get("names"):                      # a name list typed in the window wins (clone.names wrote it):
         bring_names(plan, src, faction, new)            # the other mod's took its place and the leader typed from it
-    else:                                               # was refused (report R-20261018-B80774)
+    else:                                               # was refused
         plan.note(None, "%s's name lists: the ones typed in the window (not %s's of the other mod)" % (new, faction))
+    _step("its characters on the campaign map and in battle")
     bring_characters(plan, src, faction, new)
     bring_figures(plan, src, faction, new)
+    _step("its townsfolk")
+    bring_townsfolk(plan, src, faction, new)
     plan.note(None, "brought from %s: %s as %s (made on %s; %d unit(s) shared, %d brought). Not brought: its towns "
                     "and armies (placed on this map), scripts and events naming it" % (
                         os.path.basename(os.path.dirname(os.path.abspath(bring["src"]))) or bring["src"], faction,

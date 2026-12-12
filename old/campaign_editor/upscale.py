@@ -39,6 +39,7 @@ What it writes (Preview lists it; one backup, Restore gives everything back):
 Warned, not moved: script lines with 'x, y'-like numbers outside the known commands, and Lua / Squirrel scripts.
 The faction-select pictures (map_<faction>.tga, map_FE) and water_surface keep their size."""
 
+import math
 import os
 import re
 import struct
@@ -1319,7 +1320,7 @@ def rivers_off_the_water(features, heights, ground, land=None):
             else:
                 continue
             break
-    return one_pixel_rivers(_write(features, w, h, step, raw))[0]       # never 2 pixels wide (report #263)
+    return one_pixel_rivers(_write(features, w, h, step, raw))[0]       # never 2 pixels wide
 
 
 def one_pixel_rivers(features):
@@ -1356,8 +1357,8 @@ def river_mouths(features, heights):
     """map_features (bytes) with every river reaching the sea by ONE pixel: river pixels along the coast past the
     mouth (each touching the sea, a dead end of the river) taken out, one by one from the end. The games' own maps
     end a river with one pixel by the water (Rome: 40 such pixels, one pair); the x3 map left runs of 2-3 along the
-    shore, which the game drew as a river lying on the beach and a hook at the mouth (a tester, R-20261014-5D5543,
-    C73129). Fords and sources stay. heights: the new map_heights (bytes) - the sea is its blue."""
+    shore, which the game drew as a river lying on the beach and a hook at the mouth (a tester).
+    Fords and sources stay. heights: the new map_heights (bytes) - the sea is its blue."""
     from .tga import patched, read_tga_bytes
     f, h = read_tga_bytes(features), read_tga_bytes(heights)
     river = (0, 0, 255)
@@ -1387,6 +1388,27 @@ def river_mouths(features, heights):
     if not gone:
         return features, 0
     return patched(None, gone, data=features), len(gone)
+
+
+def open_river_rings(features):
+    """map_features (bytes) with every river ring that has no river source on it opened by one plain river pixel
+    (the bigger map's rivers can close into one where the old map's did not; the game walks such a ring for ever and
+    closes without a word while it builds the map). -> (bytes, [the pixels taken out])."""
+    from .terrain import ring_cuts
+    from .tga import patched, read_tga_bytes
+    f = read_tga_bytes(features)
+    feats = {(x, y): c for y in range(f.height) for x in range(f.width) for c in (f.get(x, y),) if c in RIVERY}
+    cuts = ring_cuts(feats)
+    if not cuts:
+        return features, []
+    return patched(None, {t: (0, 0, 0) for t in cuts}, data=features), cuts
+
+
+def rings_note(plan, cuts):
+    if cuts:
+        plan.note(None, "map_features.tga: %d river ring(s) with no source on them opened, one pixel each, at %s%s - "
+                        "the game walks such a ring for ever and dies building the map" % (
+                            len(cuts), ", ".join("%d, %d" % t for t in cuts[:6]), " ..." if len(cuts) > 6 else ""))
 
 
 def coast_corners(heights, hgt, land):
@@ -1475,7 +1497,7 @@ def shallow_coast(data):
     # no beach on the bigger map (the user: the game drew it as a zigzag band over the land - the shore looks right
     # without it; the Terrain editor's beach brush puts it where wanted). The beach is LAND (it lies on land heights):
     # it takes the land ground round it - made shallow sea it left ~9450 points of sea ground on Rome's land, light
-    # blue teeth along the coast in the game (reports R-20261014-3E1F2A, 56DFFF, C73129)
+    # blue teeth along the coast in the game
     for y in range(h):
         for x in range(w):
             if kind[y * w + x] != BEACH:
@@ -2736,6 +2758,9 @@ RE_CHAR_XY = re.compile(r"(\bx\s+)(-?\d+)(\s*,\s*y\s+)(-?\d+)")
 RE_RESOURCE = re.compile(r"^(\s*resource\s+[^,;]+,\s*)(-?\d+)(\s*,\s*)(-?\d+)")
 RE_FORT = re.compile(r"^(\s*(?:fort|watchtower|landmark)\s+(?:[A-Za-z_]\w*\s+)?)(-?\d+)(\s*,?\s*)(-?\d+)")
 RE_POSITION = re.compile(r"^(\s*position\s+)(-?\d+)(\s*,\s*)(-?\d+)")
+# custom_tiles_db.txt: '<name> <x> <y> <battle map file>' - a tile with its own battle map (the game matches the tile
+# exactly: a line left at the old tile brings that battle map up on another tile)
+RE_CUSTOM_TILE = re.compile(r"^(\s*[^;\s][^;]*?[\s,]+)(-?\d+)([\s,]+)(-?\d+)(?=[\s,]|$)")
 RE_SCRIPT_XY = re.compile(r"\b\d+\s*,\s*\d+\b")
 # a Squirrel / Lua line that may put something on the map: a tile command with its numbers, or a tile / teleport /
 # spawn / coordinates call with an 'x, y' (screen places of the interface, colours ... are not map tiles)
@@ -3040,6 +3065,146 @@ def look_over(warnings=(), engine=None):
     return text
 
 
+# Every file the game builds the campaign map from that the bigger map changes. The game finds EACH of them on its
+# own: the campaign's folder first, then world/maps/base - a map may lie all in base (most Medieval II mods), all in
+# the campaign's folder, or split between the two (Medieval II's norman_prologue: its pictures in its own folder,
+# descr_terrain and map_fog from base); base may serve another campaign too (Medieval II's imperial_campaign).
+HEIGHTS_PNG = "map_heights_ex.png"            # REX / M2EX's 16-bit heights
+MAP_FILES = tuple(BASE_PICTURES) + ("map_heights.hgt", HEIGHTS_PNG, "descr_terrain.txt")
+
+
+def _found(mod, campaign, name, base_only=False):
+    """(path, in the campaign's own folder) of a map file as the game finds it, or None."""
+    from .moddata import _ci, _parts
+    subs = [(("base",), False)] if base_only else [(("campaign",) + tuple(_parts(campaign)), True), (("base",), False)]
+    for sub, own in subs:
+        for root in mod.roots():
+            p = _ci(os.path.join(root, "world", "maps", *sub), name)
+            if p:
+                return p, own
+    return None
+
+
+def map_files(mod, campaign):
+    """{name: (read, write)} of MAP_FILES the campaign has: read where the game reads each one; written in place when
+    they all lie in one folder that no other campaign of the mod uses, else into the campaign's own folder (its copies
+    win for this campaign; base and the other campaigns stay as they are). A split map made 3 x bigger in place came
+    out half old - some layers or descr_terrain's size left at the old size, the game could not build the map."""
+    got = {}
+    for n in MAP_FILES:
+        f = _found(mod, campaign, n)
+        if f:
+            got[n] = f
+    gather = len({own for _, own in got.values()}) > 1
+    if not gather:
+        try:
+            others = [c for c in mod.campaigns() if c != campaign]
+        except Exception:
+            others = []
+        gather = any(not own and (_found(mod, c, n) or (None,))[0] == p
+                     for c in others for n, (p, own) in got.items())
+    if not gather:
+        return {n: (p, p) for n, (p, _) in got.items()}
+    camp = os.path.dirname(mod.campaign_file(campaign, "descr_strat.txt"))
+    return {n: (p, p if own else os.path.join(camp, n)) for n, (p, own) in got.items()}
+
+
+def heights_png(hgt, top, low):
+    """map_heights_ex.png (REX / M2EX's 16-bit grey heights, row 0 the north) from map_heights.hgt's bytes: 0..65535
+    spread evenly over low..top (min_sea_height..max_land_height); a point at or above the water never below the
+    first land value, one under it never at or above it."""
+    import zlib
+    if len(hgt) < 8:
+        raise ValueError("map_heights.hgt is cut short")
+    w, h = struct.unpack_from("<2I", hgt)
+    if len(hgt) < 8 + 4 * w * h:
+        raise ValueError("map_heights.hgt is cut short")
+    vals = struct.unpack_from("<%df" % (w * h), hgt, 8)
+    span = (top - low) or 1.0
+    first = int(math.ceil(-low / span * 65535.0)) if span > 0 else 0
+    rows = bytearray()
+    for row in range(h):
+        y = h - 1 - row
+        rows.append(0)
+        for x in range(w):
+            v = vals[y * w + x]
+            s = min(max(int(round((v - low) / span * 65535.0)), 0), 65535)
+            s = max(s, first) if v >= 0 else min(s, first - 1)
+            rows += struct.pack(">H", max(s, 0))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", w, h, 16, 0, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+
+
+def heights_png_written(plan, files, hgt_data, tga_data, top, low):
+    """The REX / M2EX heights png made again at the new size, when the map has one (an old one of the wrong size is
+    skipped by the engine with a data error): True when written."""
+    if HEIGHTS_PNG not in files:
+        return False
+    if hgt_data is None:
+        if not tga_data:
+            return False
+        hgt_data = hgt_from_picture(tga_data, top, low)
+    plan.binary(files[HEIGHTS_PNG][1], heights_png(hgt_data, top, low))
+    plan.note(None, "%s (REX / M2EX's 16-bit heights) made again from the new heights at the new size" % HEIGHTS_PNG)
+    return True
+
+
+def gathered(files):
+    """The map files map_files writes into the campaign's folder (they lay in base)."""
+    return sorted(n for n, (r, w) in files.items() if r != w)
+
+
+def terrain_edit(plan, files):
+    """descr_terrain.txt to change: the plan's own file when written in place, else a copy of the one the game reads
+    (terrain_written puts it into the campaign's folder)."""
+    from .textio import TextFile
+    read, write = files["descr_terrain.txt"]
+    if read == write:
+        return plan.edit(read)
+    if write in plan.binaries:
+        return TextFile.from_bytes(write, plan.binaries[write])
+    return TextFile.load(read)
+
+
+def terrain_written(plan, files, f):
+    read, write = files["descr_terrain.txt"]
+    if read != write:
+        plan.binary(write, f.dump())
+
+
+def custom_tiles_moved(plan, campaign, files, xy=None):
+    """custom_tiles_db.txt's tiles moved with the map (each to its block's middle, or by xy), in place. The game reads
+    the file ONLY from the campaign's own folder (world/maps/campaign/<campaign>/), never from world/maps/base: one
+    lying in base alone is left as it is - a moved copy in the campaign's folder would switch those battle maps on
+    for the first time. How many."""
+    mod = plan.mod
+    got = _found(mod, campaign, "custom_tiles_db.txt")
+    if not got:
+        return 0
+    path, own = got
+    if not own:
+        plan.note(None, "custom_tiles_db.txt lies in world/maps/base only, where the game never reads it (only in "
+                        "the campaign's own folder) - left as it is")
+        return 0
+    f = plan.edit(path)
+    n = move_coordinates(f, (RE_CUSTOM_TILE,), xy)
+    if n:
+        plan.note(f, "%d custom battle map tile(s) moved (custom_tiles_db.txt)" % n)
+    return n
+
+
+def rwm_dropped(plan, files, camp):
+    """map.rwm removed wherever the game may keep this campaign's built map (beside each map file written)."""
+    from .moddata import _ci
+    for d in sorted({camp} | {os.path.dirname(w) for _, w in files.values()}):
+        p = _ci(d, "map.rwm")
+        if p and os.path.isfile(p):
+            plan.delete(p, "the game builds it again from the bigger pictures")
+
+
 def plan_upscale(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFAULT, tune=None):
     """plan_upscale with the modder's own values (tune: {key of TUNES: number}; 'vertical' and 'edges' among them -
     the x3 window's fields); the rest stay at their defaults. The shore by the water is never tuned."""
@@ -3059,8 +3224,8 @@ def plan_upscale(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
 
 def _plan_upscale(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFAULT):
     """_upscale_all with the lines bent by the old map's own relief (its map_heights)."""
-    hpath = os.path.join(os.path.dirname(plan.mod.campaign_file(campaign, "map_regions.tga")), "map_heights.tga")
-    with relief(hpath):
+    hpath = (map_files(plan.mod, campaign).get("map_heights.tga") or (None,))[0]
+    with relief(hpath or ""):
         return _upscale_all(plan, campaign, vertical, progress, edges)
 
 
@@ -3072,31 +3237,41 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
     say = progress or (lambda text: None)
     mod = plan.mod
     warn = []
-    regions_path = mod.campaign_file(campaign, "map_regions.tga")
-    base = os.path.dirname(regions_path)
+    # each file read where the game reads it, written where map_files says (a split map: into the campaign's folder)
+    files = map_files(mod, campaign)
+
+    def rd(name):
+        return files[name][0] if name in files else None
+
+    def wr(name):
+        return files[name][1] if name in files else None
+    regions_path = rd("map_regions.tga") or mod.campaign_file(campaign, "map_regions.tga")
     camp = os.path.dirname(mod.campaign_file(campaign, "descr_strat.txt"))
     colours = [v["colour"] for v in mod.regions(campaign).values()]
     from .terrain import SEA
-    hpath = os.path.join(base, "map_heights.tga")
-    if not os.path.isfile(hpath):
-        hpath = None
+    hpath, hpath_w = rd("map_heights.tga"), wr("map_heights.tga")
+    gone = gathered(files)
+    if gone:
+        plan.note(None, "the map lies partly in world/maps/base or shares it with another campaign: %s made 3 x "
+                        "bigger into the campaign's own folder (the game reads those first; base and the other "
+                        "campaigns stay as they are)" % ", ".join(gone))
     lands = land_colours(regions_path, colours, hpath)   # the regions' colours and any other land colour
     say("the coast (map_regions)...")
     coast = coast_mask(regions_path, lands, natural=True, edges=edges)  # the regions' land, the coast drawn `edges`
     keep_land, rivers = (), ()
-    feats = os.path.join(base, "map_features.tga")
+    feats, feats_w = rd("map_features.tga") or "", wr("map_features.tga")
     if os.path.isfile(feats):
         say("rivers, cliffs and land bridges (map_features)...")
         data, rivers = features_scaled(feats, coast, natural=True)   # natural rivers (bends cut, meanders), stopping
         #                                                   at the new coast: no land kept under them
-        plan.binary(feats, data)
+        plan.binary(feats_w, data)
         plan.note(None, "map_features.tga made 3 x bigger (rivers drawn naturally - bends rounded, gentle meanders, "
                         "one pixel wide -, cliffs and land bridges as unbroken lines, a river's last pixel the land touching the water - none on the water -; no cliffs - paint them with the Terrain editor)")
     say("map_regions.tga...")
     info = {}
     on_rivers = (river_tiles(feats), rivers) if rivers else None      # a border along a river stays on it
-    plan.binary(regions_path, regions_scaled(regions_path, lands, coast, keep_land, info, natural=True,
-                                             rivers=on_rivers, edges=edges))
+    plan.binary(wr("map_regions.tga") or regions_path, regions_scaled(regions_path, lands, coast, keep_land, info,
+                                                                      natural=True, rivers=on_rivers, edges=edges))
     plan.note(None, "map_regions.tga made 3 x bigger (a " + edge_words(edges) + " coast and " + edge_words(edges) +
               " borders between regions, no 3 x 3 "
                     "steps and no lone pixel sticking out, a border that ran along a river still on the river, "
@@ -3113,10 +3288,10 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
     if os.path.isfile(feats):
         _, fw, fh, _, _, fat = _pixels(feats)
         volcanoes = [new_xy(x, y) for y in range(fh) for x in range(fw) if fat(x, y) == (255, 0, 0)]
-    ground_path = os.path.join(base, "map_ground_types.tga")
+    ground_path, ground_w = rd("map_ground_types.tga") or "", wr("map_ground_types.tga")
     for name, kind in BASE_PICTURES.items():
-        p = os.path.join(base, name)
-        if not os.path.isfile(p) or name in ("map_features.tga", "map_regions.tga"):
+        p = rd(name)
+        if not p or not os.path.isfile(p) or name in ("map_features.tga", "map_regions.tga"):
             continue
         say("%s..." % name)
         if name == "map_heights.tga":
@@ -3145,54 +3320,62 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
         else:
             data, _ = scaled(p, kind)
             note = ""
-        plan.binary(p, data)
+        plan.binary(wr(name), data)
         if name == "map_heights.tga":
             heights_data = data
         plan.note(None, "%s made 3 x bigger%s" % (name, " (%s)" % note if note else ""))
     if os.path.isfile(feats) and heights_data and ground_data:
         tl = info.get("land")
-        plan.binary(feats, rivers_off_the_water(plan.binaries[feats], heights_data, ground_data, land=(lambda x, y: bool(
-            tl.b[y * tl.W + x])) if tl is not None else None))
-    hgt = os.path.join(base, "map_heights.hgt")
+        plan.binary(feats_w, rivers_off_the_water(plan.binaries[feats_w], heights_data, ground_data, land=(
+            lambda x, y: bool(tl.b[y * tl.W + x])) if tl is not None else None))
+    hgt, hgt_w = rd("map_heights.hgt") or "", wr("map_heights.hgt")
     say("map_heights.hgt...")
     if os.path.isfile(hgt) and heights_data and not hgt_usable(hgt, hpath):
         from .terrain import max_land_height, min_sea_height    # empty or cut: made again from the new picture
         top, low = max_land_height(mod, campaign) * vertical, min_sea_height(mod, campaign) * vertical
-        plan.binary(hgt, hgt_from_picture(heights_data, top, low))
+        plan.binary(hgt_w, hgt_from_picture(heights_data, top, low))
         plan.note(None, "map_heights.hgt was empty or did not fit map_heights.tga - made again from the new "
                         "map_heights.tga (the game reads it instead of the picture)")
         warn.append("map_heights.hgt was empty or did not fit map_heights.tga: made again from the new heights")
     elif os.path.isfile(hgt) and hpath and os.path.isfile(hpath):
-        plan.binary(hgt, hgt_scaled(hgt, hpath, hmask, vertical, natural=True, rivers=rivers,
+        plan.binary(hgt_w, hgt_scaled(hgt, hpath, hmask, vertical, natural=True, rivers=rivers,
                                     towns=info.get("towns", ()), ground=ground_path, volcanoes=volcanoes))
         plan.note(None, "map_heights.hgt made 3 x bigger%s (the game reads it instead of the picture and never "
                         "makes it again)" % (", the heights x %g" % vertical if vertical != 1 else ""))
     if heights_data and info.get("land") is not None:     # the coast's corners as the games' own maps
         land, standing = info["land"], set(info.get("towns", ())) | set(info.get("ports", ()))
-        heights_data, new_hgt, corners = coast_corners(heights_data, plan.binaries.get(hgt), lambda x, y: bool(
-            land.b[y * land.W + x]) or (x, y) in standing)
-        plan.binary(hpath, heights_data)
+        heights_data, new_hgt, corners = coast_corners(heights_data, plan.binaries.get(hgt_w) if hgt_w else None,
+                                                       lambda x, y: bool(land.b[y * land.W + x]) or
+                                                       (x, y) in standing)
+        plan.binary(hpath_w, heights_data)
         if new_hgt is not None:
-            plan.binary(hgt, new_hgt)
+            plan.binary(hgt_w, new_hgt)
         plan.note(None, "map_heights: %d coast corner(s) set as the games' own maps have them (3 land tiles: land, "
                         "3 sea tiles: water)" % corners)
-    if hpath and plan.binaries.get(hpath) and plan.binaries.get(feats):
-        data, n = river_mouths(plan.binaries[feats], plan.binaries[hpath])
+    if hpath and plan.binaries.get(hpath_w) and feats_w and plan.binaries.get(feats_w):
+        data, n = river_mouths(plan.binaries[feats_w], plan.binaries[hpath_w])
         if n:
-            plan.binary(feats, data)
+            plan.binary(feats_w, data)
             plan.note(None, "map_features: %d river pixel(s) along the shore past a river's mouth taken out - every "
                             "river reaches the sea by one pixel, as in the games' own maps" % n)
-    if hpath and plan.binaries.get(hpath) and plan.binaries.get(ground_path):
+    if feats_w and plan.binaries.get(feats_w):
+        data, cuts = open_river_rings(plan.binaries[feats_w])
+        if cuts:
+            plan.binary(feats_w, data)
+            rings_note(plan, cuts)
+            warn.append("%d river ring(s) with no source on them opened by one pixel (first at %d, %d) - look at "
+                        "them in the Terrain editor" % (len(cuts), cuts[0][0], cuts[0][1]))
+    if hpath and plan.binaries.get(hpath_w) and ground_w and plan.binaries.get(ground_w):
         # the last ground points on the other side of the heights' coast (Rome: 70 of 1.4 million) put right the way
         # 'Find ground on the wrong side of the coast' does - the games' own maps have none (no texture on the water,
         # no sea texture in the land)
         from .tga import patched, read_tga_bytes
         from .terrain import ground_off_heights, ground_under_heights
-        hi, gi = read_tga_bytes(plan.binaries[hpath]), read_tga_bytes(plan.binaries[ground_path])
+        hi, gi = read_tga_bytes(plan.binaries[hpath_w]), read_tga_bytes(plan.binaries[ground_w])
         wrong = ground_off_heights(hi, gi)
         if wrong:
-            plan.binary(ground_path, patched(ground_path, ground_under_heights(hi, gi, wrong),
-                                             data=plan.binaries[ground_path]))
+            plan.binary(ground_w, patched(ground_path, ground_under_heights(hi, gi, wrong),
+                                          data=plan.binaries[ground_w]))
             plan.note(None, "map_ground_types: %d point(s) on the other side of the coast put right under the "
                             "heights" % len(wrong))
     for name, kind in CAMPAIGN_PICTURES.items():
@@ -3204,14 +3387,22 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
             data, _ = scaled(p, kind)
             plan.binary(p, data)
             plan.note(None, "%s made 3 x bigger" % name)
-    t = os.path.join(base, "descr_terrain.txt")
-    if os.path.isfile(t):
-        f = plan.edit(t)
+    if hpath and plan.binaries.get(hpath_w):
+        from .terrain import max_land_height, min_sea_height
+        if heights_png_written(plan, files, plan.binaries.get(hgt_w) if hgt_w else None, plan.binaries[hpath_w],
+                               max_land_height(mod, campaign) * vertical, min_sea_height(mod, campaign) * vertical):
+            say("%s..." % HEIGHTS_PNG)
+    if rd("descr_terrain.txt"):
+        f = terrain_edit(plan, files)
         if vertical != 1:
-            plan.note(f, "the hills, mountains and sea floor x %g (max_land_height, min_sea_height): the land is 3 x "
-                         "wider, so the slopes stay as steep as they were" % vertical)
+            plan.note(None, "descr_terrain.txt: the hills, mountains and sea floor x %g (max_land_height, "
+                            "min_sea_height): the land is 3 x wider, so the slopes stay as steep as they were"
+                      % vertical)
         if _dimensions(f, vertical) == 0:
             warn.append("descr_terrain.txt: no width / height line found - check its dimensions by hand")
+        terrain_written(plan, files, f)
+    else:
+        warn.append("no descr_terrain.txt found for this campaign - the game needs one giving the new size")
     f = plan.edit(mod.campaign_file(campaign, "descr_strat.txt"))
     n = move_coordinates(f, (RE_CHAR_XY, RE_RESOURCE, RE_FORT))
     plan.note(f, "%d character / resource / fort / wonder place(s) moved to the middle of their 3 x 3 block" % n)
@@ -3221,10 +3412,8 @@ def _upscale_all(plan, campaign, vertical=FACTOR, progress=None, edges=EDGE_DEFA
         n = move_coordinates(f, (RE_POSITION,))
         if n:
             plan.note(f, "%d event position(s) moved" % n)
-    for name in ("map.rwm",):
-        p = os.path.join(base, name)
-        if os.path.isfile(p):
-            plan.delete(p, "the game builds it again from the bigger pictures")
+    custom_tiles_moved(plan, campaign, files)
+    rwm_dropped(plan, files, camp)
     for p in script_files(mod, campaign):
         f = plan.edit(p)
         n, check = move_script(f)

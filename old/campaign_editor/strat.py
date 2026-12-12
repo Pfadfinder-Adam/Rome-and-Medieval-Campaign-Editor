@@ -14,6 +14,18 @@ def _head(line):
     return t[0] if t else ""
 
 
+def _heads(lines):
+    """_head of every line, in one pass (the index asked each line's first word over and over: a big mod's Check
+    built it a thousand times)."""
+    out = []
+    add = out.append
+    for line in lines:
+        i = line.find(";")
+        t = (line if i < 0 else line[:i]).replace(",", " ").split(None, 1)
+        add(t[0] if t else "")
+    return out
+
+
 class Settlement:
     def __init__(self, start, end, region, owner):
         self.start, self.end = start, end          # line range [start, end)
@@ -86,19 +98,25 @@ def unit_line(entry, lead="\t\t", gap="\t\t\t\t"):
     return "unit%s%s%sexp %d armour %d weapon_lvl %d" % (lead, entry_type(entry), gap, e, a, w)
 
 
-def garrison_lines(lines, start, end):
+def garrison_lines(lines, start, end, heads=None):
     """(index of a settlement block's 'garrisoned_army' line, [indexes of the unit lines after it], the index after
-    the last of them) or (None, [], None). A repeated 'garrisoned_army' line (a tester's map has one) belongs to it."""
+    the last of them) or (None, [], None). A repeated 'garrisoned_army' line (a tester's map has one) belongs to it.
+    heads: _heads(lines), when the caller has it."""
+    if heads is None:
+        heads = _heads(lines[start:end])
+        off = start
+    else:
+        off = 0
     for k in range(start, end):
-        if tokens(lines[k])[:1] == ["garrisoned_army"]:
+        if heads[k - off] == "garrisoned_army":
             units, j, last = [], k + 1, k
             while j < end:
-                t = tokens(lines[j])
-                if t and t[0] not in ("unit", "garrisoned_army"):
+                h = heads[j - off]
+                if h and h not in ("unit", "garrisoned_army"):
                     break
-                if t:
+                if h:
                     last = j
-                    if t[0] == "unit":
+                    if h == "unit":
                         units.append(j)
                 j += 1
             return k, units, last + 1
@@ -132,6 +150,7 @@ class Character:
 # (Medieval II; REX adds 'permanent' and 'name ...'), Rome also 'fort x, y'
 # forts / watchtowers (both games) and Rome's wonders: `landmark pharos 178, 21` (the type between)
 RE_FORT = re.compile(r"^\s*(fort|watchtower|landmark)\s+(?:([A-Za-z_]\w*)\s+)?(-?\d+)\s*,?\s*(-?\d+)(.*)$")
+FORT_HEADS = ("fort", "watchtower", "landmark")      # the first word of every line RE_FORT can match
 
 
 class Fort:
@@ -175,17 +194,16 @@ class Strat:
         self.f = f
         lines = f.texts()
         self.lines = lines
+        heads = self._heads = _heads(lines)       # each line's first word, worked out once
         self.playable = self._list("playable")
         self.unlockable = self._list("unlockable")
         self.nonplayable = self._list("nonplayable")
-        self.diplomacy_start = next((i for i, l in enumerate(lines)
-                                     if _head(l) in DIPLOMACY_HEADS), len(lines))
+        self.diplomacy_start = next((i for i, h in enumerate(heads) if h in DIPLOMACY_HEADS), len(lines))
         # the block of the last faction stops at the comment banner before the diplomacy section
         stop = self.diplomacy_start
         while stop > 0 and (lines[stop - 1].strip() == "" or lines[stop - 1].lstrip().startswith(";")):
             stop -= 1
-        starts = [(i, tokens(l)) for i, l in enumerate(lines[:self.diplomacy_start])
-                  if _head(l) == "faction"]
+        starts = [(i, tokens(lines[i])) for i, h in enumerate(heads[:self.diplomacy_start]) if h == "faction"]
         self.factions = []
         for n, (i, t) in enumerate(starts):
             end = starts[n + 1][0] if n + 1 < len(starts) else stop
@@ -202,15 +220,16 @@ class Strat:
         for fb in self.factions:
             for k in range(fb.start, fb.end):
                 owner_at[k] = fb.name
-        self.forts = [Fort(i, l, owner_at.get(i)) for i, l in enumerate(lines)
-                      if RE_FORT.match(strip_comment(l))]
+        self.forts = [Fort(i, lines[i], owner_at.get(i)) for i, h in enumerate(heads)
+                      if h in FORT_HEADS and RE_FORT.match(strip_comment(lines[i]))]
 
     def _list(self, key):
-        for i, l in enumerate(self.lines):
-            if _head(l) == key:
+        heads = self._heads
+        for i, h in enumerate(heads):
+            if h == key:
                 out = []
                 j = i + 1
-                while j < len(self.lines) and _head(self.lines[j]) != "end":
+                while j < len(self.lines) and heads[j] != "end":
                     t = tokens(self.lines[j])
                     if t:
                         out.append((j, t[0]))
@@ -219,11 +238,11 @@ class Strat:
         return None
 
     def _scan_block(self, fb):
-        lines = self.lines
+        lines, heads = self.lines, self._heads
         i = fb.start + 1
         marks = []
         while i < fb.end:
-            h = _head(lines[i])
+            h = heads[i]
             if h == "settlement":
                 depth, j, seen = 0, i, False
                 while j < fb.end:
@@ -235,12 +254,14 @@ class Strat:
                         break
                 region = None
                 for k in range(i, j):
+                    if heads[k] != "region":
+                        continue
                     t = tokens(lines[k])
-                    if len(t) >= 2 and t[0] == "region":
+                    if len(t) >= 2:
                         region = t[1]
                         break
                 st = Settlement(i, j, region, fb.name)
-                st.garrison_at, st.garrison_units, st.garrison_end = garrison_lines(lines, i, j)
+                st.garrison_at, st.garrison_units, st.garrison_end = garrison_lines(lines, i, j, heads)
                 st.garrison = [unit_of(lines[k]) for k in st.garrison_units]
                 st.garrison_entries = [unit_entry(lines[k]) for k in st.garrison_units]
                 fb.settlements.append(st)
@@ -293,12 +314,17 @@ class Strat:
         return out
 
 
-# The faction block's header lines in the order the games read them (every vanilla descr_strat.txt of both games:
-# faction, superfaction / ai_label, dead_until_resurrected, re_emergent, denari, denari_kings_purse, then the towns);
-# out of order the game drops the faction's towns at the start ('Faction Destroyed' on turn 1 - the editor's own
-# test mod)
-HEADER_RANK = {"superfaction": 0, "ai_label": 0, "dead_until_resurrected": 1, "re_emergent": 2, "denari": 3,
-               "denari_kings_purse": 4}
+# The faction block's header lines in the order the games read them, each read once at its place - a line out of
+# that order is not read, and the block stops there. Medieval II (game/world.cpp, the faction block): ai_label,
+# dead_until_resurrected, dead_until_emerged, re_emergent, undiscovered, denari, denari_kings_purse, name_faction.
+# Rome (game_rtw/world.cpp): dead_until_resurrected, re_emergent, superfaction, ai_do_not_attack_faction, denari -
+# superfaction comes AFTER the dead / re_emergent lines (vanilla has none of its houses start dead, so its files
+# never show it). Out of order the game drops the faction's towns at the start ('Faction Destroyed' on turn 1 - the
+# editor's own test mod) or stops reading the factions (Kingdoms' Americas: a name_faction line put before denari).
+# One list serves both: neither game reads the other's own words.
+HEADER_RANK = {"ai_label": 0, "dead_until_resurrected": 1, "dead_until_emerged": 2, "re_emergent": 3,
+               "superfaction": 4, "undiscovered": 5, "ai_do_not_attack_faction": 6, "denari": 7,
+               "denari_kings_purse": 8, "name_faction": 9}
 
 
 def header_rank(text):
@@ -333,15 +359,18 @@ def headers_out_of_order(f):
     return out
 
 
-def characters_after_tree(s):
-    """Factions whose block has a character line after its character_record /
-    relative lines - the game crashes on that (a hard-won rule)."""
+def characters_after_tree(s, mixed=False):
+    """Factions whose block has a character line after its family tree - the game crashes on that. Rome reads the
+    characters, then the character_record lines, then the relative lines; Medieval II (mixed=True) reads character
+    and character_record lines in one loop, then the relative lines - CA's own Kingdoms Britannia campaign has
+    characters after England's / Norway's records."""
+    starts = (["relative"],) if mixed else (["character_record"], ["relative"])
     bad = []
     for fb in s.factions:
         tree = False
         for l in s.lines[fb.start:fb.end]:
             w = l.split(None, 1)[:1]
-            if w in (["character_record"], ["relative"]):
+            if w in starts:
                 tree = True
             elif tree and w == ["character"]:
                 bad.append(fb.name)
@@ -388,6 +417,19 @@ def unlisted_factions(s):
         return []
     listed = {name.rstrip(",") for x in lists for _, name in x["items"]}
     return [fb.name for fb in s.factions if fb.name not in listed]
+
+
+def playable_without_block(s):
+    """Factions in the playable / unlockable lists at descr_strat's top with no faction block in the file: the start
+    screen offers them and the game crashes as the campaign opens for one."""
+    have = {fb.name for fb in s.factions}
+    out = []
+    for x in (s.playable, s.unlockable):
+        for _, name in (x or {}).get("items", []):
+            name = name.rstrip(",")
+            if name and name not in have and name not in out:
+                out.append(name)
+    return out
 
 
 def undiscovered_line(lines, fb):
@@ -442,10 +484,11 @@ def faction_option_words(lines, kind="rome"):
 SKILL_MAX, ROME_AGE_MAX, TRAIT_LEVELS_MAX = 10, 120, 10
 
 
-def character_walls(lines, kind="rome"):
-    """The game's own error text for each character / character_record line over the original exes' walls."""
+def character_wall_items(lines, kind="rome"):
+    """[(line index, the game's error text, word, the most the original exes take)] for each character /
+    character_record value over their walls."""
     out = []
-    for l in lines:
+    for i, l in enumerate(lines):
         t = tokens(l)
         if t[:1] not in (["character"], ["character_record"]):
             continue
@@ -456,11 +499,32 @@ def character_walls(lines, kind="rome"):
             if len(w) != 2 or not w[1].isdigit():
                 continue
             if w[0] in ("command", "influence", "management", "subterfuge") and int(w[1]) > SKILL_MAX:
-                out.append("%s %s attribute(%s) is greater than the maximum permitted level(%d)" % (
-                    name, w[0], w[1], SKILL_MAX))
+                out.append((i, "%s %s attribute(%s) is greater than the maximum permitted level(%d)" % (
+                    name, w[0], w[1], SKILL_MAX), w[0], SKILL_MAX))
             elif w[0] == "age" and kind == "rome" and int(w[1]) > ROME_AGE_MAX:
-                out.append("%s age(%s) is greater than the maximum permitted age(%d)" % (name, w[1], ROME_AGE_MAX))
+                out.append((i, "%s age(%s) is greater than the maximum permitted age(%d)" % (name, w[1], ROME_AGE_MAX),
+                            "age", ROME_AGE_MAX))
     return out
+
+
+def character_walls(lines, kind="rome"):
+    """The game's own error text for each character / character_record line over the original exes' walls."""
+    return [w for _, w, _, _ in character_wall_items(lines, kind)]
+
+
+def lower_character_walls(f, kind="rome"):
+    """Each value of a TextFile's characters over the original exes' walls set to the most they take (a skill to 10,
+    Rome's age to 120) - what the game itself goes on with under REX / M2EX (they log the Script Error and read the
+    skill as 10). The rest of the line as it was. Returns the number changed."""
+    n = 0
+    for i, _, word, top in character_wall_items(f.texts(), kind):
+        t = f.text(i)
+        new = re.sub(r"(?<![A-Za-z0-9_])(%s\s+)(\d+)" % word,
+                     lambda m: m.group(1) + (str(top) if int(m.group(2)) > top else m.group(2)), t, count=1)
+        if new != t:
+            f.set(i, new)
+            n += 1
+    return n
 
 
 def trait_level_walls(lines):
@@ -516,7 +580,7 @@ def event_lines(lines):
 def empty_armies(s):
     """Armies with no unit under them, as 'name (faction)': a character's army line, or a town's own
     garrisoned_army. The game stops reading descr_strat there ('Must add at least one unit to an army') and every
-    faction after it is lost (report R-20261013-C9ED42)."""
+    faction after it is lost."""
     from .textio import tokens
     out = []
     for fb in s.factions:
@@ -588,7 +652,7 @@ def check_names(before, after):
 def fix_names(plan, path, before):
     """A name the write would give twice to one faction: the later character takes a free first name of the
     faction's own list (descr_names.txt) - the game would skip it ('duplicated character name in this faction'),
-    and refusing the whole write stopped a tester giving captains names (report R-20261018-DE4EAB). Said in the
+    and refusing the whole write stopped a tester giving captains names. Said in the
     report; only when the list has no free name is it refused (check_names). Names twice in the file before stay."""
     f = plan.files[path]
     old = set(duplicate_names(before)) if before is not None else set()
@@ -603,10 +667,13 @@ def fix_names(plan, path, before):
         free = [n for n in (plan.name_pool(fac).get("characters") or []) if n not in used]
         if not free:
             break
-        seen = False
+        at, on_tree = [], False                     # (line, its first word, its kind) of each one called so
         for i in range(fb.start, fb.end):
             body = strip_comment(f.text(i)).strip()
             head = body.split(None, 1)[:1]
+            if head == ["relative"]:                # the family tree names him: he keeps the name
+                on_tree = on_tree or name in [p.strip() for p in body[len("relative"):].split(",")]
+                continue
             if head not in (["character"], ["character_record"]):
                 continue
             parts = [p.strip() for p in body[len(head[0]):].strip().split(",")]
@@ -614,17 +681,17 @@ def fix_names(plan, path, before):
                 parts = parts[1:]
             if not parts or parts[0] != name:
                 continue
-            if not seen:
-                seen = True
-                continue
-            first = name.split()[0]
-            new_name = free[0] + name[len(first):]
-            f.set(i, re.sub(r"(\b%s\b)" % re.escape(name), new_name.replace("\\", r"\\"), f.text(i), count=1))
-            plan.note(f, "%s: a second character called %s is called %s now (the game skips a name given twice in "
-                         "one faction)" % (fac, name, new_name))
+            at.append((i, head[0], parts[1] if len(parts) > 1 else ""))
+        if len(at) < 2:
             break
-        else:
-            break
+        i = at[1][0]
+        if on_tree:                                 # a captain joining with a child's name: the captain is renamed,
+            i = next((x[0] for x in at if x[1] == "character" and x[2] != "named character"), i)  # not the child
+        first = name.split()[0]
+        new_name = free[0] + name[len(first):]
+        f.set(i, re.sub(r"(\b%s\b)" % re.escape(name), new_name.replace("\\", r"\\"), f.text(i), count=1))
+        plan.note(f, "%s: a second character called %s is called %s now (the game skips a name given twice in "
+                     "one faction)" % (fac, name, new_name))
     check_names(before, Strat(f))
 
 

@@ -158,12 +158,12 @@ class VictoryBox(ttk.LabelFrame):
             holdf = ttk.Frame(self)
             b_hold = ttk.Button(holdf, command=lambda p=part: self._pick(p, "hold"))
             b_hold.pack(side="left", fill="x", expand=True)
-            # the towns to hold clicked on the map straight away (report #267: the list's 'On the map...' was not
+            # the towns to hold clicked on the map straight away (a report: the list's 'On the map...' was not
             # found)
             ttk.Button(holdf, text="On the map...", command=lambda p=part: self._pick_map(p)).pack(
                 side="left", padx=(2, 0))
             v_take = tk.StringVar()
-            # a number of towns to take: the usual ones offered (report #267: 'a simple template 25, 50, 75, 100'),
+            # a number of towns to take: the usual ones offered (a report: 'a simple template 25, 50, 75, 100'),
             # any other typed
             sp = ttk.Combobox(self, width=5, textvariable=v_take, values=TAKE_CHOICES)
             sp.bind("<<ComboboxSelected>>", lambda ev, p=part: self._take(p))

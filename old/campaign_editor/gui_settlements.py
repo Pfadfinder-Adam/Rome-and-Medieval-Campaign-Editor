@@ -582,11 +582,11 @@ def _land_choice(frm, row, waste_ok, v_land, near_widget, wrap):
 
 def delete_town(app, region, parent):
     """Delete a town together with its region, asked first with the whole list of changes, written with a backup, the
-    mod read again. The Map's right click on a town opens it. Its land (report #154): under REX / M2EX it stays as a
+    mod read again. The Map's right click on a town opens it. Its land: under REX / M2EX it stays as a
     WASTELAND by default - the region kept, nobody's, no neighbour grows (regiondelete waste) - or it goes to a
     neighbour (the only way of the original exes). While it is open the map shows it: grey = stays as a wasteland,
     red = goes, yellow takes its land, green could take it - a click on a green region gives it the land (report
-    R-20261008-7696AA). The mod's files are read once for each way (a big mod has thousands of them)."""
+    a report). The mod's files are read once for each way (a big mod has thousands of them)."""
     from .plan import Plan
     from .regiondelete import can_waste, delete, neighbours, problems
     campaign = app.v_campaign.get()
@@ -763,8 +763,8 @@ def delete_town(app, region, parent):
 
 
 def delete_towns(app, picked, parent):
-    """Many towns deleted with their regions at once - the map's Select, right click (report R-20261008-7696AA): the
-    mod's files read once for all of them (regiondelete.refusals). Their land (report #154): under REX / M2EX each
+    """Many towns deleted with their regions at once - the map's Select, right click: the
+    mod's files read once for all of them (regiondelete.refusals). Their land: under REX / M2EX each
     region stays as a WASTELAND by default (nobody's, no neighbour grows); or each region's land goes to the neighbour
     that stays it shares the longest border with (receivers) - a row picked (or its red region clicked on the map)
     shows its neighbours that could take its land in green, a click gives them it. One plan: one backup, one Undo."""

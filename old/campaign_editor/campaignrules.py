@@ -367,7 +367,7 @@ def careful(rule):
 
 # the settlement levels Medieval II reads in descr_campaign_db.xml (settlement_level_from_string, compared with its
 # letters as written): the castles' first is the game's own spelling 'moot_and_bailey' - EDB's motte_and_bailey stops
-# the game at its start ('Unknown settlement level : motte_and_bailey', report #412)
+# the game at its start ('Unknown settlement level : motte_and_bailey')
 CITY_LEVELS = ("village", "town", "large_town", "city", "large_city", "huge_city")
 CASTLE_LEVELS = ("moot_and_bailey", "wooden_castle", "castle", "fortress", "citadel")
 
@@ -443,7 +443,11 @@ def apply(plan, name, changes, own, base):
             if why:
                 raise ValueError("%s / %s: '%s' - must be %s" % (rule.section, rule.key, new, why))
         if not own:
-            raise ValueError("the campaign's descr_strat.txt is not in the mod")
+            # a mod that holds only its changes (New mod folder on the plain game) reads the game's descr_strat.txt:
+            # the change is written as the mod's own copy of it, as every other edit of the campaign does
+            if not base or plan.mod.own(base) == base:
+                raise ValueError("the campaign's descr_strat.txt is not in the mod")
+            f = plan.edit(base)
         _apply_strat(f, {r: " ".join(n.split()) for r, n in changes.items()})
         for rule, new in changes.items():
             plan.note(f, "%s / %s: %s -> %s" % (rule.section, rule.key, rule.value, new.strip()))
@@ -464,7 +468,7 @@ def apply(plan, name, changes, own, base):
         plan.note(f if own else None, "%s / %s: %s -> %s" % (rule.section, rule.key, rule.value, new.strip()))
     if not own:
         from .gamefix import ENGINE_SETTINGS
-        if name.lower() in ENGINE_SETTINGS:         # report #174: the game's other values would change the mod
+        if name.lower() in ENGINE_SETTINGS:         # a report: the game's other values would change the mod
             changed = {rule.line for rule in changes}
             for i in range(len(f)):
                 if i not in changed and strip_comment(f.text(i)).strip():

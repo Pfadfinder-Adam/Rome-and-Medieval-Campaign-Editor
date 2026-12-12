@@ -1,0 +1,91 @@
+{
+ "game": "rome",
+ "seed": 2,
+ "run": "<test games>\\runs\\rome-2",
+ "steps": [
+  {
+   "i": 1,
+   "kind": "invoke",
+   "w": {
+    "path": ".!frame2.!hscroll.!canvas.!frame.!radiobutton3",
+    "cls": "TRadiobutton",
+    "text": "Recolour",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   }
+  },
+  {
+   "i": 2,
+   "kind": "wait",
+   "s": 4
+  },
+  {
+   "i": 2.5,
+   "kind": "select",
+   "item": "I004",
+   "how": "double",
+   "w": {
+    "path": ".!recolourpage.!frame.!panedwindow.!frame.!treeview",
+    "cls": "Treeview",
+    "text": "",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   }
+  },
+  {
+   "i": 2.6,
+   "kind": "wait",
+   "s": 4
+  },
+  {
+   "i": 3,
+   "kind": "combo",
+   "value": "sons_of_mars",
+   "w": {
+    "path": ".!frame.!combobox2",
+    "cls": "TCombobox",
+    "text": "PY_VAR2",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   },
+   "dlg": [
+    {
+     "k": "ask",
+     "a": true
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "kind": "wait",
+   "s": 4
+  },
+  {
+   "i": 4.5,
+   "kind": "invoke",
+   "w": {
+    "path": ".!frame2.!hscroll.!canvas.!frame.!radiobutton3",
+    "cls": "TRadiobutton",
+    "text": "Recolour",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   }
+  },
+  {
+   "i": 4.6,
+   "kind": "wait",
+   "s": 4
+  },
+  {
+   "i": 5,
+   "kind": "apply",
+   "w": {
+    "path": ".!frame6.!button2",
+    "cls": "TButton",
+    "text": "Apply changes  (+1 kept)",
+    "top": "RTW & M2TW Campaign Editor 0.35.6"
+   }
+  },
+  {
+   "i": 6,
+   "kind": "wait",
+   "s": 2
+  }
+ ]
+}

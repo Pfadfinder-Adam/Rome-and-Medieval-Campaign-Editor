@@ -1,6 +1,6 @@
-# RMCE 0.35.5 (the old Python version)
+# RMCE 0.35.6 (the old Python version)
 
-This folder holds the source of RMCE (Rome and Medieval Campaign Editor) 0.35.5, the last version written in Python
+This folder holds the source of RMCE (Rome and Medieval Campaign Editor) 0.35.6, the last version written in Python
 with a Tk window (tkinter). The editor in the root of this repository replaces it.
 
 It is open for development: you may keep improving it here. Send your changes as pull requests to this repository

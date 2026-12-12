@@ -2,7 +2,7 @@
 # License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
 """What every line of a building chain in export_descr_buildings.txt means, both games, in plain words (the
 Building editor's 'Every line of the block' window shows it on the '?' beside each line, as edufields does for
-units). A line's words are split into what each one is, for the value typed there now (report #316: 'in the
+units). A line's words are split into what each one is, for the value typed there now (a report: 'in the
 buildings the ? hints are missing')."""
 
 import re

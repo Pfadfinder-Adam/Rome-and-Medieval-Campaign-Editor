@@ -828,8 +828,11 @@ class LayoutBoard(tk.Toplevel):
 
     def _hit(self, wx, wy):
         """(page, piece or None, x and y in the page) under a board point, or (None, None, 0, 0)."""
+        places = getattr(self, "places", None)
+        if places is None:              # a click before the board's first draw (it is drawn a moment after it opens)
+            return None, None, 0, 0
         for p in self.pages:
-            x, y = self.places.get(p["id"], (0, 0))
+            x, y = places.get(p["id"], (0, 0))
             if x <= wx < x + p["size"][0] and y <= wy < y + p["size"][1]:
                 return p, LK.piece_at(p["pieces"], wx - x, wy - y), wx - x, wy - y
         return None, None, 0, 0

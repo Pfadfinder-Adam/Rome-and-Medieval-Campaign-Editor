@@ -903,7 +903,7 @@ def piece_key(look, w):
 def _words_before(w):
     """The words of the nearest piece before w in its box that has words, kept on w: a piece without words before it
     has the same words before it, so the walk back stops there (a box of a thousand pictures - Recolour's - walked
-    every one before each one: a tab took seconds to open, report #411)."""
+    every one before each one: a tab took seconds to open)."""
     out, passed = "", [w]
     try:
         kids = list(w.master.children.values())          # tkinter's own list, in the order they were made

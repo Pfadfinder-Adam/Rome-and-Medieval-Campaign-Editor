@@ -406,7 +406,7 @@ def _tree_units(w, e):
 
 def _tree_wheel(e):
     """The wheel over a table: the turn's steps added up and scrolled once the waiting events are read - a big table
-    (Settlements: 750 rows, 17 columns) drew itself again at every notch and lagged behind the wheel (report #410).
+    (Settlements: 750 rows, 17 columns) drew itself again at every notch and lagged behind the wheel.
     A table with nothing more to see lets the wheel go on to the page round it."""
     w = e.widget
     try:
@@ -1037,7 +1037,7 @@ def install_window_helpers(root):
     root.bind_class("TCombobox", "<Button-1>", widen, add="+")
 
     # the wheel over a closed list box scrolls the page it sits in when the page can scroll: a column of boxes (the
-    # Bring window's 'The units they recruit') turned each box it passed and the page never moved (report #109).
+    # Bring window's 'The units they recruit') turned each box it passed and the page never moved.
     # Where nothing scrolls it turns the box to the next / last choice, as Tk's own boxes do (the user:
     # 'the wheel changed the choice of a drop-down under the mouse - it was very handy, bring it back')
     def box_wheel(e):
@@ -1465,9 +1465,9 @@ def cut_when_squeezed(root):
 
 def one_line(label, text="", extra=0, **pack):
     """A label on ONE line in a row of the interface: what does not fit its width is hidden behind '...' and the
-    whole text shows in the hover tip (a tester, R-20261014-AE0007: 'in the interface the text does not wrap - it
+    whole text shows in the hover tip (a tester: 'in the interface the text does not wrap - it
     hides behind three dots and the hover tip shows it whole'; a wrapping label beside buttons became a tall narrow
-    column, R-20261014-3E1F2A). A Checkbutton too (extra = its box's pixels). label.set_text(text) changes it.
+    column). A Checkbutton too (extra = its box's pixels). label.set_text(text) changes it.
     Packed with **pack (fill x)."""
     label._full = text
 
@@ -1475,7 +1475,7 @@ def one_line(label, text="", extra=0, **pack):
         f = font_of(label)
         room = max(20, label.winfo_width() - 4 - extra)     # extra: a tick's box beside the words
         # a Checkbutton made with width=1 (so its long text does not widen the window) draws only ONE letter in a
-        # ttk theme (R-20261014-E0784E: 'C', 'r', 'n' beside the report's ticks) - once cut to fit, its own width
+        # ttk theme (a report: 'C', 'r', 'n' beside the report's ticks) - once cut to fit, its own width
         label.configure(text=cut_to(label._full, lambda t: f.measure(t) <= room),
                         **({"width": 0} if "width" in label.keys() and str(label.cget("width")) == "1" else {}))
 
@@ -1831,7 +1831,7 @@ class Page(ttk.Frame):
         return 0
 
     def make_plan(self):
-        # nothing kept to write (R-20261020-F7AA90: the old words 'its changes are kept by themselves' read as a
+        # nothing kept to write (a report: the old words 'its changes are kept by themselves' read as a
         # refusal): what to do, in plain words
         name = getattr(self, "title_text", None) or type(self).__name__
         raise ValueError("Nothing to write yet from %s: no change was made there (or it is written already). Make "
@@ -2113,7 +2113,7 @@ class DropPanel:
 
     def shown(self):
         # our own flag, not winfo_ismapped: on Windows a borderless panel could read as not mapped while open, and
-        # the second press opened it again instead of closing it (reports R-20261014-5B69BC, #288)
+        # the second press opened it again instead of closing it
         if self.top is None or not self._open:
             return False
         try:
@@ -2133,14 +2133,14 @@ class DropPanel:
         if self.shown():
             self.hide()
         elif not was and time.monotonic() - self._closed_at > 0.3:   # closed by this very press (a tester on
-            self.show()                                  # Windows: a second press opened it again, R-20261014-5B69BC)
+            self.show()                                  # Windows: a second press opened it again)
 
     def show(self):
         try:
             gone = self.top is not None and not self.top.winfo_exists()
         except tk.TclError:
             gone = True
-        if gone:                            # its window went with a rebuilt bar (R-20261019-FE24AB: 'bad window path
+        if gone:                            # its window went with a rebuilt bar (a report: 'bad window path
             self.top, self._open = None, False  # name ...!button.!toplevel'): made again
         if self.top is None:
             self.top = tk.Toplevel(self.button)
@@ -2273,3 +2273,40 @@ class ManyPick(ttk.Frame):
         for n, v in self.ticks.items():
             if v.get() != (n in now):
                 v.set(n in now)
+
+
+def run_pumped(widget, fn, *args):
+    """fn(*args) - work with no Tk in it - in a thread; meanwhile the window keeps drawing and answering (its input
+    held with 'tk busy': nothing can be clicked twice). Its result, or its error raised here. A window that is gone:
+    fn runs here (Recolour Preview and the report's Save zip on Medieval II left the window still for a minute)."""
+    import threading
+    import time
+    out = {}
+
+    def body():
+        try:
+            out["r"] = fn(*args)
+        except BaseException as e:          # raised here, in the window's thread
+            out["e"] = e
+    try:
+        top = widget.winfo_toplevel()
+        top.tk.call("tk", "busy", "hold", top)
+    except (tk.TclError, AttributeError):
+        return fn(*args)
+    th = threading.Thread(target=body, daemon=True)
+    th.start()
+    try:
+        while th.is_alive():
+            try:
+                top.update()
+            except tk.TclError:
+                pass
+            time.sleep(0.03)
+    finally:
+        try:
+            top.tk.call("tk", "busy", "forget", top)
+        except tk.TclError:
+            pass
+    if "e" in out:
+        raise out["e"]
+    return out.get("r")

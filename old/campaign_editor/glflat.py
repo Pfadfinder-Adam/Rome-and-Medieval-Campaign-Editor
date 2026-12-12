@@ -131,9 +131,11 @@ class FlatGL:
         self.line_prog = ctx.program(vertex_shader=VS, fragment_shader=FS)
         self.tex, self._pic_of, self.fbo, self.fbo_size = None, None, None, None
 
-    def set_picture(self, pic):
-        """The map's picture (PIL, RGB) onto the card - only when it is another picture than the one there."""
-        if pic is self._pic_of and self.tex is not None:
+    def set_picture(self, pic, version=0):
+        """The map's picture (PIL, RGB) onto the card - only when it is another picture than the one there, or the
+        same picture painted on since (version: the heights brush paints the heights picture in place)."""
+        if self._pic_of is not None and pic is self._pic_of[0] and version == self._pic_of[1] and \
+                self.tex is not None:
             return
         rgb = pic.convert("RGB")
         if self.tex is None or self.tex.size != rgb.size:
@@ -144,7 +146,7 @@ class FlatGL:
             self.tex.repeat_x = self.tex.repeat_y = False
         else:
             self.tex.write(rgb.tobytes())
-        self._pic_of = pic
+        self._pic_of = (pic, version)
 
     def frame(self, W, H, view, field, per_tile, rows):
         """The view (ox, oy, z, map width, map height in tiles) drawn W x H into self.fbo: the field, the picture, the

@@ -18,9 +18,13 @@ by reading the vanilla file back byte for byte:
 
 Vanilla Medieval II reads this file (M2EX too unless `model_battle_source text`, which reads
 descr_model_battle.txt). A faction with no texture entry in a model shows its units without their texture, so a
-new faction gets copies of its template's entries. Numbers are kept as the file writes them."""
+new faction gets copies of its template's entries. Numbers are kept as the file writes them, and so is the layout:
+the game parts the values by any run of spaces, tabs or line breaks, and modders lay the file out by hand (a model
+per line, a texture row per line) - every value written back keeps the spaces / line breaks before it, a model left
+as it was is written byte for byte, a new value (a new texture row) gets the spacing of its kind in that model."""
 
 import copy
+import difflib
 import os
 import re
 
@@ -37,6 +41,7 @@ class _Reader:
     def __init__(self, text):
         self.t, self.p = text, 0
         self.odd = []                # (where, string) of strings that start or end with a space: the count is wrong
+        self.toks = []               # (spacing before, the value as written) of every value read - the layout
 
     WS = " \t\r\n"
 
@@ -52,8 +57,9 @@ class _Reader:
         if e == p:
             raise ModelDBError("modeldb: a number expected at %d, the file ends there" % p)
         glued = self.GLUED.match(t, p, e)
-        if glued:                  # '0-1': the game reads numbers as a C++ stream does - 0, then -1 (report #180)
+        if glued:                  # '0-1': the game reads numbers as a C++ stream does - 0, then -1
             e = glued.end(1)
+        self.toks.append((t[self.p:p], t[p:e]))
         self.p = e
         return t[p:e]
 
@@ -72,6 +78,8 @@ class _Reader:
         characters (a path may hold spaces)."""
         n = self.int()
         t, p = self.t, self.p
+        if not n:
+            return ""                # its parting character: the spacing before the next value (any run is read)
         if t[p:p + 2] == "\r\n":
             p += 2
         elif p < len(t) and t[p] in self.WS:
@@ -81,6 +89,8 @@ class _Reader:
             raise ModelDBError("modeldb: a string runs past the end of the file")
         if s and (s[0] in self.WS or s[-1] in self.WS):
             self.odd.append((p, s))  # the game (Boost) reads it as wrongly: its count is not its length
+        gap, count = self.toks.pop()                    # the length and its string: one value of the layout
+        self.toks.append((gap, count + t[self.p:p + n]))
         self.p = p + n
         return s
 
@@ -93,6 +103,7 @@ class Model:
         self.name, self.scale = "", "1"
         self.lods, self.textures, self.attach, self.mounts, self.torch = [], [], [], [], []
         self.ci = {}                         # class info met in this model (the first one of the file)
+        self.laid = None                     # (kinds, values as read, [(spacing, value as written)]): its layout
 
     def factions(self):
         return [t[0] for t in self.textures]
@@ -108,15 +119,25 @@ class ModelDB:
         count = r.int()
         self.head = head
         self.model_ci = [r.tok(), r.tok()]
+        self.head_laid = list(r.toks)
         seen = set()
         self.models = []
+        self.gaps = {}                                # kind of value -> the spacing before the last one of the file
         for _ in range(count):
-            self.models.append(self._model(r, seen))
+            r.toks = []
+            m = self._model(r, seen)
+            vals = self._values(m)
+            if len(vals) == len(r.toks):
+                m.laid = ([k for k, _ in vals], [v for _, v in vals], r.toks)
+                self.gaps.update((k, g) for (k, _), (g, _) in zip(vals, r.toks) if g)
+            self.models.append(m)
+        self.head_read = self._head()
         self.odd = list(r.odd)
         # what follows the counted models: nothing in a file the game wrote. A modder who added models and left the
         # count at the top as it was has them here - the game reads only the counted ones (Boost stops at the
-        # count). Kept exactly as it is; the models found there are told (uncounted_note), never changed.
-        self.tail = text[r.p:] if text[r.p:].strip() else ""      # a line break at the end: written in the game's form
+        # count). Kept exactly as it is (a line break at the end too); the models found there are told
+        # (uncounted_note), never changed.
+        self.tail = text[r.p:]
         self.extra, self.extra_whole = [], True
         if self.tail.strip():
             r2, seen2 = _Reader(text), set(seen)
@@ -209,39 +230,55 @@ class ModelDB:
     def _s(s):
         return "%d %s" % (len(s), s)
 
-    def _write_model(self, m, out):
-        s, ci = self._s, m.ci
-        out += [s(m.name), m.scale]
-        out += ci.get("lodvec", [])
-        out.append(str(len(m.lods)))
-        out += ci.get("lod", [])
+    @classmethod
+    def _values(cls, m):
+        """[(kind, value)] of model m as the file writes them; the kind (what the value is) gives a new value the
+        spacing the file uses before its kind."""
+        s, ci, out = cls._s, m.ci, []
+        def add(kind, *vals):
+            out.extend((kind, v) for v in vals)
+        add("name", s(m.name))
+        add("scale", m.scale)
+        add("lodvec", *ci.get("lodvec", []))
+        add("lods", str(len(m.lods)))
+        add("lod", *ci.get("lod", []))
         for mesh, dist in m.lods:
-            out += [s(mesh), dist]
-        out += ci.get("texvec", [])
-        out.append(str(len(m.textures)))
+            add("mesh", s(mesh))
+            add("dist", dist)
+        add("texvec", *ci.get("texvec", []))
+        add("textures", str(len(m.textures)))
         tex_ci = ci.get("tex", []) if m.textures else []
-        out += tex_ci
+        add("tex", *tex_ci)
         for e in m.textures:
-            out += [s(x) for x in e]
-        out.append(str(len(m.attach)))
+            add("tex0", s(e[0]))
+            for i, x in enumerate(e[1:]):
+                add("tex%d" % (i + 1), s(x))
+        add("attach", str(len(m.attach)))
         if m.attach and not tex_ci:
-            out += ci.get("tex", [])
+            add("tex", *ci.get("tex", []))
         for e in m.attach:
-            out += [s(x) for x in e]
-        out += ci.get("mountvec", [])
-        out.append(str(len(m.mounts)))
+            add("att0", s(e[0]))
+            for i, x in enumerate(e[1:]):
+                add("att%d" % (i + 1), s(x))
+        add("mountvec", *ci.get("mountvec", []))
+        add("mounts", str(len(m.mounts)))
         if m.mounts:
-            out += ci.get("mount", [])
+            add("mount", *ci.get("mount", []))
         for mt in m.mounts:
-            out += [s(mt["type"]), s(mt["primary"]), s(mt["secondary"])]
-            out += ci.get("weapons", [])
-            out.append(str(len(mt["weapons"])))
-            out += [s(x) for x in mt["weapons"]]
-            out.append(str(len(mt["weapons2"])))
-            out += [s(x) for x in mt["weapons2"]]
-        out.append(m.torch[0])
-        out += ci.get("torch", [])
-        out += m.torch[1:]
+            add("mtype", s(mt["type"]))
+            add("mskel", s(mt["primary"]), s(mt["secondary"]))
+            add("weapons", *ci.get("weapons", []))
+            add("wcount", str(len(mt["weapons"])))
+            add("weapon", *[s(x) for x in mt["weapons"]])
+            add("wcount2", str(len(mt["weapons2"])))
+            add("weapon2", *[s(x) for x in mt["weapons2"]])
+        add("bone", m.torch[0])
+        add("torch", *ci.get("torch", []))
+        add("torchv", *m.torch[1:])
+        return out
+
+    def _write_model(self, m, out):
+        out += [v for _, v in self._values(m)]
 
     @classmethod
     def dump_models(cls, models):
@@ -251,11 +288,36 @@ class ModelDB:
             cls._write_model(cls, m, out)
         return out
 
+    def _laid_out(self, m):
+        """The text of model m with the spacing before each value: as read for what is unchanged (a model left as
+        it was: byte for byte), a changed value in its place keeps its spacing, a new one gets the spacing of its
+        kind (in this model, else in the file, else one space)."""
+        vals = self._values(m)
+        new = [v for _, v in vals]
+        kinds, old, laid = m.laid or ([], [], [])
+        if m.laid and new == old:
+            return "".join(g + w for g, w in laid)
+        gaps = dict(self.gaps)
+        gaps.update((k, g) for k, (g, _) in zip(kinds, laid) if g)
+        new_text = [v[:-1] if v == "0 " else v for v in new]        # an empty string: its count, then spacing
+        out = []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+            if op == "equal":                # no spacing ('0-1', read as 0 then -1) only after its own neighbour
+                out += [(g or (" " if k == i1 else "")) + w for k, (g, w) in enumerate(laid[i1:i2], i1)]
+            elif op == "replace" and i2 - i1 == j2 - j1:
+                out += [(laid[i1 + k][0] or " ") + new_text[j] for k, j in enumerate(range(j1, j2))]
+            elif op != "delete":
+                out += [gaps.get(vals[j][0], " ") + new_text[j] for j in range(j1, j2)]
+        return "".join(out)
+
+    def _head(self):
+        return [self._s("serialization::archive")] + self.head + [str(len(self.models))] + self.model_ci
+
     def dump(self):
-        out = [self._s("serialization::archive")] + self.head + [str(len(self.models))] + self.model_ci
-        for m in self.models:
-            self._write_model(m, out)
-        return " ".join(out) + self.tail             # what followed the counted models, as it was
+        """The file's text: its own layout kept (unchanged: byte for byte), what followed the counted models as
+        it was."""
+        out = [g + (w if v == r else v) for v, r, (g, w) in zip(self._head(), self.head_read, self.head_laid)]
+        return "".join(out) + "".join(self._laid_out(m) for m in self.models) + self.tail
 
     # ---- questions and changes ----
     def model(self, name):

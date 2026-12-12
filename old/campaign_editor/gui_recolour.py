@@ -80,11 +80,16 @@ class _Recolour(AutoKeep):
         self.faction = faction
         self.title("%s - %s" % (TITLE, faction) if not self.only else "Recolour %s - %s" % (
             os.path.basename(self.only), faction))
-        self.items = self._targets()
-        paths = [it for it in self.items if it["group"] != "symbols and banners" and not it["skip"]] or \
-            [it for it in self.items if not it["skip"]]
-        (self.source, self.source_of) = R.guess_source(self.mod, faction, paths, self.colours) if paths else \
-            (self.colours.get(faction, ((200, 0, 0), None)), faction)
+        def read(mod, camp, only, colours):
+            # every picture of the faction read (a minute on Medieval II): beside the window, which keeps answering
+            items = R.targets_of(mod, camp, faction, only)
+            paths = [it for it in items if it["group"] != "symbols and banners" and not it["skip"]] or \
+                [it for it in items if not it["skip"]]
+            return items, (R.guess_source(mod, faction, paths, colours) if paths else
+                           (colours.get(faction, ((200, 0, 0), None)), faction))
+        from .gui_util import run_pumped
+        self.items, (self.source, self.source_of) = run_pumped(self, read, self.mod, self.camp, self.only,
+                                                               self.colours)
         self.target = list(self.colours.get(faction, ((200, 0, 0), None)))
         if self.pending:
             self.title("%s - %s (made from %s's pictures, written when it is created)" % (
@@ -501,9 +506,13 @@ class _Recolour(AutoKeep):
         if not items:
             raise ValueError("Tick at least one picture.")
         plan = Plan(self.mod, "recolour", "recolour_%s" % self.faction, {})
-        self.status.configure(text="recolouring %d picture(s)..." % len(items))
-        self.update_idletasks()
-        done = R.plan_recolour(plan, items, self.source, self.target, self._from_of())
+        try:
+            self.status.configure(text="recolouring %d picture(s)..." % len(items))
+            self.update_idletasks()
+        except tk.TclError:     # a kept part of a page made again since (the mod loaded again): its words only
+            pass
+        from .gui_util import run_pumped           # the pictures beside the window: it keeps answering
+        done = run_pumped(self, R.plan_recolour, plan, items, self.source, self.target, self._from_of())
         now = R.colour_pair(self.colours.get(self.faction, (None, None)))
         if self.v_set.get() and not self.pending and R.colour_pair(self.target) != now:
             # the pictures and the faction's own colour lines move together (our rule: a change pulls along
@@ -585,7 +594,8 @@ class _Recolour(AutoKeep):
             self.mod = self.app.mod
             self._cache, self.edits = {}, {}
             self.colours = R.faction_colours(self.mod)
-            self.items = self._targets()
+            from .gui_util import run_pumped
+            self.items = run_pumped(self, R.targets_of, self.mod, self.camp, self.faction, self.only)
             self.source = list(target)
             self.v_from.set(self.faction if tuple(target) == tuple(self.colours.get(self.faction, ())) else CUSTOM)
             self._ak_busy = True

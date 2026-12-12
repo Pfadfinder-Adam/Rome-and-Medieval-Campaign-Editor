@@ -243,7 +243,7 @@ def _m2_folders(mod):
 
 class LooseAnim:
     """A man's animation kept as a loose .cas file (no pack holds it) read like Anim: Medieval II reads such files by
-    their path when no pack has them (anim_db load_anim_file - SS 6.3's mangonel crew, report R-20261018-D47E51), so
+    their path when no pack has them (anim_db load_anim_file - SS 6.3's mangonel crew), so
     View in 3D plays them too. The .cas skeleton's 'Scene Root' is left out; every bone's offset is kept (kind =
     bones)."""
 
@@ -310,8 +310,8 @@ def skeletons(mod, name="descr_skeleton.txt"):
     engines: descr_engine_skeleton.txt). Two skeletons named alike but for the letter case: the first one's (look
     one up with skeleton_anims, which tells them apart)."""
     out = {}
-    for k, v in _skeleton_table(mod, name).items():
-        out.setdefault(k.lower(), v)
+    for k, v in _table_of(mod, name).items():
+        out.setdefault(k.lower(), list(v))
     return out
 
 
@@ -319,38 +319,59 @@ def skeleton_anims(mod, skeleton, name="descr_skeleton.txt"):
     """[(what, file)] of one skeleton: the one of exactly this name, else one named alike in another letter case.
     The games tell names apart by their letter case (RESOURCE_ID: strcmp): Medieval II's own descr_skeleton.txt has
     the halberdier MTW2_Halberd_Primary and the halberd's MTW2_Halberd_primary - read as one, the man took the
-    halberd's two-bone base pose and stood in the T pose (report R-20261022-948516: 'the animations don't play')."""
-    table = _skeleton_table(mod, name)
+    halberd's two-bone base pose and stood in the T pose (a report: 'the animations don't play')."""
+    table = _table_of(mod, name)
     got = table.get(skeleton or "")
     if got is None:
         low = (skeleton or "").lower()
         got = next((v for k, v in table.items() if k.lower() == low), [])
-    return got
+    return list(got)
+
+
+_RE_TYPE = re.compile(r"type\s+(\S+)", re.I)
+_RE_PARENT = re.compile(r"parent\s+(\S+)", re.I)
+_RE_ANIM = re.compile(r"anim\s+(\S+)\s+(.+?\.cas)\b", re.I)
+_TABLES = {}                    # (path, the file's text): its table - Check asks it once per skeleton (a hundred)
 
 
 def _skeleton_table(mod, name):
     """{skeleton (as written): [(what, file)]} - skeletons()'s reading, the letter case kept."""
+    return {k: list(v) for k, v in _table_of(mod, name).items()}
+
+
+def _table_of(mod, name):
+    """_skeleton_table's reading, kept while the file's text stays the same (shared: never changed by a caller)."""
     path = mod.find(name)
-    own, parent = {}, {}
     if not path:
         return {}
     with open(path, "rb") as fh:
         text = fh.read().decode("latin-1")
+    key = (os.path.normcase(os.path.abspath(path)), text)
+    got = _TABLES.get(key)
+    if got is None:
+        if len(_TABLES) >= 8:
+            _TABLES.clear()
+        got = _TABLES[key] = _read_table(text)
+    return got
+
+
+def _read_table(text):
+    own, parent = {}, {}
     cur = None
     for line in text.splitlines():
         line = line.split(";", 1)[0].strip()
         if not line:
             continue
-        m = re.match(r"type\s+(\S+)", line, re.I)
+        m = _RE_TYPE.match(line)
         if m:
             cur = m.group(1)
             own.setdefault(cur, [])
             continue
-        m = re.match(r"parent\s+(\S+)", line, re.I)
+        m = _RE_PARENT.match(line)
         if m and cur is not None:
             parent[cur] = m.group(1)
             continue
-        m = re.match(r"anim\s+(\S+)\s+(.+?\.cas)\b", line, re.I)
+        m = _RE_ANIM.match(line)
         if m and cur is not None:
             own[cur].append((m.group(1), m.group(2).strip()))
     out = {}
@@ -367,9 +388,13 @@ def _skeleton_table(mod, name):
             return out[name]
         par = real(parent.get(name))
         lst = list(whole(par, seen + (name,))) if par is not None and par not in seen + (name,) else []
+        at_of = {}                                  # an animation's name (any case): its first place in lst
+        for i, (w, _) in enumerate(lst):
+            at_of.setdefault(w.lower(), i)
         for what, f in own.get(name, []):
-            at = next((i for i, (w, _) in enumerate(lst) if w.lower() == what.lower()), None)
+            at = at_of.get(what.lower())
             if at is None:
+                at_of[what.lower()] = len(lst)
                 lst.append((what, f))
             else:
                 lst[at] = (what, f)
@@ -614,7 +639,7 @@ def bone_mismatches(mod):
     if not bones:
         return []
     s = _anim_set(mod)
-    names = list(_skeleton_table(mod, "descr_skeleton.txt"))
+    names = list(_table_of(mod, "descr_skeleton.txt"))
     if s is not None:
         try:
             names += [n for n in s.skeletons() if n not in names]

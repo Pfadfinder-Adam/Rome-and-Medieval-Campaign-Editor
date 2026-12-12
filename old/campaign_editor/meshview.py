@@ -112,7 +112,7 @@ class Mesh:
         A man holding his primary weapon shows no secondary one (the game swaps them); secondary: he holds his
         second weapon (his model's second skeleton - a knight's sword) - the 'secondaryactive' parts instead of the
         'primaryactive' ones (both shown, his lance hung in the air beside the sword - the user). picks: {part name:
-        variant index} - a part chosen by hand (View in 3D's Face and parts, a modder's report R-20261020-4B454C), the
+        variant index} - a part chosen by hand (View in 3D's Face and parts, a modder's report), the
         rest by look."""
         picks = picks or {}
         parts = self.parts()
@@ -359,6 +359,9 @@ def _cas_string(d, p, text=True):
     return b, p + 4 + n
 
 
+UV_REACH = 32.0                 # the farthest a part's u v may reach (a texture repeated over it)
+
+
 def _cas_body(d, r, nbones):
     """The vertex data from r: 2-byte vertex and triangle counts, two flag bytes, [a bone per vertex], positions,
     normals, triangles, [a few bytes], texture u v. None unless the normals are unit long (the check that the
@@ -379,12 +382,13 @@ def _cas_body(d, r, nbones):
                 continue
             q += 4 * nv
         # a rigid part may keep 4 more bytes a vertex before its normals: the layout whose normals are unit long
-        # the most wins, at least 0.8 of them (HLR's heads keep a few that are not - barb_body: 62 of 69; at 0.9
-        # the whole head was dropped and the men stood faceless - a tester)
+        # the most wins, at least half of them (HLR's heads keep a few that are not - barb_body: 62 of 69; at 0.9
+        # the whole head was dropped and the men stood faceless - a tester; at 0.8 shields, weapons and banner poles
+        # of some models were dropped, and the siege engines' parts)
         score = {e: sum(abs(x * x + y * y + z * z - 1) < 0.05 for x, y, z in struct.iter_unpack(
             "<3f", d[q + 12 * nv + e:q + 24 * nv + e])) for e in (0, 4 * nv) if q + 24 * nv + e + 6 * nt + 8 * nv <= len(d)}
         extra = max(score, key=lambda e: (score[e], -e)) if score else None
-        if extra is not None and score[extra] < 0.8 * nv:
+        if extra is not None and score[extra] < 0.5 * nv:
             extra = None
         if extra is None:
             continue
@@ -396,12 +400,15 @@ def _cas_body(d, r, nbones):
         if max(tris) >= nv:
             continue
         q += 6 * nt
-        for gap in (4, 0, 8, 12, 16):                # u v after a 4-byte 0 in the vanilla files
-            if q + gap + 8 * nv > len(d):
-                continue
-            uv = list(struct.iter_unpack("<2f", d[q + gap:q + gap + 8 * nv]))
-            if all(math.isfinite(a) and -4 < a < 4 for v in uv for a in v) and len(set(uv)) > min(2, nv - 1):
-                return vb, pos, tris, uv, q + gap + 8 * nv
+        # u v after a 4-byte 0 in the vanilla files; a texture repeated many times over a part (a siege tower's
+        # planks, a tower's walls) reaches past 4: tried after the usual reach
+        for reach in (4.0, UV_REACH):
+            for gap in (4, 0, 8, 12, 16):
+                if q + gap + 8 * nv > len(d):
+                    continue
+                uv = list(struct.iter_unpack("<2f", d[q + gap:q + gap + 8 * nv]))
+                if all(math.isfinite(a) and -reach < a < reach for v in uv for a in v) and len(set(uv)) > min(2, nv - 1):
+                    return vb, pos, tris, uv, q + gap + 8 * nv
     return None
 
 
@@ -425,7 +432,7 @@ def _cas_part(d, p, nbones):
         body = _cas_body(d, q, nbones)
         if body:
             return (name, 0, None) + body
-        for floats in (7, 6):
+        for floats in (7, 6, 0):                      # 0: the bone it hangs on and straight its points
             r = q + 4 + 4 * floats
             if r > len(d):
                 continue
@@ -463,7 +470,7 @@ def shield_slots(mesh):
     def shield(nm):
         flat = nm.lower().replace("_", "")
         # the game's own meshes give the third weapon slot the shield's names too (bone_weapon03 = bone_shield);
-        # a mod naming it only bone_weapon_group03 (report #293) means the same slot
+        # a mod naming it only bone_weapon_group03 means the same slot
         return "shield" in flat or flat.endswith(("weapon03", "weapongroup03"))
     return {k for k, nms in names.items() if any(shield(nm) for nm in nms)}
 
@@ -492,7 +499,7 @@ class Pose:
         """The offsets at the model's own size: a .cas is posed on its own bones, at full size, and made smaller
         after (descr_model_strat.txt's scale, as the engine opens it). The pack keeps strat_named_with_army's moves
         at 0.7 - taken as they were, every bone stood 0.7 of its length from its parent and the figure was pressed
-        together: short legs, the arms in the shoulders (R-20261024-95E302, EB II)."""
+        together: short legs, the arms in the shoulders (a report, EB II)."""
         k = float(self.scale or 1.0)
         if abs(k - 1.0) < 1e-3:
             return self
@@ -567,21 +574,33 @@ def cas_skeleton(data):
         raise MeshError("not a Rome model (too short)")
     root = data.find(b"Scene Root\x00")
     if root < 8:
+        root = data.find(b"Scene_Root\x00")           # some models write the name with an underscore
+    if root < 8:
         raise MeshError("not a Rome model (no skeleton)")
     # before the bone records: the frame count and the frame times; before those each bone's parent, and before
     # those the bone count (at byte 50, or 49 in the 3.02 files - found from the end, not the start)
-    at = next((root - 8 - 4 * n for n in range(0, 5000)
-               if root - 8 - 4 * n >= 0 and struct.unpack_from("<I", data, root - 8 - 4 * n)[0] == n), None)
-    def fits(n):          # the count's byte just before the parents (1 or 2 bytes before), every parent earlier
-        if at is None or at - 4 * n - 2 < 0 or n not in (data[at - 4 * n - 1], data[at - 4 * n - 2]):
+
+    def fits(at, n):      # the count's byte just before the parents (1 or 2 bytes before), every parent earlier
+        if at - 4 * n - 2 < 0 or n not in (data[at - 4 * n - 1], data[at - 4 * n - 2]):
             return False
         ps = struct.unpack_from("<%dI" % n, data, at - 4 * n)
         return all(ps[i] < i for i in range(1, n))
-    nb = next((n for n in range(1, 201) if fits(n)), None)
+    # the frame count is the first number counting back that matches - unless no bone count fits before it (a frame
+    # time that happens to equal its place: the search goes on to the next one)
+    at, nb = None, None
+    for k in range(0, 5000):
+        cand = root - 8 - 4 * k
+        if cand < 0:
+            break
+        if struct.unpack_from("<I", data, cand)[0] == k:
+            nb = next((n for n in range(1, 201) if fits(cand, n)), None)
+            if nb:
+                at = cand
+                break
     if not nb:
         raise MeshError("the model's bone count does not look right")
     parents = struct.unpack_from("<%dI" % nb, data, at - 4 * nb)
-    p, bones, names = root - 4, [], []
+    p, bones, names, empty_texts = root - 4, [], [], False
     for _ in range(nb):
         s = _cas_string(data, p)
         if not s or s[1] + 20 > len(data):
@@ -599,9 +618,16 @@ def cas_skeleton(data):
         if not _cas_string(data, p) and p + 4 <= len(data):
             # the properties text straight after the record (no flag byte before it: a trebuchet's arm)
             n = struct.unpack_from("<I", data, p)[0]
-            if 80 < n < 4000 and p + 4 + n <= len(data) and b" = " in data[p + 4:p + 4 + n] and all(
-                    32 <= c < 127 or c in (9, 10, 13, 0) for c in data[p + 4:p + 4 + n]):
+            text = data[p + 4:p + 4 + n]
+            if 80 < n < 4000 and p + 4 + n <= len(data) and (b" = " in text or b":\t" in text) and all(
+                    32 <= c < 127 or c in (9, 10, 13, 0) for c in text):
                 p += 4 + n
+        if not _cas_string(data, p) and p + 4 <= len(data) and struct.unpack_from("<I", data, p)[0] == 0 and (
+                _cas_string(data, p + 4) or (len(names) == nb and empty_texts)):
+            # an empty text (4 zero bytes) after each record (some Barbarian Invasion men): the next bone's name
+            # after it - after the last bone, when the others had one too
+            p += 4
+            empty_texts = True
     base = p
     # the places at rest after the last key of any bone (two bones with the same offset: the one with keys counts -
     # a bombard's 'moving' read its balls' keys as the rest)
@@ -705,14 +731,17 @@ class _Rig:
                 s0 = lhand if b0 in shields else (s1 if s1 else rhand)
             if s1 is None:
                 s1 = s0
-            if w0 <= 0 and w1 <= 0:             # no weights (a shield, a quiver): all on its bone
+            # as the game skins (its vertex shader): only the FIRST weight is read - the turns blend w0 / 1 - w0, the
+            # first bone's shift is added whole. A modder's re-export writing a quiver 0 / 1 (vanilla: 0 / 0, one
+            # bone) is all on the second bone's turn and the first one's place in the game; read as w0 + w1 it
+            # collapsed to a point in every animation.
+            w0 = min(1.0, max(w0, 0.0))
+            if s1 == s0:
                 w0 = 1.0
-            w0, w1 = max(w0, 0.0), (0.0 if s1 == s0 else max(w1, 0.0))
-            tw = (w0 + w1) or 1.0
             i0.append(s0)
             i1.append(s1)
-            p0.append(w0 / tw)
-            p1.append(w1 / tw)
+            p0.append(w0)
+            p1.append(1.0 - w0)
         self.i0, self.i1, self.p0, self.p1 = i0, i1, p0, p1
 
 
@@ -788,9 +817,10 @@ def pose_mesh(mesh, pose, skel, attached=()):
                             a[6] * x + a[7] * y + a[8] * z + a[11]))
                 continue
             c = table[s1]
-            out.append((p * (a[0] * x + a[1] * y + a[2] * z + a[9]) + r * (c[0] * x + c[1] * y + c[2] * z + c[9]),
-                        p * (a[3] * x + a[4] * y + a[5] * z + a[10]) + r * (c[3] * x + c[4] * y + c[5] * z + c[10]),
-                        p * (a[6] * x + a[7] * y + a[8] * z + a[11]) + r * (c[6] * x + c[7] * y + c[8] * z + c[11])))
+            # the turns blend by the shares, the shift is the first bone's whole (the game's skin)
+            out.append((p * (a[0] * x + a[1] * y + a[2] * z) + r * (c[0] * x + c[1] * y + c[2] * z) + a[9],
+                        p * (a[3] * x + a[4] * y + a[5] * z) + r * (c[3] * x + c[4] * y + c[5] * z) + a[10],
+                        p * (a[6] * x + a[7] * y + a[8] * z) + r * (c[6] * x + c[7] * y + c[8] * z) + a[11]))
     m = Mesh(mesh.groups, out, mesh.uvs)
     m.one_texture, m.texture_ref, m.skin, m.parents = mesh.one_texture, mesh.texture_ref, mesh.skin, mesh.parents
     m.bone_names, m.bone_aliases = mesh.bone_names, getattr(mesh, "bone_aliases", {})

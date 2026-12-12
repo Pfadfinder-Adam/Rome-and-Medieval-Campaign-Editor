@@ -161,8 +161,8 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(why + "; Load offers to put it right")
     from .strat import headers_out_of_order
     for n, _ in headers_out_of_order(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))):
-        bad("%s: its first lines in descr_strat.txt are out of the games' order (denari before superfaction / "
-            "ai_label...) - the game starts it without its towns; Load offers to put them in order" % n)
+        bad("%s: its first lines in descr_strat.txt are out of the games' order (e.g. denari before ai_label, "
+            "or superfaction before dead_until_resurrected) - the game starts it without its towns; Load offers to put them in order" % n)
     from .strat import event_lines, faction_option_words, unlisted_factions
     from .strat import settlement_order_problems
     from .limits import engine_of as _eng
@@ -183,6 +183,12 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad("%s: its block in descr_strat.txt is in none of the playable / unlockable / nonplayable lists at the "
             "file's top - the game stops at the start ('Faction %s not listed in playable/nonplayable header section.'); add it "
             "to one of the lists (Edit faction: tick Playable)" % (n, n))
+    for why in faction_block_problems(s):
+        bad(why)
+    for why in faction_name_key_problems(mod):
+        bad(why)
+    for why in export_buildings_key_problems(mod, eng):
+        bad(why)
     from .strat import undiscovered_playable
     for n in undiscovered_playable(s):
         # M2EX logs it and leaves the faction discovered - the tester saw the plain game's
@@ -221,9 +227,10 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         core_known = known_buildings(mod)
     except Exception:
         core_known = {}
+    strat_lines = strat_f.texts()                   # once: a big map has hundreds of towns
     for fb in s.factions:
         for st in fb.settlements:
-            lines = [l.rstrip("\r\n") for l in strat_f.texts()[st.start:st.end]]
+            lines = [l.rstrip("\r\n") for l in strat_lines[st.start:st.end]]
             why = pop_problem(population_of(lines), settlement_info(lines)[0], settlement_kind(lines) == "castle",
                               mod)
             if why and not logged("%s (%s): %s" % (st.region, fb.name, why), "the population set to the level's own"):
@@ -239,7 +246,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     from .family import children_order_problems, read as read_family, records_too_old
     for fb in s.factions:                           # children oldest first, as the games want them
         try:
-            wrong = children_order_problems(read_family(strat_f, fb.name))
+            wrong = children_order_problems(read_family(strat_f, fb.name, s))
         except Exception:
             continue
         for father, younger, older in wrong[:3]:
@@ -249,7 +256,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     ages = child_ages(mod)
     for fb in s.factions:                           # records the game leaves out of the family tree
         try:
-            gone = dropped_records(read_family(strat_f, fb.name), ages)
+            gone = dropped_records(read_family(strat_f, fb.name, s), ages)
         except Exception:
             continue
         for name, why in gone[:5]:
@@ -285,7 +292,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         if most_allowed is not None:
             for fb in s.factions:
                 try:
-                    tree = FM.read(strat_f, fb.name)["tree"]
+                    tree = FM.read(strat_f, fb.name, s)["tree"]
                 except Exception:
                     continue
                 for father, wife, kids in tree:
@@ -309,14 +316,11 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     types = {u.type for u in units}
     say("UNITS: %d in export_descr_unit.txt (%d mercenaries, %d ships)" % (
         len(units), sum(u.mercenary for u in units), sum(u.category == "ship" for u in units)))
-    no_owner = [u.type for u in units if not u.ownership]
-    if no_owner:
-        # not an error in any of the games: 'Ownership missing from unit type '%s'. using all.' (RomeTW.exe,
-        # medieval2.exe, REX, M2EX) - every faction may have it
-        say("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
-            "missing ... using all'), e.g. %s" % (len(no_owner), ", ".join(no_owner[:3])))
     from .units import edu_problems, officers_over
     from .limits import engine_of, game_kind
+    no_owner = no_ownership_words([u.type for u in units if not u.ownership], engine_of(mod))
+    if no_owner:
+        (bad if no_owner[0] else say)(no_owner[1])
     from .units import projectile_names, unit_card
     from .models import mount_classes
     unit_problems = edu_problems(mod.load(mod.file("edu")).texts(), facs, game_kind(mod), engine_of(mod),
@@ -325,11 +329,13 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(m)
     if len(unit_problems) > 12:
         bad("... and %d more export_descr_unit.txt problem(s) of the same kinds (the game stops at the start on each)" % (len(unit_problems) - 12))
-    if engine_of(mod):                              # REX / M2EX keep 3 officers and ignore the rest
-        many = officers_over(mod.load(mod.file("edu")).texts())
+    if engine_of(mod):                              # REX keeps 9 officers, M2EX 3, the rest ignored
+        from .limits import officers_kept
+        kept = officers_kept(mod)
+        many = officers_over(mod.load(mod.file("edu")).texts(), kept)
         if many:
-            say("    note: %d unit(s) with more than 3 officer lines - %s keeps the first 3 and ignores the rest "
-                "(a log line, no stop), e.g. %s" % (len(many), engine_of(mod)[:-4], ", ".join(many[:3])))
+            say("    note: %d unit(s) with more than %d officer lines - %s keeps the first %d and ignores the rest "
+                "(a log line, no stop), e.g. %s" % (len(many), kept, engine_of(mod)[:-4], kept, ", ".join(many[:3])))
     no_card = [u.type for u in units if u.category != "non_combatant" and not unit_card(mod, u)]
     if no_card:                                     # not a crash: logs/missing_images.txt + the generic card
         say("    note: %d unit(s) without a card of their own - the game shows its generic card (and lists them in "
@@ -411,7 +417,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
                     % (st.region, fb.name, ", ".join(pb)))
     # Medieval II: one guild building a town (the engine stops at the campaign's start: 'Adding guild building to
     # settlement buildings list, but there is already a guild building here!' - the
-    # log of report R-20261018-DE4EAB); a guild's building is named in export_descr_guilds.txt
+    # log of a report); a guild's building is named in export_descr_guilds.txt
     guilds = guild_buildings(mod)
     if guilds:
         for fb in s.factions:
@@ -484,7 +490,7 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     step("characters...")
     nchar = sum(len(fb.characters) for fb in s.factions)
     say("CHARACTERS: %d in descr_strat.txt" % nchar)
-    for n in characters_after_tree(s):
+    for n in characters_after_tree(s, game_kind(mod) == "medieval2"):    # Medieval II reads them mixed
         bad("%s: a character stands after the family tree lines - the game crashes" % n)
     from .strat import empty_armies, stray_units
     for _, a in stray_units(s):
@@ -607,9 +613,14 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
             bad("map_features.tga: %d more river piece(s) like that" % (len(broken) - 8))
         squares = [s for s in shapes if s[0] == "square"]
         loops = [s for s in shapes if s[0] == "loop"]
+        for _, x, y, n in [s for s in shapes if s[0] == "ring"][:8]:
+            bad("map_features.tga: the river at %d, %d (%d tile(s)) closes into a ring with no river source on it - "
+                "the game walks such a ring for ever and closes without a word while it builds the map; open it by "
+                "one tile or put a river source on it (Terrain editor, Rivers)" % (x, y, n))
         if squares:
-            say("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides say "
-                "the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
+            from .limits import game_kind as _gk
+            fault, words = river_square_words(squares, _gk(mod))
+            (bad if fault else say)(words)
         if loops:
             say("    note: map_features.tga: %d river(s) rejoining themselves round land (first at %d, %d) - the "
                 "guides warn of it, yet HLR runs with 6" % (len(loops), loops[0][1], loops[0][2]))
@@ -715,7 +726,7 @@ def guild_buildings(mod):
 
 def level_rule_problems(rules):
     """Medieval II's descr_campaign_db.xml rules naming a settlement level (siege_gear_required_for_castle_level...)
-    with a word the game does not know - it stops at its start (report #412: 'Unknown settlement level :
+    with a word the game does not know - it stops at its start (a report: 'Unknown settlement level :
     motte_and_bailey'; the game spells it moot_and_bailey there)."""
     from .campaignrules import level_problem
     out = []
@@ -723,14 +734,14 @@ def level_rule_problems(rules):
         why = level_problem(r, r.value)
         if why:
             out.append("descr_campaign_db.xml: %s '%s' is %s - the game says 'Unknown settlement level' at its start "
-                       "and leaves that rule unset (a mod's moat_and_bailey: it went on, R-20261023-D68B3A); pick one "
+                       "and leaves that rule unset (a mod's moat_and_bailey: it went on); pick one "
                        "in Campaign rules" % (r.key, r.value, why))
     return out
 
 
 def ai_label_problems(mod, strat_f):
     """Medieval II: a faction's `ai_label` in descr_strat.txt that descr_campaign_ai_db.xml has no
-    <faction_ai_label name=...> for (report #180: M2EX stopped at the campaign's start with 'Could not link faction
+    <faction_ai_label name=...> for (a report: M2EX stopped at the campaign's start with 'Could not link faction
     ... to AI label greek': a crash on that faction's turn). [] when the file is not found."""
     import re
     from .campaignrules import game_data
@@ -760,16 +771,14 @@ def ai_label_problems(mod, strat_f):
 
 
 def skeleton_problems(mod):
-    """[(model, [skeletons])] of descr_model_battle.txt naming a skeleton descr_skeleton.txt lacks - the game stops
-    at the start: "Unable to find skeleton '...'" (a report: models brought from a mod with animations of its
-    own). [] when no descr_skeleton.txt is read. Names compared EXACTLY, letter case too: the engine finds a
-    skeleton by its RESOURCE_ID (report R-20261022-948516)."""
-    from .animations import _skeleton_table
-    from .animpacks import loaded_set
+    """[(model, [skeletons])] of descr_model_battle.txt naming a skeleton the game does not load for this mod - the
+    game stops at the start: "Unable to find skeleton '...'" (models brought from a mod with animations of its
+    own). The game reads ONE route (packs.known_skeletons): the animation set when one loads - then
+    descr_skeleton.txt is not read -, else descr_skeleton.txt, with descr_skeleton_ex.txt on top. [] when none is
+    read. Names compared EXACTLY, letter case too: the engine finds a skeleton by its RESOURCE_ID."""
     from .models import TEXT_FILE
-    from .packs import _block_lines, type_blocks
-    loaded = loaded_set(mod)
-    known = set(_skeleton_table(mod, "descr_skeleton.txt")) | (set(loaded.skeletons()) if loaded else set())
+    from .packs import _block_lines, known_skeletons, type_blocks
+    known = known_skeletons(mod, exact=True)
     path = mod.find(TEXT_FILE)
     if not known or not path:
         return []
@@ -892,7 +901,8 @@ def building_tree_problems(mod):
     """[message] on the shape of export_descr_buildings.txt, each with its line: a chain named twice, a chain without
     levels, a level the 'levels' line names but no block holds, an 'upgrades' naming no level of its chain, a
     convert_to naming no chain (Medieval II) or no level of it, a 'building_present(_min_level)' naming no chain or
-    no level of it."""
+    no level of it - after 'not' too: the game looks every named chain / level up as it loads the file, negated or
+    not, and refuses the whole file when one is missing (it stops at loading)."""
     import re
     if not mod.file("edb"):
         return []
@@ -933,6 +943,7 @@ def building_tree_problems(mod):
                     words = words[:words.index("requires")]
                 upgrades.extend((n, cur, w) for w in words)
         # level names may hold '+' / '-' (HLR's granary: grain+1 .. grain+4)
+        # 'not building_present X' too: the game looks X up whether the condition is negated or not
         for m in re.finditer(r"\bbuilding_present_min_level\s+([\w+\-]+)\s+([\w+\-]+)|\bbuilding_present\s+([\w+\-]+)",
                              code):
             presents.append((n, m.group(1) or m.group(3), m.group(2)))
@@ -965,10 +976,12 @@ def building_tree_problems(mod):
     for n, c, lv in presents:
         if c not in chains:
             out.append("export_descr_buildings.txt line %d: a requirement names the building '%s', which does not "
-                       "exist - it can never be met" % (n, c))
+                       "exist - the game stops at loading ('unrecognised building name'), with 'not' before it too; "
+                       "take the condition out or name a building that exists" % (n, c))
         elif lv and lv not in chains[c]:
             out.append("export_descr_buildings.txt line %d: a requirement names the level '%s' of '%s', which it does "
-                       "not have - it can never be met" % (n, lv, c))
+                       "not have - the game stops at loading ('unrecognised building level'), with 'not' before it "
+                       "too; take the condition out or name a level it has" % (n, lv, c))
     return out
 
 
@@ -985,9 +998,9 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     """[(message, fault)] - the counts against the game's limits: factions against the engine's own
     max_factions (limits.faction_limit), the rest against the original exe's hard limits
     (limits.HARD_LIMITS). Over a limit is a fault on the original exe; with REX / M2EX beside the data only what
-    the engine keeps is said: officers 3, rebel unit types 20, stacks 20
+    the engine keeps is said: officers 3 (REX 9), rebel unit types 20, stacks 20
     / 40 - the rest grows."""
-    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind
+    from .limits import HARD_LIMITS, LIMIT_WORDS, faction_limit, game_kind, officers_kept
     kind = game_kind(mod)
     hard = HARD_LIMITS.get(kind, {})
     lim = faction_limit(mod)
@@ -999,8 +1012,8 @@ def engine_limits(mod, campaign, regions, units, blds, img):
     if engine:                  # REX / M2EX: what the engine lifts grows; what it keeps is said
         out = [("LIMITS with %s beside the game: regions, map size, units, religions, building "
                 "chains, levels, hidden resources - no limit; max_factions follows the factions on every Apply. "
-                "Kept: 3 officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
-                "stacks of 20 (40 with the Army Size option)" % engine[:-4], False)]
+                "Kept: %d officers per unit and 20 unit types per rebel type (the rest ignored, a log line), "
+                "stacks of 20 (40 with the Army Size option)" % (engine[:-4], officers_kept(mod)), False)]
         big = big_stacks(mod, campaign)
         if big:
             how = ("Options > Game Settings > Army Size = 40 units, before a NEW campaign" if kind != "rome" else
@@ -1224,7 +1237,7 @@ def town_ring_problems(mod, campaign):
 
 
 def port_sea_problems(mod, campaign):
-    """Ports with no sea on any of their four sides (report #181, Medieval II with M2EX: two ports dragged, then their
+    """Ports with no sea on any of their four sides (a report, Medieval II with M2EX: two ports dragged, then their
     land painted round them - 'Port at region 8 ... has no sea-adjacent dock - rejecting port', and the campaign
     crashed as it started). Every port of both games' own campaigns and HLR's 314 touch the sea by a side."""
     from .mapedit import ports
@@ -1242,7 +1255,7 @@ def town_tile_problems(mod, campaign):
     """Towns on a tile the game puts no town on (mountains, dense forest, a river, ford or cliff - its
     is_settlement_placement_on_a_valid_tile): it skips the region ('invalid tile ... skipping region'), the land has
     no town and no owner, and Medieval II with M2EX crashed as the campaign started, in the AI's look at the
-    neighbours (report R-20261023-D68B3A, two new regions' towns on mountains). The vanilla maps and HLR: none."""
+    neighbours (a report, two new regions' towns on mountains). The vanilla maps and HLR: none."""
     out = []
     for r, xy in sorted(mod.city_tiles(campaign).items()):
         why = mod.land_problem(campaign, tuple(xy))
@@ -1252,7 +1265,7 @@ def town_tile_problems(mod, campaign):
                        % (r, xy[0], xy[1], "a river, ford or cliff" if why.startswith("a river") else why, r))
     # a region descr_strat.txt has no town for: the game puts its rebel village on the town tile only when no army or
     # agent of a faction stands there (PLACEMENT_BLOCKED by
-    # an enemy of the rebels) - else it skips the region the same way (R-20261025-1B9504: Korosten and Rivne skipped,
+    # an enemy of the rebels) - else it skips the region the same way (a report: Korosten and Rivne skipped,
     # the crash came once galitzia was given the towns next to them)
     from .strat import Strat
     p = mod.campaign_file(campaign, "descr_strat.txt")
@@ -1369,79 +1382,92 @@ def _data_file(mod, name):
     return mod.find(name)
 
 
-def rehearse(data, campaign, step=None):
+def rehearse(data, campaign, step=None, workers=None):
     """For every faction: an edit (take the nearest rebel town with a garrison,
     add an army, a spy and a fleet) and a new faction cloned from it - all in
-    memory - then the file checks. [(faction, what went wrong)]."""
-    from .build import build
-    from .edit import edit, read_faction
+    memory - then the file checks. [(faction, what went wrong)]. The factions are rehearsed side by side on the
+    computer's cores (workers: how many processes, None for one per core); the result is the same as one after
+    another."""
+    from .cores import run_all
     from .moddata import ModData
-    from .units import faction_units
     base = ModData(data)
     s0 = Strat(base.load(base.campaign_file(campaign, "descr_strat.txt")))
     owners, tiles = s0.owners(), base.city_tiles(campaign)
     rebels = [r for r, o in owners.items() if o == "slave" and tiles.get(r)]
     armies0 = {c.xy for fb in s0.factions for c in fb.characters if c.xy and _has_army(s0.lines[c.start:c.end])}
-    fails = []
     facs = [fb.name for fb in s0.factions if fb.name != "slave"]
-    for n, fac in enumerate(facs, 1):
+
+    def said(i):
         if step:
-            step("rehearsing %s (%d/%d)..." % (fac, n, len(facs)))
-        try:
-            mod = ModData(data)
-            now = read_faction(mod, campaign, fac)
-            if not now["regions"]:
-                continue
-            cap = tiles.get(now["regions"][0])
-            units = [u.type for u in faction_units(mod, fac)][:3]
-            ships = [u.type for u in faction_units(mod, fac, ships=True, mercs=True)][:2]
-            from .strat import faction_names
-            from .strat import first_names
-            pool_names = first_names(mod.name_pool(fac), "general") or ["X"]
-            used_names = set(faction_names(Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))), fac))
-            free = [n for n in pool_names if n not in used_names] or pool_names
-            first = free[0]
-            spare = (free[1:] + free)[:2]           # the rehearsal's spy and fleet: names of their own
-            take = sorted(rebels, key=lambda r: abs(tiles[r][0] - cap[0]) + abs(tiles[r][1] - cap[1]))[:1] if cap else []
-            land = sea = None
-            if cap:
-                for d in range(2, 12):
-                    for dx in range(-d, d + 1):
-                        for dy in (-d, d):
-                            xy = (cap[0] + dx, cap[1] + dy)
-                            if land is None and not mod.tile_problem(campaign, xy, "general", True,
-                                                                     armies0 | set(tiles.values())):
-                                land = xy
-                            if sea is None and ships and not mod.tile_problem(campaign, xy, "admiral", True, set()):
-                                sea = xy
-                    if land and (sea or not ships):
-                        break
-            chars = []
-            if land and units:
-                chars.append({"kind": "army", "name": first, "age": 30, "units": units, "xy": land})
-            if cap:
-                chars.append({"kind": "spy", "name": spare[0], "age": 25, "units": [], "xy": cap})
-            if sea:
-                chars.append({"kind": "fleet", "name": spare[1], "age": 30, "units": ships, "xy": sea})
-            plan = edit(mod, campaign, fac, {"take": take, "garrisons": {r: units[:2] for r in take if units},
-                                             "characters": chars})
-            _file_checks(plan, mod, campaign, fac, "edit", fails)
-            mod = ModData(data)
-            plan = build(mod, campaign, fac, "zzcheck", {
-                "display_name": "Check", "short_name": "Check", "adjective": "Check", "copy_art": False,
-                "raise_faction_limit": True,                  # in memory only: a full campaign still rehearses
-                "start": {"regions": now["regions"][:1] + take, "leader": {"name": first}}})
-            _file_checks(plan, mod, campaign, fac, "new faction", fails)
-        except ValueError as e:
-            fails.append((fac, "refused: %s" % e))
-        except Exception as e:
-            fails.append((fac, "%s: %s | %s" % (type(e).__name__, e, traceback.format_exc().splitlines()[-2].strip())))
+            step("rehearsing %s (%d/%d)..." % (facs[i], i + 1, len(facs)))
+    got = run_all(_rehearse_one, [(data, campaign, fac, rebels, tiles, armies0) for fac in facs], workers, said)
+    return [x for one in got for x in one]
+
+
+def _rehearse_one(data, campaign, fac, rebels, tiles, armies0):
+    """rehearse's work for one faction: its [(faction, what went wrong)] (run in a process of its own)."""
+    from .build import build
+    from .edit import edit, read_faction
+    from .moddata import ModData
+    from .units import faction_units
+    fails = []
+    try:
+        mod = ModData(data)
+        now = read_faction(mod, campaign, fac)
+        if not now["regions"]:
+            return fails
+        cap = tiles.get(now["regions"][0])
+        units = [u.type for u in faction_units(mod, fac)][:3]
+        ships = [u.type for u in faction_units(mod, fac, ships=True, mercs=True)][:2]
+        from .strat import faction_names
+        from .strat import first_names
+        pool_names = first_names(mod.name_pool(fac), "general") or ["X"]
+        used_names = set(faction_names(Strat(mod.load(mod.campaign_file(campaign, "descr_strat.txt"))), fac))
+        free = [n for n in pool_names if n not in used_names] or pool_names
+        first = free[0]
+        spare = (free[1:] + free)[:2]           # the rehearsal's spy and fleet: names of their own
+        take = sorted(rebels, key=lambda r: abs(tiles[r][0] - cap[0]) + abs(tiles[r][1] - cap[1]))[:1] if cap else []
+        land = sea = None
+        if cap:
+            for d in range(2, 12):
+                for dx in range(-d, d + 1):
+                    for dy in (-d, d):
+                        xy = (cap[0] + dx, cap[1] + dy)
+                        if land is None and not mod.tile_problem(campaign, xy, "general", True,
+                                                                 armies0 | set(tiles.values())):
+                            land = xy
+                        if sea is None and ships and not mod.tile_problem(campaign, xy, "admiral", True, set()):
+                            sea = xy
+                if land and (sea or not ships):
+                    break
+        chars = []
+        if land and units:
+            chars.append({"kind": "army", "name": first, "age": 30, "units": units, "xy": land})
+        if cap:
+            chars.append({"kind": "spy", "name": spare[0], "age": 25, "units": [], "xy": cap})
+        if sea:
+            chars.append({"kind": "fleet", "name": spare[1], "age": 30, "units": ships, "xy": sea})
+        plan = edit(mod, campaign, fac, {"take": take, "garrisons": {r: units[:2] for r in take if units},
+                                         "characters": chars})
+        _file_checks(plan, mod, campaign, fac, "edit", fails)
+        mod = ModData(data)
+        plan = build(mod, campaign, fac, "zzcheck", {
+            "display_name": "Check", "short_name": "Check", "adjective": "Check", "copy_art": False,
+            "raise_faction_limit": True,                  # in memory only: a full campaign still rehearses
+            "start": {"regions": now["regions"][:1] + take, "leader": {"name": first}}})
+        _file_checks(plan, mod, campaign, fac, "new faction", fails)
+    except ValueError as e:
+        fails.append((fac, "refused: %s" % e))
+    except Exception as e:
+        fails.append((fac, "%s: %s | %s" % (type(e).__name__, e, traceback.format_exc().splitlines()[-2].strip())))
     return fails
 
 
 def _file_checks(plan, mod, campaign, fac, what, fails):
     s = Strat(plan.files[mod.campaign_file(campaign, "descr_strat.txt")])
-    msgs = ["internal: character after the family tree of %s" % n for n in characters_after_tree(s)]
+    from .limits import game_kind
+    msgs = ["internal: character after the family tree of %s" % n
+            for n in characters_after_tree(s, game_kind(mod) == "medieval2")]
     seen = set()
     for fb in s.factions:
         for st in fb.settlements:
@@ -1505,8 +1531,96 @@ def mod_summary(mod, campaign=None):
     return "\n".join(out)
 
 
+def faction_block_problems(s):
+    """[message] for a faction offered to play (playable / unlockable list of descr_strat.txt, s a Strat) that has
+    no faction block in the file: the start screen offers it and the game crashes as the campaign opens for it."""
+    from .strat import playable_without_block
+    return ["%s: in the playable (or unlockable) list at the top of descr_strat.txt, but the file has no block for "
+            "it - the start screen offers it and the game crashes as the campaign opens for it; give it a block "
+            "with a town (Edit faction) or take it out of the list" % n for n in playable_without_block(s)]
+
+
+def _table_where(mod, name):
+    """The string table the game reads for name, in words: the mod's path of the .txt, else the .strings.bin's."""
+    p = mod.text_file(name)
+    return mod.rel(p) if p else "text/%s(.strings.bin)" % name
+
+
+def faction_name_key_problems(mod):
+    """Medieval II: [message] for the factions of descr_sm_factions.txt whose {FACTION} name line the expanded.txt
+    the game reads (.txt, else .strings.bin) lacks - the campaign screen shows that line as the faction symbol's
+    tooltip with no check and crashes the moment the pointer is on the symbol. [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "expanded.txt")
+    if not have:
+        return []
+    lacking = [n for n, _ in mod.factions() if n.upper() not in have]
+    if not lacking:
+        return []
+    keys = ["{%s}" % n.upper() for n in lacking]
+    return ["%s has no name line for %s (%s) - the game crashes on the campaign screen the moment the pointer is "
+            "on that faction's symbol; add a line such as %s My Faction to it"
+            % (_table_where(mod, "expanded.txt"), ", ".join(lacking), ", ".join(keys), keys[0])]
+
+
+BUILDING_KEYS = ("generic_repair", "generic_repair_desc", "generic_dismantle", "generic_dismantle_desc")
+BUILDING_KEYS_M2EX = ("generic_convert", "generic_convert_desc", "generic_downgrade", "generic_downgrade_desc",
+                      "generic_sidegrade", "generic_sidegrade_desc")
+
+
+def export_buildings_key_problems(mod, engine):
+    """Medieval II: [message] for the fixed keys the game reads from export_buildings.txt (the table it reads: .txt,
+    else .strings.bin) that the table lacks - the game closes while it loads ('Expected localised string ...').
+    M2EX reads six more (convert, downgrade, sidegrade and their descriptions). [] in Rome or with no table."""
+    from .limits import game_kind
+    from .strtables import strings
+    if game_kind(mod) != "medieval2":
+        return []
+    have = strings(mod, "export_buildings.txt")
+    if not have:
+        return []
+    m2ex = engine == "M2EX.exe"
+    lack = [k for k in BUILDING_KEYS + (BUILDING_KEYS_M2EX if m2ex else ()) if k.upper() not in have]
+    if not lack:
+        return []
+    return ["%s lacks {%s} - the game closes while it loads ('Expected localised string %s'); add %s (the game's "
+            "own %s has them)" % (_table_where(mod, "export_buildings.txt"), "}, {".join(lack), lack[0],
+                                  "that line" if len(lack) == 1 else "those %d lines" % len(lack),
+                                  "M2EX export_buildings.txt" if m2ex else "file")]
+
+
+def no_ownership_words(no_owner, engine):
+    """(fault, words) for the units with no ownership line, or None. Every game logs 'Ownership missing from unit
+    type ... using all.'; REX / M2EX then fail the whole unit file and the game does not start (their unit
+    readers), so it is a fault there; the original exes' next step is not known - a note."""
+    if not no_owner:
+        return None
+    if engine:
+        return True, ("export_descr_unit.txt: %d unit(s) without an ownership line, e.g. %s - %s stops loading the "
+                      "units ('Ownership missing from unit type ... using all' and then the game does not start); "
+                      "give each an 'ownership' line" % (len(no_owner), ", ".join(no_owner[:3]), engine[:-4]))
+    return False, ("    note: %d unit(s) without an ownership line (the game gives them to every faction: 'Ownership "
+                   "missing ... using all'; REX / M2EX stop loading there - give each an 'ownership' line), e.g. %s"
+                   % (len(no_owner), ", ".join(no_owner[:3])))
+
+
+def river_square_words(squares, kind):
+    """(fault, words) for the 2 x 2 blocks of river tiles [('square', x, y)]: Medieval II stops building the map
+    ('WORLD_MAP river crossroads are forbidden' - its river check, world_map.cpp), Rome has that check switched off
+    - a note there."""
+    if kind == "medieval2":
+        return True, ("map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - Medieval II stops "
+                      "building the map ('WORLD_MAP river crossroads are forbidden'); make the river one tile wide "
+                      "there (Terrain editor, Rivers)" % (len(squares), squares[0][1], squares[0][2]))
+    return False, ("    note: map_features.tga: %d block(s) of 2 x 2 river tiles (first at %d, %d) - modders' guides "
+                   "say the game cannot take them; vanilla has none" % (len(squares), squares[0][1], squares[0][2]))
+
+
 def river_problems(mod, campaign):
-    """(broken pieces [(x, y, n)], shapes [('square' | 'loop', x, y...)]) of the campaign's map_features.tga
+    """(broken pieces [(x, y, n)], shapes [('square' | 'loop' | 'ring', x, y...)]) of the campaign's map_features.tga
     (terrain.river_warnings / river_shapes, the Terrain editor's own), or None without the picture. Vanilla Rome,
     BI and Medieval II: none of either; HLR: 6 loops and it runs."""
     from .tga import read_tga

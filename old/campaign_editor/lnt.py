@@ -97,7 +97,7 @@ class Lnt:
                 continue
             m = _CLOSE.match(s)
             if m:
-                # the game reads a mod's slips (report #349: an <identifier> never closed before </UI piece>): an
+                # the game reads a mod's slips (a report: an <identifier> never closed before </UI piece>): an
                 # open tag left open is a one-line leaf, a close with nothing of its name open is passed over -
                 # both said in problems (Check mod files), never a stop
                 if not any(n.tag == m.group(1) for n in stack[1:]):
@@ -239,7 +239,7 @@ class Lnt:
         body = raw.rstrip("\r\n")
         end = raw[len(body):]
         m = re.match(r"^(\s*<%s>)(.*?)(</%s>\s*)$" % (re.escape(node.tag), re.escape(node.tag)), body)
-        if not m:       # a leaf the game reads past a slip (report #405): never closed ('<y>10'), closed in other
+        if not m:       # a leaf the game reads past a slip: never closed ('<y>10'), closed in other
             m = re.match(r"^(\s*<%s>)([^<]*?)(\s*(?:<.*)?)$" % re.escape(node.tag), body)  # letters ('</Y>')
         if not m:
             raise LntError("line %d is not a <%s> line" % (node.start + 1, node.tag))
@@ -459,10 +459,42 @@ class Lnt:
         return list(o["regions"]) if o and o["regions"] else ["art"]
 
     def own_stem(self, page, key):
-        """The name an own copy of the piece's UI object takes (<game object>_own[n], free)."""
+        """The name an own copy of the piece's UI object takes (<game object>_own[n], free). A long game object
+        (Medieval II's empty_push_button...) keeps its whole name and the '_own' (cut short, the copy would take the
+        game object's own name, and Back to the Game's Picture could not find the game's again); a name past the
+        engine's 32 letters is refused."""
         x = self.piece(page, key)
-        base = self.game_object(x["object"]) or x["object"] or x["name"]
-        return self.free_object_name(base + OWN)
+        base = re.sub(r"[^A-Za-z0-9_]", "_", self.game_object(x["object"]) or x["object"] or x["name"])
+        short = self.free_object_name(base + OWN)
+        if short.lower().startswith((base + OWN).lower()):
+            return short
+        taken = self.names_taken()
+        for n in range(1, 1000):
+            name = base + OWN + ("" if n == 1 else str(n))
+            if len(name) > NAME_MAX:
+                raise LntError("the UI object %s has too long a name for a copy of its own (the game keeps %d "
+                               "letters)" % (base, NAME_MAX))
+            if name.upper() not in taken:
+                return name
+        raise LntError("no free name for %s" % base)
+
+    def region_stem(self, stem, states):
+        """The stem an own object's new picture regions are named from (<stem>_<state>): the own object's name when
+        every such name fits the engine's 32 letters, else a shorter free one (empty_push_button_own_highlighted
+        is 33 letters: the engine keeps names in char[33])."""
+        longest = max((len(st) for st in states), default=0)
+        room = NAME_MAX - 1 - longest
+        if len(stem) <= room:
+            return stem
+        if room < 4:
+            raise LntError("the states of %s have too long names for pictures of their own" % stem)
+        taken = self.names_taken()
+        cut = stem[:room - 3]
+        for n in range(2, 1000):
+            name = "%s%d" % (cut, n)
+            if not any(k.startswith(name.upper()) for k in taken):
+                return name
+        raise LntError("no free name for %s" % stem)
 
     def own_picture(self, page, key, pics, shared=False, texture=None, stem=None):
         """A piece drawn with pictures of one's own, what it does kept: pics {state: (texture page, region)} - a

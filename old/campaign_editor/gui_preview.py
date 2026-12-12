@@ -109,14 +109,16 @@ class _Base(ttk.Frame):
         """3D buttons for the men and each officer, in the faction's look the window shows (a tester: brought HLR
         units had blue officers that no card showed - now seen before the write)."""
         from . import models as MO
-        slots = MO.unit_slots(lines)
+        slots = MO.men_slots(lines)                         # REX / M2EX: the men's models of a soldiers list too
         if not slots:
             return
         ttk.Label(self.bar, text="in 3D (%s):" % faction if faction else "in 3D:").pack(side="left")
         n = 0
+        many = sum(1 for key, _, _ in slots if key == "soldiers") > 1
         for key, i, model in slots:
             n += key == "officer"
-            ttk.Button(self.bar, text="men" if key == "soldier" else "officer %d" % n,
+            text = "officer %d" % n if key == "officer" else "men %d" % (i + 1) if many else "men"
+            ttk.Button(self.bar, text=text,
                        command=lambda m=model: self._view_3d(m, faction)).pack(side="left", padx=2)
 
     def _view_3d(self, model, faction):
@@ -188,7 +190,7 @@ class BuildingPreview(_Base):
         name, cult = lv["name"], self.v_cult.get()
         others = [cult] + sorted({c for _, c in self.mod.factions() if c and c != cult})
         for built, size, words in ((False, (110, 90), "in the town"), (True, (200, 90), "when built")):
-            # none of the culture picked: another culture's, named (R-20261014-AE0007)
+            # none of the culture picked: another culture's, named
             whose = next((c for c in others if self._pics.find(c, name, built)), None)
             self._pic(self._pics.find(whose, name, built) if whose else None, size,
                       words if whose in (None, cult) else "%s (%s's)" % (words, whose))
@@ -252,7 +254,7 @@ class UnitPreview(_Base):
         facs = owner_factions(self.mod, owners)
         merc = "mercenary_unit" in val("attributes").replace(",", " ").split()
         # the faction the window looks at (Bring's Faction filter) shows its own look, not the first owner's
-        # (R-20261014-D886D4: camel raiders under the Berbers showed the Sassanids' card)
+        # (a report: camel raiders under the Berbers showed the Sassanids' card)
         want = owner_factions(self.mod, [self.faction]) if getattr(self, "faction", None) else []
         fac = next((x for x in want if x in facs), facs[0] if facs else first)
         self._pic(card_path(self.mod, fac, dic, owners=facs, mercenary=merc, pic_dir=val("card_pic_dir")), (60, 80),

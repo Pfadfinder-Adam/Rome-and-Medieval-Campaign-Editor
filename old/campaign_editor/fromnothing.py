@@ -585,7 +585,7 @@ def building_typical(mod, kind, levels):
     'cost', 'construction', 'material'}], 'effects': {head: [number per level]} (the effects at least half the
     kind's chains have, each level their middle value there), 'count': the kind's chains, 'catalogue':
     effect_catalogue}. A level deeper than the mod's chains go grows from the one before (cost x 2, a turn more).
-    A kind the mod has no chain of (report R-20261013-4761E2): the numbers of every chain of the mod, no effects
+    A kind the mod has no chain of: the numbers of every chain of the mod, no effects
     ('count' 0) - the modder adds his own."""
     f = mod.load(mod.file("edb"))
     chains = chains_of_kind(mod, kind, f)

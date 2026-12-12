@@ -37,7 +37,7 @@ from .strat import Strat, first_names
 from .textio import tokens
 from .units import faction_units, read_units
 
-VERSION = "0.35.5"
+VERSION = "0.35.6"
 KOFI = "https://ko-fi.com/pfadfinder"
 SPONSORS = "https://github.com/sponsors/Pfadfinder-Adam"
 DISCORD = "https://discord.gg/uqA9MEn4Z"
@@ -229,6 +229,16 @@ from .strat import AI_CHOICES, AI_ECONOMY, AI_MILITARY, ai_choices  # noqa: E402
 WAY_LABELS = ("on the map from the start", "later, by an event (a date and a region)",
               "later, as the shadow of a faction (its civil war)", "later, splitting off a faction in a revolt")
 WAY_KEYS = ("map", "event", "shadow", "revolt")
+
+
+class _PathVar(tk.StringVar):
+    """The data folder box: what the editor itself put in it is remembered (by_code), to tell it from words typed
+    there and not loaded yet."""
+    by_code = None
+
+    def set(self, value):
+        self.by_code = value
+        super().set(value)
 
 
 class FieldTable(ttk.Frame):
@@ -437,7 +447,7 @@ class App(tk.Tk):
         self.cb_mods.bind("<<ComboboxSelected>>", lambda e: self.mod_picked())
         self._mods = []
         ttk.Label(top, text="data folder").pack(side="left")
-        self.v_path = tk.StringVar()
+        self.v_path = _PathVar()
         e_path = ttk.Entry(top, textvariable=self.v_path, width=20)    # the whole path shows on hover
         e_path.pack(side="left", padx=6, fill="x", expand=True)
         ttk.Button(top, text="Browse...", command=self.browse).pack(side="left", padx=(0, theme.BUTTON_GAP))
@@ -682,7 +692,7 @@ class App(tk.Tk):
         self.chk_art.grid(row=row, column=1, sticky="w")
         row += 1
         # Rome: a Roman house's 'superfaction romans_senate' (shared sight, wars together, the Senate) - not taken by
-        # a new faction unless ticked (report #414); shown only for a template that has one
+        # a new faction unless ticked; shown only for a template that has one
         self.v_super = tk.BooleanVar(value=False)
         self.chk_super = ttk.Checkbutton(lf, text="", variable=self.v_super)
         self.chk_super.grid(row=row, column=1, sticky="w")
@@ -740,7 +750,7 @@ class App(tk.Tk):
         self.t_long = tk.Text(texts, width=34, height=7, wrap="word")
         self.t_long.grid(row=1, column=1, sticky="we", padx=4, pady=2)
         texts.columnconfigure(1, weight=1)
-        # the boxes in the middle (report #267): as much room right of them as their labels take on the left
+        # the boxes in the middle: as much room right of them as their labels take on the left
         texts.bind("<Configure>", lambda e: texts.columnconfigure(
             2, minsize=(texts.grid_bbox(0, 0, 0, 1) or (0, 0, 0, 0))[2]), add="+")
         # the campaign-select map and the leader's face (filled by ArtEditor.load_start - the Art tab's list leaves
@@ -762,7 +772,7 @@ class App(tk.Tk):
             self.cb_names.append((a, b))
         ttk.Label(lf2, text="first name / surname / age - leave the heir empty for none").grid(
             row=2, column=0, columnspan=4, sticky="w", padx=4)
-        # their titles (a modder's wish, report #188): Duke, King, Emperor, Grand Prince ... (titles.py)
+        # their titles (a modder's wish): Duke, King, Emperor, Grand Prince ... (titles.py)
         tl = ttk.Frame(lf2)
         tl.grid(row=4, column=0, columnspan=4, sticky="w", padx=4, pady=(0, 4))
         for key, label in (("leader_title", "Leader's title"), ("heir_title", "heir's")):
@@ -1000,7 +1010,7 @@ class App(tk.Tk):
         from .gui_family import FamilyEditor
         self.family_editor = FamilyEditor(self._family_host, self)
         self.family_editor.pack(fill="both", expand=True)
-        self.nb.bind("<<NotebookTabChanged>>", lambda e: self.tab_opened())
+        self.nb.bind("<<NotebookTabChanged>>", lambda e: self._tab_opened_soon())
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.after_idle(self._place_tab_tools), add="+")
         self.nb.bind("<Configure>", lambda e: self.after_idle(self._place_tab_tools), add="+")
         self._keys()
@@ -1016,6 +1026,8 @@ class App(tk.Tk):
         from . import plan as _plan
         _plan.WRITTEN.append(lambda bdir, p: self.after_idle(lambda: self._written(bdir, p)))
         _plan.BEFORE.append(self._own_folder_first)
+        _plan.ASK_LOWER.append(self._ask_lower_walls)
+        self._walls_kept = set()                     # mods whose old walls the modder chose to keep (this session)
         self._own_folder_asked = set()
         self._own_folder_wanted = set()              # roots the modder chose to leave clean (his own mod folder first)
         self.status_line = ttk.Label(srow, anchor="w", justify="left")
@@ -1039,7 +1051,7 @@ class App(tk.Tk):
         self.b_redo = ttk.Button(bar, text="Redo", command=self.redo, takefocus=0)
         self.b_redo.pack(side="left", padx=(0, theme.BUTTON_GAP))
         # the right side, packed from the right edge: the money places in ONE drop-down like Tools (the user,
-        # report #262: 'Support me on...' over the places, each in its own colour), then each link in its
+        # a report: 'Support me on...' over the places, each in its own colour), then each link in its
         # own colour (Discord's blue, YouTube's red, GitHub's grey - white words in either look)
         support = ttk.Menubutton(bar, text="\u2665 Support me on...", style="Support.TMenubutton", cursor="hand2")
         smenu = tk.Menu(support, tearoff=False)
@@ -1119,7 +1131,7 @@ class App(tk.Tk):
                   "M2EX.exe --features.mod=mods/<name>). Apply your changes first - the game reads the files on disk.")
         self.status = tk.StringVar(value="Pick the Mod, or Browse... to its data folder (for example ...\\HLR\\data) "
                                          "and press Load.")
-        # the message in the bottom bar's free middle when the bar is one row (report #337: its own line under the
+        # the message in the bottom bar's free middle when the bar is one row (a report: its own line under the
         # bar took the map's room); a long one cut with '...', the whole on the mouse - else on its own line again
         self._status_row, self._status_in_bar = srow, False
         tip(self.status_line, lambda: self.status.get() if self._status_in_bar else "")
@@ -1164,7 +1176,7 @@ class App(tk.Tk):
         else:
             if row.winfo_manager() != "pack":
                 row.place_forget()
-                # before the tabs - once they are laid out (report R-20261018-07F36B: '.!notebook isn't packed')
+                # before the tabs - once they are laid out (a report: '.!notebook isn't packed')
                 where = {"before": self.nb} if self.nb.winfo_manager() == "pack" else {}
                 row.pack(side="bottom", fill="x", padx=6, pady=(0, 6), **where)
             self._status_in_bar = False
@@ -1693,7 +1705,7 @@ class App(tk.Tk):
 
     def tab_tools(self, *names):
         """A bar of a tab's own switches, laid in the work notebook's tab row right of the tabs and shown while one of
-        names is the tab on show (reports #337 / #338: the Maps tabs' switches in that empty row, the map the whole
+        names is the tab on show (a report: the Maps tabs' switches in that empty row, the map the whole
         window below it). Made once; its widgets are made inside it."""
         tools = self.__dict__.setdefault("_tab_tools", {})
         if names not in tools:
@@ -1787,6 +1799,16 @@ class App(tk.Tk):
                 self.nb.hide(t)
             elif self.nb.tab(t, "state") == "hidden":
                 self.nb.add(t)
+
+    def _tab_opened_soon(self):
+        """The tab on show is opened once the tabs settle: hiding and showing Maps' tabs changes the tab on show
+        several times in a row, and each change read and drew the whole campaign map again (seconds on a big mod)."""
+        if getattr(self, "_tab_pending", None) is None:
+            self._tab_pending = self.after_idle(self._tab_opened_now)
+
+    def _tab_opened_now(self):
+        self._tab_pending = None
+        self.tab_opened()
 
     def tab_opened(self):
         """A town tab with nothing selected opens the capital."""
@@ -1913,6 +1935,9 @@ class App(tk.Tk):
         st["baseline"] = getattr(self, "_baseline", None)
         st["victory"] = (self.victory.faction, copy.deepcopy(self.victory.cond))
         st["zero"] = copy.deepcopy(self.zero)
+        # the faction brought from another mod (New, Edit, New again: it was forgotten on the way and made as a
+        # plain copy of the template)
+        st["bring"] = (copy.deepcopy(getattr(self, "bring", None)), self.lbl_bring.cget("text"))
         return st
 
     def _bring_side(self, st):
@@ -1938,6 +1963,14 @@ class App(tk.Tk):
                 setattr(self, k, st[k])
         self.editing_now, self._baseline = st["editing_now"], st["baseline"]
         self.zero = st.get("zero")
+        bring, label = st.get("bring") or (None, "")
+        if bring and not self.editing():
+            self.bring = bring
+            self.lbl_bring.configure(text=label)
+            if not self.b_unbring.winfo_manager():
+                self.b_unbring.pack(side="left", padx=(6, 0))
+            self.lbl_template.configure(text="From zero (lists like)")
+            self.cb_template.state(["disabled"])
         self._from_zero_look()
         t = self.v["template"].get().strip()
         if t:
@@ -2015,6 +2048,12 @@ class App(tk.Tk):
             if k != w:
                 ed.pack_forget()
         ed = self.editor()
+        if ed is None:
+            # the work changed under us: drawing the work row ran a waiting tab_opened, which sets New / Edit
+            # faction (fast clicks: the fault window "'NoneType' object has no attribute 'pack'") - show that one
+            if self.v_work.get() != w:
+                self.work_changed()
+            return
         ed.pack(fill="both", expand=True, padx=6, pady=3, after=self.bottom_bar)
         if self.mod and ed.mod is not self.mod:
             self._rebind(ed)
@@ -3181,7 +3220,7 @@ class App(tk.Tk):
     def region_point(self, what):
         """The next click on the map puts the town (or port) of the region picked in 'Paint with': a new region's;
         a region of the map's moves there (waiting for Apply changes, as a drag on the Map would); a wasteland's town is given
-        there (its own window - a wasteland has no port before its town, report #157)."""
+        there (its own window - a wasteland has no port before its town)."""
         name = self.v_paint.get().replace("  (new)", "").strip()
         old = self._old_region(name)
         if not self._new_region(name) and old is None:
@@ -3202,7 +3241,7 @@ class App(tk.Tk):
     def place_moved(self, what, region, xy):
         """A town / port of a region of the map moved to xy (dragged, the legend's port, Place its town / port),
         kept for Apply; back on its own tile = no move. A NEW region's (not written yet) moves where it is kept -
-        once placed it stayed fixed (report #173: 'they can't be repositioned anymore')."""
+        once placed it stayed fixed (a report: 'they can't be repositioned anymore')."""
         new = self._new_region(region)
         if new is not None and self._old_region(region) is None:
             self.remember()
@@ -3260,7 +3299,7 @@ class App(tk.Tk):
         if what == "port" and not any(cm.is_sea(xy[0] + dx, xy[1] + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
             return "a port needs the sea next to it"
         if what in ("city", "port"):                    # the game skips a region whose town it cannot place
-            why = self.mod.land_problem(self.v_campaign.get(), tuple(xy))     # (R-20261023-D68B3A: on mountains);
+            why = self.mod.land_problem(self.v_campaign.get(), tuple(xy))     # (a report: on mountains);
             if why:                                     # a port there: the game's own map editor refuses it
                 return why
         r = self._new_region(name)
@@ -4466,7 +4505,7 @@ class App(tk.Tk):
             region_kw.pop("ghost", None)
         region_kw.update(res_kw)
         # something picked waits for its click - its own name: 'waiting' above is the towns waiting for Apply (reports
-        # R-20261019-9C140E and 10 more: a watchtower / port picked turned those towns into a bool -> MapView._base
+        # a report: a watchtower / port picked turned those towns into a bool -> MapView._base
         # "'bool' object is not iterable")
         placing = bool(getattr(self, "_map_add", None) or getattr(self, "_res_placing", None) or
                        getattr(self, "_port_tool", False) or getattr(self, "_region_point", None))
@@ -4498,7 +4537,7 @@ class App(tk.Tk):
         if self.map_view.v_rel.get():                # Religion colours: each region in its main religion's colour
             region_kw["tint"], region_kw["tint_legend"] = self.religion_tint()
         # a town's own garrison with no captain ('garrisoned_army' in its block - a big map writes every garrison so,
-        # the rebels' too: report #167) shows the same flag on the roof as an army in it
+        # the rebels' too: a report) shows the same flag on the roof as an army in it
         self.map_view.own_garrison = {st.region: len(st.garrison) for fb in self.strat.factions for st in fb.settlements
                                 if st.garrison}
         self._kept_on_map(owners, waiting)
@@ -4681,9 +4720,16 @@ class App(tk.Tk):
         waiting = self.unwritten(editors)
         if not waiting:
             return True
-        return ask(APP, "%s?\n\nThese changes are not written yet and would be dropped:\n%s\n\n"
-                                        "(Stay, then Apply writes them first.)"
-                                   % (what, "\n".join("- " + w for w in waiting)), yes='Drop them', no='Stay', danger=True)
+        if not ask(APP, "%s?\n\nThese changes are not written yet and would be dropped:\n%s\n\n"
+                        "(Stay, then Apply writes them first.)"
+                   % (what, "\n".join("- " + w for w in waiting)), yes='Drop them', no='Stay', danger=True):
+            return False
+        if editors:
+            # dropped as said: the own windows' kept parts too (another campaign keeps the same mod, so nothing
+            # else let them go - Recolour's pictures were written by the next Apply after 'Drop them')
+            for key in list(getattr(self, "_session", None) or {}):
+                self.session_drop(key)
+        return True
 
     def load_clicked(self):
         """Load (the button, F5, Browse...): the mod in the data folder box - after asking when changes made on the
@@ -4701,7 +4747,7 @@ class App(tk.Tk):
             if not self.may_drop(what, editors=not same):
                 self.v_path.set(self.mod.data)
                 return False
-        self.load()
+        self.load(from_box=True)
         return True
 
     def load_last(self):
@@ -4782,9 +4828,15 @@ class App(tk.Tk):
             self._shown_key = key
         return self._shown
 
-    def load(self):
+    def load(self, from_box=False):
         """Load the mod in the data folder box: the status line says so and the bar moves while it reads (a big
-        mod on a slow disk takes seconds - the window looked frozen)."""
+        mod on a slow disk takes seconds - the window looked frozen).
+        Called after a write (from_box False), it reads the loaded mod again, not words typed in the box and not
+        loaded (a tester: '-1' typed there, then Map from zero > Write - 'no descr_sm_factions.txt in ...\\-1');
+        the Load button (from_box True) loads what the box holds."""
+        if not from_box and self.mod and self.v_path.get() != getattr(self.v_path, "by_code", None):
+            self.v_path.set(self.mod.data)
+        self._bring_ready = None                       # built on the files as they were: built again on the new read
         self.status.set("Loading %s ..." % (self.v_path.get().strip() or "the mod"))
         self.busy(True)
         try:
@@ -4806,7 +4858,13 @@ class App(tk.Tk):
     def _load(self):
         before = self.mod.data if self.mod else None
         try:
-            self.mod = ModData(self.v_path.get())
+            mod = ModData(self.v_path.get())
+            if not mod.campaigns():
+                # a folder with descr_sm_factions.txt but no campaign (nor the game's under it): loaded, the window
+                # kept the campaign before and every page read 'None' - error boxes, the fault window
+                raise ValueError("%s has no campaign: no world/maps/campaign/<name>/descr_strat.txt in it or in "
+                                 "the game's data folder. The mod loaded before stays." % mod.data)
+            self.mod = mod
             self._units_for = self._edb_for = None
         except Exception as e:
             from . import gamefix
@@ -4885,6 +4943,8 @@ class App(tk.Tk):
             # screen): it is read again from this mod's files - the same faction when this mod has it, else its
             # first one
             have = [n for n, _ in self.mod.factions()]
+            if self.editing() and self.strat:            # to edit: only one this campaign holds (england of
+                have = [n for n in have if self.strat.faction(n)]   # Crusades' list is in no campaign of it)
             self.editing_now = None
             if self.v["template"].get().strip() not in have:
                 self.v["template"].set(next((n for n in have if n != "slave"), ""))
@@ -4895,12 +4955,12 @@ class App(tk.Tk):
             self._rebind(ed)
         if self.editors.get("terrain") is not None and self.tab_name() in self.TERRAIN_TABS:
             self.open_terrain()                 # written and loaded again: the tab on show reads the new files (a
-            #                                     brush stroke after an Apply painted on nothing - report #141)
+            #                                     brush stroke after an Apply painted on nothing)
         self.map3d_follow()
         self._mark_work()
 
     def map3d_follow(self):
-        """The 3D tab on show draws the mod / campaign now loaded at once (report #331: another mod folder left the
+        """The 3D tab on show draws the mod / campaign now loaded at once (a report: another mod folder left the
         old map there until 'Draw it again')."""
         if getattr(self, "map3d", None) is not None and self.tab_name() == self.MAP3D_TAB:
             try:
@@ -4945,7 +5005,7 @@ class App(tk.Tk):
         """Rome's short name is a {ST_<name>} string of shared.txt, read by its place in the file: only the original
         factions have one (ST_JULII ... ST_SLAVES - the engine's SHARED_TEXT_ENUM), a faction of a mod has none and
         the game shows none. Such a faction's box is greyed and says so - a name typed there was dropped on Apply
-        with 'nothing to change' (report #426)."""
+        with 'nothing to change'."""
         if self._m2() or not getattr(self, "rome_rows", None):
             return                                      # Medieval II: _game_rows greys it as Rome only
         lbl, ent = self.rome_rows[:2]
@@ -5045,11 +5105,35 @@ class App(tk.Tk):
         with a backup; a no is remembered for this mod."""
         from . import gamefix
         self._fix_queued = False
-        try:
-            found = gamefix.problems(ModData(self.mod.data), on_load=True)    # the files as they are now
-        except Exception as e:
-            log.write("setup check failed: %s" % e)
+        if not self.mod:
             return
+        # read in the background: on a big mod on a slow computer the check held the window ('not responding')
+        data, got = self.mod.data, {}
+
+        def work():
+            try:
+                got["found"] = gamefix.problems(ModData(data), on_load=True)    # the files as they are now
+            except Exception as e:
+                got["error"] = e
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+
+        def wait():
+            if th.is_alive():
+                self.after(200, wait)
+                return
+            if "error" in got:
+                log.write("setup check failed: %s" % got["error"])
+                return
+            if not self.mod or os.path.normcase(os.path.abspath(self.mod.data)) != os.path.normcase(
+                    os.path.abspath(data)):
+                return                              # another mod loaded meanwhile: its own check runs
+            self._offer_found(got["found"])
+        wait()
+
+    def _offer_found(self, found):
+        """offer_fixes' question, once the check has found its problems."""
+        from . import gamefix
         declined = settings.get("fixes_declined") or {}
         if not isinstance(declined.get(self.mod.data, []), list):      # another version's form
             declined = dict(declined, **{self.mod.data: []})
@@ -5065,7 +5149,7 @@ class App(tk.Tk):
             declined[self.mod.data] = declined.get(self.mod.data, []) + [p["id"] for p in found]
             settings.put("fixes_declined", declined)
             return
-        plan = gamefix.fix_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(gamefix.fix_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Set-up fixed (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
@@ -5081,7 +5165,7 @@ class App(tk.Tk):
         if not found:
             self.status.set("The mod has the engine's settings files already.")
             return
-        plan = gamefix.fix_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(gamefix.fix_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Engine settings copied in (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
@@ -5098,12 +5182,48 @@ class App(tk.Tk):
         if not found:
             self.status.set("No untouched copies of the game's files in this mod.")
             return
-        plan = untouched_plan(ModData(self.mod.data), found)
+        plan = self._loaded_plan(untouched_plan(ModData(self.mod.data), found))
         bdir = plan.apply()
         log.write("Untouched copies taken out (backup %s)\n%s" % (bdir, plan.report()))
         self.load()
         self.status.set("%d untouched copies of the game's files taken out of the mod (backup made - Restore puts "
                         "them back); the game reads its own." % len(found))
+
+    def _ask_lower_walls(self, plan, new, was):
+        """A write meets characters' values the original exe does not take (a skill over 10, Rome's age over 120 - it
+        stops at the start): one click sets them to the most it takes, in this write. Made by this write: 'Set to 10
+        and write' or Cancel (refused as before). The mod's own from before: set them, or write as it is (not asked
+        again for that mod in this session)."""
+        from . import gui_util
+        import threading
+        if threading.current_thread() is not threading.main_thread():
+            return False
+        key = os.path.normcase(os.path.abspath(plan.mod.data))
+        if not new and key in self._walls_kept:
+            return False
+        said = "\n".join("    " + w.split(": ", 1)[-1] for w in (new or was))
+        if new:
+            text = ("This write would leave values the original game exe does not take - the game stops at the start "
+                    "with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, Rome's age 120) in this "
+                    "write? A backup is made first; Undo this write puts everything back. (REX / M2EX read on and take "
+                    "a skill over 10 as 10 anyway.)" % said)
+            choices = ["Set to 10 and write", "Cancel"]
+        else:
+            text = ("Your mod already has values the original game exe does not take (not made by this change) - the "
+                    "game stops at the start with a Script Error:\n\n%s\n\nSet them to the most it takes (a skill 10, "
+                    "Rome's age 120) in this write too?" % said)
+            choices = ["Set to 10 and write", "Write as it is"]
+        pick = gui_util.ask_choice(self, APP, text, choices, default=0, cancel=1)
+        if pick != 0 and not new:
+            self._walls_kept.add(key)
+        return pick == 0
+
+    @staticmethod
+    def _loaded_plan(plan):
+        """A plan of the main window's own on the loaded mod read afresh: the own mod folder question takes it as the
+        loaded mod's (_own_folder_first)."""
+        plan.loaded_mod = True
+        return plan
 
     def _own_folder_first(self, plan):
         """Before the first write into a mod the editor did not make (the game's own data, a downloaded mod - no
@@ -5117,7 +5237,11 @@ class App(tk.Tk):
         import threading
         if self.mod is None or threading.current_thread() is not threading.main_thread():
             return                                   # no window (the test mod makes its own plans)
-        if plan.mod is not self.mod:                 # a window still open on the mod loaded before (a tester: Bring
+        # a plan the main window built on the loaded mod read afresh (Found on Load's fixes, Copy them in, Take them
+        # out: _loaded_plan) is the same mod - asked too; it wrote into the game's own data without the question
+        same = plan.mod is self.mod or (getattr(plan, "loaded_mod", False) and os.path.normcase(
+            os.path.abspath(plan.mod.data)) == os.path.normcase(os.path.abspath(self.mod.data)))
+        if not same:                                 # a window still open on the mod loaded before (a tester: Bring
             # units -> 'Make my own mod folder' -> made and loaded -> Write again in the same window: it went into the
             # game itself, not the new folder)
             old = os.path.normcase(os.path.dirname(os.path.abspath(plan.mod.data)))
@@ -5261,7 +5385,7 @@ class App(tk.Tk):
             self.strat = Strat(self.mod.load(self.mod.campaign_file(c, "descr_strat.txt")))
             self.regions = self.mod.regions(c)
             self.mod.city_tiles(c)
-            self.cb_way_region["values"] = EM.rising_regions(self.mod, c)
+            self.cb_way_region["values"] = EM.rising_regions(self.mod, c, self.strat)
             self.cb_way["values"] = [WAY_LABELS[WAY_KEYS.index(k)] for k in EM.ways_for(self.mod)]
         except Exception as e:
             messagebox.showerror(APP, "Could not read the campaign: %s" % e)
@@ -5310,8 +5434,11 @@ class App(tk.Tk):
         # after Apply (which reloads) or a campaign change, the edited faction is read
         # afresh: its towns as they are now, never a stale list from before
         t = self.v["template"].get().strip()
-        if t and t not in {n for n, _ in self.mod.factions()}:
-            self.v["template"].set("")               # a faction of the mod loaded before (france in a Rome mod)
+        if t and (t not in {n for n, _ in self.mod.factions()}
+                  or self.editing() and not (self.strat and self.strat.faction(t))):
+            # a faction of the mod loaded before (france in a Rome mod) - or, to edit, one this campaign does not
+            # hold (british_isles' england, then Crusades: an error box on an ordinary load)
+            self.v["template"].set("")
             t = ""
         if self.editing() and t and self.strat.faction(t):
             self.load_existing()
@@ -5459,6 +5586,18 @@ class App(tk.Tk):
             pools = keep_used(self.mod, faction, pools)[0]
         if pools:
             return {p: [key_of(n) for n in v] for p, v in pools.items() if v}
+        b = getattr(self, "bring", None)
+        if b and not self.editing() and faction == self.v["template"].get().strip():
+            # a faction brought from another mod is named from ITS own lists (Apply brings them): the template's
+            # were offered and its own names refused
+            key = (b["src"], b["faction"])
+            if getattr(self, "_bring_pool", (None,))[0] != key:
+                try:
+                    self._bring_pool = (key, ModData(b["src"]).name_pool(b["faction"]) or {})
+                except (OSError, ValueError):
+                    self._bring_pool = (key, {})
+            if self._bring_pool[1]:
+                return {p: list(v) for p, v in self._bring_pool[1].items()}
         return self.mod.name_pool(faction) or {} if self.mod else {}     # no mod loaded yet: no names
 
     def leader_pool(self):
@@ -5816,7 +5955,7 @@ class App(tk.Tk):
                             % (own_culture, self.v["culture"].get() or "none"))
         self._bring_victory(fields.get("victory"))
         where = os.path.basename(os.path.dirname(os.path.abspath(picked["src"]))) or picked["src"]
-        # made from zero (report #270: 'not a clone'): nothing of the template is seen - it only gives the new
+        # made from zero (a report: 'not a clone'): nothing of the template is seen - it only gives the new
         # faction its lines in the game's lists; the select map is drawn from this map
         self.lbl_template.configure(text="From zero (lists like)")
         self.cb_template.state(["disabled"])
@@ -6122,7 +6261,7 @@ class App(tk.Tk):
             items.append(("Delete the %d selected resource(s) / fort(s) from the map" % nr,
                           lambda: self.delete_selected_res(set(mv.sel_res))))
         if n:
-            from .gui_settlements import delete_towns       # many at once (report R-20261008-7696AA)
+            from .gui_settlements import delete_towns       # many at once
             items.append(("Delete the %d selected town(s) with their regions..." % n,
                           self.once("delete_towns", lambda: delete_towns(self, sorted(picked), self))))
         if n or nc or nr:
@@ -6634,7 +6773,7 @@ class App(tk.Tk):
         return open_person_window(self, ch)
 
     def open_person(self, ch):
-        """A double click on an agent on the Map (report #104): Characters opens on him - his traits,
+        """A double click on an agent on the Map: Characters opens on him - his traits,
         retinue, age and the game's panel. False when he is not in descr_strat yet (placed, not written)."""
         if not ch.get("from"):
             return False
@@ -6668,7 +6807,7 @@ class App(tk.Tk):
 
     def fort_window(self, fo):
         """A double click on a fort: the army standing in it (its garrison) opens; an empty fort says how to man it -
-        a fort has no buildings (report #102)."""
+        a fort has no buildings."""
         chars = getattr(self, "_map_chars", None) or {}
         at = [cid for cid, ch in chars.items() if ch.get("army") and tuple(ch.get("xy") or ()) == tuple(fo.xy)]
         if at:
@@ -6808,6 +6947,9 @@ class App(tk.Tk):
         way = self.way()
         if not leader and way == "map":
             raise ValueError("the faction needs a leader - pick a first name")
+        if way == "map" and not self.editing() and not self.chosen:
+            # said at once, not after the whole faction was made (a brought faction took minutes)
+            raise ValueError("pick at least one starting settlement (Towns on the map... on this tab)")
         if way == "event" and not self.v_way_region.get():
             raise ValueError("pick the region where it rises (Comes into the campaign)")
         if way in ("shadow", "revolt") and not self.v_way_of.get():
@@ -7207,7 +7349,110 @@ class App(tk.Tk):
         template, name, opts = self.gather()
         # a fresh read, so a previous preview's edits never leak in
         # REX / M2EX: max_factions follows the factions by itself (written in the same plan, said in Preview)
-        return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        if not opts.get("bring"):
+            return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        # a faction brought from another mod takes a while: built in the background before (_bring_first), taken
+        # here when the form is still the same (kept until it is written: Preview, the Apply list and the write
+        # take the same one); else built here, the status line saying the step it is on
+        ready = self._bring_kept(self._bring_sig(template, name, opts))
+        if ready is not None:
+            return ready
+        self._bring_ready = None
+        from . import factionbring
+
+        def step(text):
+            self.status.set("Bringing %s from the other mod: %s..." % (opts["bring"].get("faction", ""), text))
+            self.update_idletasks()
+        before = self.status.get()
+        factionbring.progress = step
+        self.busy(True)
+        try:
+            return build(ModData(self.mod.data), self.v_campaign.get(), template, name, opts)
+        finally:
+            factionbring.progress = None
+            self.busy(False)
+            self.status.set(before)
+
+    def _bring_sig(self, template, name, opts):
+        return repr((self.mod.data if self.mod else None, self.v_campaign.get(), template, name, opts))
+
+    def _bring_kept(self, sig):
+        """The brought faction built before for this form, when the files it read are still the same on the disk;
+        else None (another write or an outside edit changed one since: the old plan would write its stale copies
+        back over that change, so it is built again)."""
+        ready = getattr(self, "_bring_ready", None)
+        if ready is None or ready[0] != sig:
+            return None
+        stale = getattr(ready[1], "stale_on_disk", None)
+        if stale is not None and stale():
+            self._bring_ready = None
+            return None
+        return ready[1]
+
+    def _bring_pending(self):
+        """(template, name, opts) of a New faction brought from another mod waiting for the write, else None."""
+        try:
+            if not self.mod or self.map_only() or self.editing() or \
+                    "faction" not in [k for k, _ in self.pending_parts()]:
+                return None
+            template, name, opts = self.gather()
+        except Exception:                               # the form's own question / refusal comes on the usual way
+            return None
+        return (template, name, opts) if opts.get("bring") else None
+
+    def _bring_waiting(self):
+        """True while a faction brought from another mod waits and is not built yet (or is being built): a view
+        that would build it on the window's thread leaves it out until Preview / Apply has built it."""
+        if getattr(self, "_bring_job", False):
+            return True
+        got = self._bring_pending()
+        return got is not None and self._bring_kept(self._bring_sig(*got)) is None
+
+    def _bring_build(self, template, name, opts, done):
+        """The brought faction built in the background on the files as they are now (it takes a minute or more on
+        a big mod - on the window's thread the window stood still, 'not responding'), the busy bar and the step it
+        is on in the status line; then done(plan, error) here (plan None when another mod was loaded meanwhile)."""
+        data, campaign = self.mod.data, self.v_campaign.get()
+        from . import factionbring
+
+        def work(report):                               # in a thread: no window touched here
+            factionbring.progress = report
+            try:
+                return build(ModData(data), campaign, template, name, opts)
+            finally:
+                factionbring.progress = None
+
+        def finish(plan, error):
+            self._bring_job = False
+            if error is None and (not self.mod or self.mod.data != data):
+                plan = None                             # another mod loaded meanwhile: nothing to take
+            done(plan, error)
+        self._bring_job = True
+        self.run_long("Bringing %s from the other mod" % opts["bring"].get("faction", ""), work, finish)
+
+    def _bring_first(self, then):
+        """Preview / Apply while a New faction brought from another mod waits (alone or with other work): the
+        faction is built in the background first; then `then` runs again and takes the faction built. True when it
+        has started (or still runs) - the caller stops there."""
+        if getattr(self, "_bring_job", False):
+            return True                                 # a second click while it runs: the first one goes on
+        got = self._bring_pending()
+        if got is None:
+            return False
+        template, name, opts = got
+        sig = self._bring_sig(template, name, opts)
+        if self._bring_kept(sig) is not None:
+            return False
+
+        def done(plan, error):
+            if error is not None:
+                messagebox.showerror(APP, str(error))
+                return
+            if plan is not None:
+                self._bring_ready = (sig, plan)
+                then()
+        self._bring_build(template, name, opts, done)
+        return True
 
     def events_window(self):
         """Events... (top row): the campaign's descr_events.txt."""
@@ -7250,8 +7495,12 @@ class App(tk.Tk):
                                                 initialfile="CampaignEditor_report.txt",
                                                 filetypes=[("Text", "*.txt"), ("All files", "*.*")])
             if path:
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(text)
+                try:
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(text)
+                except OSError as e:                # a folder that refuses it, a full disk: said, not a fault
+                    messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                    return
                 status.configure(text="Saved to " + path)
 
         bar = ttk.Frame(w, padding=4)
@@ -7343,7 +7592,11 @@ class App(tk.Tk):
         def save():
             # saved under today's name; an older version's list is moved over (its rules kept, nothing lost)
             from .scan import save_ignore
-            new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            try:
+                new = save_ignore(os.path.dirname(path), t.get("1.0", "end-1c"))
+            except OSError as e:                    # the mod's folder refuses it: said, the text stays to save again
+                messagebox.showerror(APP, "Could not write %s: %s" % (path, e), parent=w)
+                return
             w.destroy()
             self.status.set("Saved %s - press Check mod files again." % new)
         ttk.Button(bar, text="Save", command=save).pack(side="left")
@@ -7352,6 +7605,8 @@ class App(tk.Tk):
 
     def preview(self):
         self.ak_flush()
+        if self._bring_first(self.preview):
+            return
         parts = self.pending_parts()
         if len(parts) <= 1:
             try:
@@ -7377,6 +7632,8 @@ class App(tk.Tk):
 
     def create(self):
         self.ak_flush()
+        if self._bring_first(self.create):
+            return
         parts = self.pending_parts()
         if len(parts) <= 1:
             key = parts[0][0] if parts else None
@@ -7449,14 +7706,40 @@ class App(tk.Tk):
         ttk.Button(bar, text="Apply", command=go).pack(side="left")
         ttk.Button(bar, text="Cancel", command=w.destroy).pack(side="left", padx=4)
 
-    def _write(self, parts):
+    def _write(self, parts, _went=None):
         """Write [(key, label, plan or None)] in order; a plan left None is built just
-        before it is written, on the files as the pieces before it left them."""
+        before it is written, on the files as the pieces before it left them. A faction brought from another mod
+        that has to be built again there (pieces before it were written) is built in the background, and the write
+        goes on with it (_went: the state of the write so far)."""
         from .textio import NotWritten
-        done, failed, applied, bdirs, chose = [], None, set(), [], None
-        # a New faction about to be written: once it is, its form is done (see _new_faction_made)
-        new_made = self.v["name"].get().strip() if self.mod and not self.editing() and not self.map_only() else None
-        for key, label, plan in parts:
+        if _went is None:
+            done, failed, applied, bdirs, chose = [], None, set(), [], None
+            # a New faction about to be written: once it is, its form is done (see _new_faction_made)
+            new_made = self.v["name"].get().strip() if self.mod and not self.editing() and not self.map_only() \
+                else None
+            nparts = len(parts)
+        else:
+            done, failed, applied, bdirs, chose, new_made, nparts = _went
+        for at, (key, label, plan) in enumerate(parts):
+            if key == "faction" and plan is None and failed is None:
+                got = self._bring_pending()
+                if got is not None and (applied or self._bring_kept(self._bring_sig(*got)) is None):
+                    # the pieces before it changed the files, or something else did since it was built: built on
+                    # the files as they are now
+                    went = (done, failed, applied, bdirs, chose, new_made, nparts)
+                    rest = parts[at + 1:]
+
+                    def built(plan, error, key=key, label=label, rest=rest, went=went):
+                        if plan is None and error is None:
+                            error = ValueError("another mod was loaded meanwhile")
+                        if error is not None:
+                            went = went[:1] + ("%s: %s" % (label or key, error),) + went[2:]
+                            log.write("Writing failed: %s" % went[1])
+                            return self._write([], went)
+                        self._write([(key, label, plan)] + rest, went)
+                    self._bring_ready = None
+                    self._bring_build(*got, built)
+                    return
             try:
                 ed = self.editors.get(key)
                 if ed is not None and ed.dirty() and ed._signature() != getattr(ed, "_sig", None):
@@ -7464,9 +7747,11 @@ class App(tk.Tk):
                                      "placed; they stay for you to redo" % os.path.basename(ed.path()))
                 if plan is None:
                     plan = self._part_plan(key)
+                if key in ("faction", "current"):
+                    self._bring_ready = None            # written now: never taken again
                 bdir = plan.apply()
             except NotWritten as e:                     # the modder's own choice (own mod folder first): no error
-                chose = str(e)                          # (report R-20261018-BB79B8: a red 'Writing failed' box)
+                chose = str(e)                          # (a report: a red 'Writing failed' box)
                 log.write("Not written: %s" % e)
                 break
             except Exception as e:
@@ -7483,7 +7768,8 @@ class App(tk.Tk):
                     log.write("after write of %s: %s" % (label, e))
             log.write("Written (backup %s)\n%s" % (bdir, plan.report()))
             done.append("%s%s\n\nBackup: %s" % (("=" * 70 + "\n%s\n" % label + "=" * 70 + "\n") if label and
-                                                 len(parts) > 1 else "", plan.report(), bdir))
+                                                 nparts > 1 else "", plan.report(), bdir))
+        self._bring_ready = None                       # the files changed (or the write stopped): built again next time
         for key in applied:                            # written: the editor starts clean on the new files
             if key in self.editors:
                 self.editors[key].mod = None
@@ -7902,6 +8188,9 @@ def main():
         return
     app = App()
     lastwords.watch(app)
+    from . import devmode
+    if devmode.on():                              # --dev: restarts itself on a change of its own code
+        devmode.start(app)
 
     def close():
         builder = app.editors.get("builder")
@@ -7925,6 +8214,8 @@ def main():
                     if app.pending_parts():           # not all written (refused, or the window was cancelled)
                         return
         app._closing = True                       # from here a fault is only logged, no window opens
+        from . import cores
+        cores.cancel()                            # a deep Check still running: its processes end, its result dropped
         app.save_session()
         try:
             app.destroy()
@@ -7934,4 +8225,6 @@ def main():
     import atexit
     atexit.register(app.save_session)             # also when the window goes another way
     app.mainloop()
+    from . import cores
+    cores.cancel()                                # however the window went: no work left keeping the program alive
     lastwords.stop()                              # the usual end: nothing to tell next time

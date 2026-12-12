@@ -130,7 +130,7 @@ class ToolTest(unittest.TestCase):
         self.assertTrue(any("Aaron Alphid" in w and "next to it" in w for _, w in plan.warnings))
 
     def test_a_later_faction_given_a_town_starts_alive(self):
-        """Report R-20261018-969A72: Constantinople given on the Map to SS 6.3's latin_empire (it comes later, by an
+        """A report: Constantinople given on the Map to SS 6.3's latin_empire (it comes later, by an
         event: dead_until_resurrected) - the game stopped at the campaign's start ('faction->get_faction_status() ==
         ALIVE'). A faction that starts dead and holds a town or a character starts alive with the write, said."""
         mod = ModData(self.root)
@@ -712,14 +712,16 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(db.dump(), text)
         self.assertEqual(db.model("KNIGHTS").factions(), ["alpha", "slave"])
         # edited by hand (a tester's Total Vanilla Beyond: "modeldb: a number expected"): line breaks, tabs, two
-        # spaces between the values read as the game reads them; the file written back in the game's own form
+        # spaces between the values read as the game reads them; written back as the modder laid it out
         edited = text.replace(" 6 spears ", "\r\n6 spears  ").replace(" 3 0 0", "\t3\t0 0", 1) + "\r\n"
-        self.assertEqual(MDB.ModelDB(edited).dump(), text)
-        # two numbers with no space between (report #180, Silmarillion: "modeldb: '0-1' is not a count"): the game
+        self.assertEqual(MDB.ModelDB(edited).dump(), edited)
+        self.assertEqual([MDB.to_dict(m) for m in MDB.ModelDB(edited).models], [MDB.to_dict(m) for m in db.models])
+        # two numbers with no space between (a report, Silmarillion: "modeldb: '0-1' is not a count"): the game
         # reads a number as a C++ stream does - '0-1' is 0, then -1; '1e-005' stays one number
         self.assertIn(" 0 -1 0 0 ", text)
-        glued = MDB.ModelDB(text.replace(" 0 -1 0 0 ", " 0-1 0 0 ", 1).replace(" 1.12 ", " 1.12e-005 ", 1))
-        self.assertEqual(glued.dump(), text.replace(" 1.12 ", " 1.12e-005 ", 1))
+        glued_text = text.replace(" 0 -1 0 0 ", " 0-1 0 0 ", 1).replace(" 1.12 ", " 1.12e-005 ", 1)
+        glued = MDB.ModelDB(glued_text)
+        self.assertEqual(glued.dump(), glued_text)                            # kept as the modder wrote it
         # a model added by hand after the count at the top was left as it was (a tester: "modeldb: 1585 characters
         # left after 872 models"): the game reads only the counted ones - read, said, kept byte for byte
         extra = text + " " + " ".join(MDB.ModelDB.dump_models([model("archers", ["alpha"])]))
@@ -751,7 +753,7 @@ class ToolTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in tree_hash(self.root).items() if "_backups" not in k}, before)
 
     def test_check_finds_an_ai_label_the_ai_db_lacks(self):
-        """Report #180 (Medieval II with M2EX, Silmarillion): 'Could not link faction House of Beor to AI label
+        """A report (Medieval II with M2EX, Silmarillion): 'Could not link faction House of Beor to AI label
         greek' - a faction's ai_label in descr_strat.txt that descr_campaign_ai_db.xml does not declare is told."""
         from campaign_editor.check import ai_label_problems
         data = os.path.join(self.root, "data")
@@ -846,7 +848,7 @@ building smith
         # the user's Inverness: wooden_wall for a large_town was refitted to the file's town (0.15.x)
         self.assertEqual(convert([("core_building", "wooden_wall")], "city", known, "town", fit_core=False)[0],
                          [("core_building", "wooden_wall")])
-        # report #181 (HMA): a castle of a town's size kept its village castle's motte_and_bailey - the game stopped
+        # a report (HMA): a castle of a town's size kept its village castle's motte_and_bailey - the game stopped
         # ('The castle core building level should be EQUAL the settlement level!'); Check mod files names it
         from campaign_editor.buildings import core_problem
 
@@ -1180,7 +1182,7 @@ building smith
         got = engine_limits(mod, "test", many, [], [], img)
         self.assertIn("REX beside the game", got[0][0])
         self.assertIn("no limit", got[0][0])                             # what the engine lifts
-        self.assertIn("Kept: 3 officers", got[0][0])                     # and what it keeps
+        self.assertIn("Kept: 9 officers", got[0][0])                     # and what it keeps (REX: 9)
         self.assertFalse(any(fault for _, fault in got))
         from campaign_editor.limits import lifted
         for key in ("regions", "chains", "levels", "hidden_resources", "units", "religions", "map_size"):
@@ -1347,7 +1349,7 @@ building smith
         self.assertEqual(set(builder_cultures(mod, Level("x", ""))), {c for c in cults.values() if c})
 
     def test_hover_card_in_the_faction_the_window_looks_at(self):
-        """Report #290: Bring units' list showed, on hover, the card of another faction (and of the loaded mod's unit
+        """A report: Bring units' list showed, on hover, the card of another faction (and of the loaded mod's unit
         of that name) while the picture on the right was the picked faction's: the hover card takes the list's own
         mod and the faction it looks at."""
         try:
@@ -1402,7 +1404,7 @@ building smith
         self.assertEqual(len(armies), len(set(armies)))
 
     def test_captain_joining_a_clone_takes_a_name_of_its_list(self):
-        """Report #292 (Rome with REX): a captain written into Bruttium joined the new faction epiros with the town,
+        """A report (Rome with REX): a captain written into Bruttium joined the new faction epiros with the town,
         his name not in epiros's name list - the game crashed as the campaign loaded ('Couldn't find name Acamus in
         the names database'). A character joining a clone takes a free name of its own list, as for a brought one."""
         sp = os.path.join(self.root, "data", "world", "maps", "campaign", "test", "descr_strat.txt")
@@ -1422,7 +1424,7 @@ building smith
         self.assertNotIn("Zed", [c.name for x in s.factions for c in x.characters])
 
     def test_create_faction_only_on_the_new_faction_tab(self):
-        """Report #314: the bottom bar said 'Create faction' in Religions and other works - only the New faction tab
+        """A report: the bottom bar said 'Create faction' in Religions and other works - only the New faction tab
         with a faction named creates one; everywhere else it is 'Apply changes'."""
         try:
             from campaign_editor.gui import App
@@ -1439,7 +1441,7 @@ building smith
             self.assertEqual(App.apply_words(fake), words, work)
 
     def test_every_map_sign_grows_under_the_mouse(self):
-        """Report #304: towns, ports and characters grew under the mouse, resources, wonders, forts, watchtowers and
+        """A report: towns, ports and characters grew under the mouse, resources, wonders, forts, watchtowers and
         special places did not - every sign is found near the mouse now."""
         try:
             import tkinter as tk
@@ -1459,7 +1461,7 @@ building smith
             root.destroy()
 
     def test_a_cut_faction_s_pictures_are_not_its_namesake_s(self):
-        """Report #307: Barbarian Invasion keeps the cut White Huns' buttons (symbol48_white_huns*.tga, {WHITE_HUNS}
+        """A report: Barbarian Invasion keeps the cut White Huns' buttons (symbol48_white_huns*.tga, {WHITE_HUNS}
         in expanded_bi.txt) - they were shown, and dyed by Emblem everywhere, as the Huns' own."""
         from campaign_editor.clone import faction_words, longer_names, _token_hit
         write(os.path.join(self.root, "data", "text", "expanded_bi.txt"),
@@ -1471,7 +1473,7 @@ building smith
         self.assertTrue(_token_hit("symbol48_alpha_grey.tga", "alpha", longer))
 
     def test_add_ons_made_per_game_are_one_row(self):
-        """Report #310: Recruitment Order and One Recruitment Grid repeated each other, Sack Settlement stood twice
+        """A report: Recruitment Order and One Recruitment Grid repeated each other, Sack Settlement stood twice
         (Rome / Medieval II) - one row each; the row puts in the part that fits the loaded game."""
         from campaign_editor import addons as AD
         rows = dict(AD.rows(AD.ADDONS))
@@ -1545,7 +1547,7 @@ building smith
             settings.put("card_scale", was if was is not None else 1)
 
     def test_watchtower_follows_its_repainted_land(self):
-        """Report #181 (the web): a repaint giving a watchtower's tile to another region left its line under the old
+        """A report (the web): a repaint giving a watchtower's tile to another region left its line under the old
         region's block - the game skips it ('does not match up to region name'). It moves into the new region's
         block (made when missing); painted into the sea, it is said."""
         from campaign_editor import forts as FO
@@ -1567,7 +1569,7 @@ building smith
         self.assertTrue(any("sea" in w for _, w in plan.warnings), plan.warnings)
 
     def test_last_town_given_away_its_general_steps_out(self):
-        """Report #306: giving a faction's last town away with its general inside was refused ('has no other town to
+        """A report: giving a faction's last town away with its general inside was refused ('has no other town to
         go to' - give it another town first, Apply, then again). He steps out onto a free tile beside the town, as
         the game leaves a faction with no town: its army in the field, said in a warning."""
         from campaign_editor.edit import map_changes
@@ -1581,7 +1583,7 @@ building smith
         self.assertTrue(any("steps out of the town" in w for _, w in plan.warnings), plan.warnings)
 
     def test_a_name_in_no_list_is_found_and_put_back(self):
-        """Report #292 (Rome with REX): Rome looks a character's name up in every list of descr_names.txt (HLR's
+        """A report (Rome with REX): Rome looks a character's name up in every list of descr_names.txt (HLR's
         men carry other factions' names); a list changed while a man of another faction still wore one of its
         names left that name in no list, and the game crashed as the campaign loaded. Changing a list keeps every
         name any character wears; Load offers to put a lost name back in its character's faction's list."""
@@ -1795,7 +1797,7 @@ building smith
         with self.assertRaises(ValueError):
             create_mod(os.path.join(hlr, "data"), "HLR_Beta")        # exists already
         # one file that will not copy (Wine: a path too long - '[WinError 2] File not found' and no folder at all,
-        # report R-20261018-BB79B8): left out and named, the rest is made
+        # as a report had it): left out and named, the rest is made
         from unittest import mock
         from campaign_editor import newmod
         real = newmod._put
@@ -1976,10 +1978,10 @@ building smith
         self.assertIn("slavs", FR.HARD_CODED)
 
     def test_rename_faction_reaches_glued_names_and_the_games_files(self):
-        """Report R-20261009-CDDAF0 (the test mod on Medieval II with M2EX): venice renamed venice_ce, then the game
+        """A report (the test mod on Medieval II with M2EX): venice renamed venice_ce, then the game
         closed at start - 'Unknown attribute type(Combat_V_Faction_Venice)': the trait effect glues the faction's
         name to Combat_V_Faction_ and was not taken for its name. And in a thin mod a file only the game's data has
-        must be renamed too - into the mod's own copy, the game's file untouched. Report #186: the campaign script
+        must be renamed too - into the mod's own copy, the game's file untouched. A report: the campaign script
         named venice still ('venice' is not a known faction, thousands of times) - it follows now."""
         from campaign_editor import factionrename as FR
         game, _ = self._game()
@@ -2003,7 +2005,7 @@ building smith
         mod = ModData(data)
         plan = Plan(mod, "rename", "alpha_ce", {})
         FR.plan_rename(plan, "test", "alpha", "alpha_ce")
-        # report #186: the campaign script follows (a word of its own; alpha_intro is another name); a Squirrel
+        # a report: the campaign script follows (a word of its own; alpha_intro is another name); a Squirrel
         # script is only named
         self.assertTrue(any("scripts_alpha.nut" in w for _, w in plan.warnings), plan.warnings)
         plan.apply()
@@ -2119,7 +2121,7 @@ building smith
         self.assertIn("Medieval II stops reading the factions there", text.split("PROBLEMS", 1)[1])
 
     def test_recolour_faction_with_no_secondary_colour(self):
-        """Report R-20261022-46D767 (Rome with REX): Recolour of a faction with no secondary colour stopped at
+        """A report (Rome with REX): Recolour of a faction with no secondary colour stopped at
         Preview and Apply - the colours were compared as if both were always there."""
         from campaign_editor import recolour as R
         self.assertEqual(R.colour_pair([(10, 20, 30), None]), ((10, 20, 30), None))
@@ -2127,7 +2129,7 @@ building smith
         self.assertNotEqual(R.colour_pair([(1, 2, 3), None]), R.colour_pair([(1, 2, 3), (4, 5, 6)]))
 
     def test_edit_faction_colour_line_missing(self):
-        """Review: a faction with no secondary_colour line (a mod's goths, report R-20261022-46D767) got
+        """Review: a faction with no secondary_colour line (a mod's goths) got
         none when Edit faction picked one - nothing was written, nothing said. The line is added after its primary."""
         from campaign_editor.edit import edit
         p = ModData(self.root).file("sm_factions")
@@ -2146,7 +2148,7 @@ building smith
         self.assertIn("red 20, green 30, blue 40\r\nsecondary_colour\t\tred 50, green 60, blue 70", out)
 
     def test_recolour_finds_the_templates_cards_under_a_thin_mod(self):
-        """Report R-20261009-4D53CB (the test mod on Rome with REX): a clone's cards stayed its template's red after
+        """A report (the test mod on Rome with REX): a clone's cards stayed its template's red after
         Recolour - in a thin mod the template's cards lie in the game's data only, so none was found to compare with
         and the cards were taken for the clone's own colours. The game's own data counts too."""
         from campaign_editor import recolour as R
@@ -2160,7 +2162,7 @@ building smith
         self.assertTrue(cards[0]["others"][cards[0]["of"].index("alpha")][0].startswith(os.path.join(game, "data")))
 
     def test_from_another_mod_lists_only_mods_of_the_same_game(self):
-        """Report #274: with a Medieval II mod loaded, Bring buildings listed Rome's mods (bi among them) and picking
+        """A report: with a Medieval II mod loaded, Bring buildings listed Rome's mods (bi among them) and picking
         one only brought 'buildings go between mods of one game'. The 'from another mod' windows list only mods of
         the loaded game, the loaded one left out."""
         from types import SimpleNamespace
@@ -2182,7 +2184,7 @@ building smith
             self.assertEqual([lab for lab, _ in packs.same_game_mods(mods, here)], ["Rome: bi"])
 
     def test_report_mod_file_list_not_sent_again_unchanged(self):
-        """Report #269: the mod's file list went with every report, like a log sent already - now it stays unticked
+        """A report: the mod's file list went with every report, like a log sent already - now it stays unticked
         when it went with an earlier report and the editor has not written the mod since (a new backup = changed)."""
         from campaign_editor import report, settings
         from campaign_editor.plan import BACKUP_DIR
@@ -2191,8 +2193,8 @@ building smith
         mod = ModData(self.root)
         settings.put("reports_sent_files", {})
         self.assertIsNone(report.files_sent(mod))
-        report.remember_files_sent(mod, "R-20261015-AAAAAA")
-        self.assertEqual(report.files_sent(mod), "R-20261015-AAAAAA")
+        report.remember_files_sent(mod, "R-20001015-AAAAAA")
+        self.assertEqual(report.files_sent(mod), "R-20001015-AAAAAA")
         bdir = os.path.join(self.root, BACKUP_DIR, "20991231_000000_x")          # the editor wrote the mod
         os.makedirs(bdir)
         later = time.time() + 120
@@ -2201,7 +2203,7 @@ building smith
         self.assertIsNone(report.files_sent(None))
 
     def test_brought_recruit_line_drops_unknown_factionwide_resources(self):
-        """Report #285: Gaul units brought from HLR into Barbarian Invasion stopped the game at start ('Script Error in
+        """A report: Gaul units brought from HLR into Barbarian Invasion stopped the game at start ('Script Error in
         export_descr_buildings.txt, line 50, column 100'): HLR writes 'hidden_resource alpine factionwide' and the
         word after the name hid the condition from the check - the resource BI does not have stayed in."""
         from campaign_editor.packs import fit_line
@@ -2226,7 +2228,7 @@ building smith
         self.assertEqual(gone, [])                                      # a resource this mod has stays, whole
 
     def test_recolour_brush_dab_never_has_its_right_edge_before_its_left(self):
-        """Report #281: painting by hand in Recolour stopped with 'x1 must be greater than or equal to x0' - the
+        """A report: painting by hand in Recolour stopped with 'x1 must be greater than or equal to x0' - the
         points are the shown picture's divided by its scale (fractions) and a size-1 dab's right edge came out a
         hair left of its left edge."""
         from campaign_editor import recolour as R
@@ -2239,7 +2241,7 @@ building smith
         self.assertEqual(R.dab(10, 10, 4), (8.0, 8.0, 11.0, 11.0))
 
     def test_recolour_kept_for_a_faction_not_created_yet_finds_its_copies(self):
-        """Report #224: Recolour while making a faction said 'create it first'. The window shows the template's
+        """A report: Recolour while making a faction said 'create it first'. The window shows the template's
         pictures; at the write (after the faction part) the ticked ones are found among the new faction's own copies
         by their names (template -> new) - or the very file it shares with the template."""
         from campaign_editor import recolour as R
@@ -2501,7 +2503,7 @@ building smith
         self.assertEqual(before, after)
 
     def test_town_tile_and_port_land_as_the_game_reads_them(self):
-        """Report R-20261023-D68B3A (Medieval II with M2EX, kgcm, two new regions): their towns stood on mountains -
+        """A report (Medieval II with M2EX, kgcm, two new regions): their towns stood on mountains -
         the game skips such a region ('invalid tile ... skipping region': no town, no owner) and crashed as the
         campaign started. A new region's town there is refused, Check names a town there. A port belongs to the
         first land next to it looking down, right, up, left (WORLD_MAP::create_regions), not to most of the land
@@ -2582,7 +2584,7 @@ building smith
         self.assertTrue(any("224 144 104" in w and "cannot find this pixel colour" in w for w in words))
 
     def test_crash_doctor_puts_the_skipped_region_first(self):
-        """R-20261023-D68B3A: the editor's report named 'Unknown settlement level : moat_and_bailey' (the mod's own
+        """A report: the editor's report named 'Unknown settlement level : moat_and_bailey' (the mod's own
         descr_campaign_db.xml, the game went on) first; the town the game skipped - the crash's cause - comes first."""
         from campaign_editor import gamelog
         log = "\n".join([
@@ -2622,7 +2624,7 @@ building smith
         mod = ModData(self.root)
         self.assertEqual(mod.city_tiles("test"), {"A_R": (1, 1), "B_R": (4, 1)})
         self.assertEqual(town_ring_problems(mod, "test"), [])
-        # a port with no sea on its four sides (report #181: 'has no sea-adjacent dock - rejecting port', a crash)
+        # a port with no sea on its four sides (a report: 'has no sea-adjacent dock - rejecting port', a crash)
         from campaign_editor.check import port_sea_problems
         W = (255, 255, 255)
         moved = [row[:] for row in px]
@@ -2982,7 +2984,7 @@ building smith
         self.assertEqual(p2.files[cd].texts()[:2], ["{TEST_ALPHA_DESCR}\t\tFresh", "{TEST_ALPHA_TITLE}\t\tA"])
 
     def test_leader_and_heir_titles(self):
-        """The faction's leader's and heir's titles (report #188, titles.py): Medieval II's 'King %S' / 'Prince %S'
+        """The faction's leader's and heir's titles (a report, titles.py): Medieval II's 'King %S' / 'Prince %S'
         and the former leader's title get only their word changed; Rome's whole _FACTION_LEADER / _FACTION_HEIR
         text; a new faction takes the titles asked in its copied strings; a mod without the strings is warned."""
         from campaign_editor import titles as T
@@ -3022,7 +3024,7 @@ building smith
         self.assertTrue(any("heir's title 'Prince' is not written" in w for _, w in p.warnings))
 
     def test_adjective_without_spy_string(self):
-        """Report #192 (Medieval II, an Americas-based mod): {EMT_MAYANS_SPY} reads 'Mayan Scout', so the adjective was
+        """A report (Medieval II, an Americas-based mod): {EMT_MAYANS_SPY} reads 'Mayan Scout', so the adjective was
         never found - the field came back empty after Apply and nothing was written. The adjective is the word the
         faction's own EMT_ labels share; a clone and an edit rewrite it; a mod with none of them is warned."""
         from campaign_editor.build import template_display
@@ -3096,7 +3098,7 @@ building smith
         self.assertIn("has no unit - not written", bare.report())
         # a name the faction already gives someone: the game skips the second one ("duplicated character
         # name in this faction" - the user's nabataea army named like its leader); it takes a free name of the
-        # faction's own list now, said (report R-20261018-DE4EAB: refusing stopped a tester naming captains)
+        # faction's own list now, said (a report: refusing stopped a tester naming captains)
         twice = build(ModData(self.root), "test", "alpha", "beta", {"start": {
             "regions": ["B_R"], "leader": {"name": "Boris"}, "characters": [dict(chars[0], name="Boris")]}})
         names = [c.name for c in Strat(twice.files[mod.campaign_file("test", "descr_strat.txt")]).faction(
@@ -3151,7 +3153,7 @@ building smith
         self.assertIn("captain Cyrus", said)
 
     def test_captains_never_share_a_name_when_the_first_names_run_out(self):
-        """Report #348 (Medieval II with M2EX, a faction of 42 towns): garrisons for more towns than free first names
+        """A report (Medieval II with M2EX, a faction of 42 towns): garrisons for more towns than free first names
         gave 'Albrecht' twice and the write was refused - the next captains take a first name + a surname of the
         list (as rebel captains do), never a name already in the faction."""
         from campaign_editor.edit import edit
@@ -3388,7 +3390,7 @@ building smith
         block = {(1, 1): R, (2, 1): R, (1, 2): R, (2, 2): R}
         self.assertEqual(T.river_shapes(block), [("square", 1, 1)])
         ring = {(x, y): R for x in range(1, 5) for y in range(1, 5) if x in (1, 4) or y in (1, 4)}
-        self.assertEqual(T.river_shapes(ring), [("loop", 1, 1, 12)])
+        self.assertEqual(T.river_shapes(ring), [("ring", 1, 1, 12)])                 # no source on it
         self.assertEqual(T.river_shapes(ring, painted={(7, 7)}), [])                   # not this edit's
         self.assertEqual(T.river_shapes(joined), [])
         self.assertEqual(T.river_shapes({(x, y): R for x in range(3) for y in range(3)}),   # a solid 3 x 3: blocks only
@@ -3696,7 +3698,7 @@ building smith
                 self.assertNotIn("do not name", text, (fd.key, fd.value))
 
     def test_map_shows_the_faction_work_not_written_yet(self):
-        """Reports #223 / #219: the capital and towns picked for a new faction were not on the map until Apply. The
+        """A report: the capital and towns picked for a new faction were not on the map until Apply. The
         map lays New / Edit faction's kept work over the owners: its towns in its colour (said as waiting), the
         capital starred; Edit's towns let go go to the faction they are given to."""
         try:
@@ -3718,7 +3720,7 @@ building smith
         self.assertEqual(colours["saba"], (0, 120, 0))
 
     def test_map_shows_changes_kept_for_apply(self):
-        """Report #219: what other windows keep for Apply (a town given, a garrison) is seen on the map before the
+        """A report: what other windows keep for Apply (a town given, a garrison) is seen on the map before the
         write - read from descr_strat as the kept plans will leave it."""
         try:
             from campaign_editor.gui import App
@@ -3764,7 +3766,7 @@ building smith
         self.assertEqual(RB.problems(ModData(data), types), [])
 
     def test_rebel_types_edited_and_their_regions_follow(self):
-        """Report #252 (a 'Rebels' window like Mercenaries): rebel types read from descr_rebel_factions.txt; a unit
+        """A report (a 'Rebels' window like Mercenaries): rebel types read from descr_rebel_factions.txt; a unit
         added, a type renamed (its regions follow in descr_regions.txt), a new type (with the name players read), a
         type given to a region; a type taken out while a region still names it is refused in words; a type not
         changed keeps its bytes; Restore gives everything back."""
@@ -3837,7 +3839,7 @@ building smith
             self.assertGreaterEqual(theme.contrast(rgb, ink), 4.5)
 
     def test_victory_take_offers_the_usual_numbers_and_holds_by_map(self):
-        """Report #267: Victory wanted 'a simple template 25, 50, 75, 100 settlements' and the target towns picked
+        """A report: Victory wanted 'a simple template 25, 50, 75, 100 settlements' and the target towns picked
         on the map: Take offers the usual numbers (any other still typed) and each Hold has its own On the map...
         that sets the regions it returns."""
         try:
@@ -3867,7 +3869,7 @@ building smith
             root.destroy()
 
     def test_map_draws_while_a_port_waits_for_its_click(self):
-        """R-20261019-9C140E and 10 more: a watchtower / port picked on the Map while a town waited for Apply - the
+        """A report: a watchtower / port picked on the Map while a town waited for Apply - the
         towns waiting were overwritten by the 'something waits for its click' flag, and the map stopped drawing
         ('bool' object is not iterable in MapView._base)."""
         try:
@@ -4084,7 +4086,7 @@ building smith
         self.assertTrue(any("FactionType beta" in t for t in plan.files[mod.file("traits")].texts()))
 
     def test_emblem_window_says_a_picture_of_no_known_size(self):
-        """R-20261021-BFEE56: Emblem everywhere stopped on a picture whose size could not be read (size None)."""
+        """A report: Emblem everywhere stopped on a picture whose size could not be read (size None)."""
         try:
             from campaign_editor.gui_art import picture_words
         except ImportError as e:                      # no tkinter (the window module)
@@ -4098,7 +4100,7 @@ building smith
                          "Logo\n48 x 48")
 
     def test_view_in_3d_parts_picked_by_hand(self):
-        """A modder (R-20261020-4B454C): pick a man's head by hand for his card. A picked part stays as picked while
+        """A modder: pick a man's head by hand for his card. A picked part stays as picked while
         'Another man' changes the others; the parts to pick are those with several variants (weapons left to their
         own tick)."""
         from campaign_editor.meshview import Group, Mesh
@@ -4664,7 +4666,7 @@ building smith
                     ed.hud.pick_shot()                           # a screenshot over it, the HUD stretched to it
                 self.assertEqual(ed.hud._img.size, (1600, 900))
                 self.assertTrue(ed.hud.v_shot.get())
-                # a part cut out of a screen (the HUD alone, report #413) keeps the Screen: laid over the HUD's bottom
+                # a part cut out of a screen (the HUD alone) keeps the Screen: laid over the HUD's bottom
                 Image.new("RGB", (693, 236), (0, 0, 255)).save(shot)
                 with mock.patch("tkinter.filedialog.askopenfilename", return_value=shot):
                     ed.hud.pick_shot()
@@ -4857,7 +4859,7 @@ building smith
             app.destroy()
 
     def test_a_letter_a_one_byte_file_cannot_hold_is_written_plain(self):
-        """R-20261018-308C60 / R-20261020-6718BB: a name with 'ė' / 'ā' in descr_strat.txt (a one-byte file) stopped
+        """A report: a name with 'ė' / 'ā' in descr_strat.txt (a one-byte file) stopped
         the write ('latin-1' codec can't encode). Now the nearest plain letter is written and the write says so."""
         mod = ModData(self.root)
         plan = Plan(mod, "x", "alpha", {})
@@ -4870,7 +4872,7 @@ building smith
         self.assertTrue(any("nearest plain letter" in m for _, m in plan.notes))
 
     def test_full_description_typed_for_a_faction_without_one_is_written(self):
-        """R-20261018-E852BD / R-20261020-BE821D: a full description typed for a faction whose campaign has no such
+        """A report: a full description typed for a faction whose campaign has no such
         string yet went away on Apply ('nothing to change'). Now the string is added and read back."""
         from campaign_editor import edit
         mod = ModData(self.root)
@@ -4885,7 +4887,7 @@ building smith
                          "Brave Alphans\nof the hills")
 
     def test_names_sharing_one_old_word_are_set_each_on_its_own(self):
-        """R-20261020-704A13: name, short name and adjective were all 'Arverni'; a new full name 'The Arverni
+        """A report: name, short name and adjective were all 'Arverni'; a new full name 'The Arverni
         Confederation' became the short name and the adjective too (the old word swapped everywhere). Now each name's
         own string is set, the labels follow the adjective alone."""
         from campaign_editor import edit
@@ -4927,7 +4929,7 @@ building smith
             self.assertEqual(edit.read_faction(ModData(self.root), "test", "alpha")["short_name"], "Alphia")
 
     def test_sea_colour_of_a_map_without_the_vanilla_sea(self):
-        """R-20261021-05D38C: a map_regions.tga whose sea is not 41 140 233 stopped the region brush ("object of type
+        """A report: a map_regions.tga whose sea is not 41 140 233 stopped the region brush ("object of type
         'generator' has no len()"). Now its most common other colour is the sea."""
         from campaign_editor import regionedit
         mod = ModData(self.root)
@@ -4940,7 +4942,7 @@ building smith
         self.assertEqual(regionedit.sea_colour(ModData(self.root), "test"), sea)
 
     def test_garrison_for_a_town_the_map_does_not_show(self):
-        """R-20261020-0A520D: a garrison asked for a town with no town pixel on map_regions.tga stopped the write
+        """A report: a garrison asked for a town with no town pixel on map_regions.tga stopped the write
         ('NoneType' object is not subscriptable - the captain had no tile). Now that town is left without one and
         the write says why; the other towns get theirs."""
         from campaign_editor.edit import edit
@@ -4959,7 +4961,7 @@ building smith
         self.assertTrue(any("A_R: no garrison - the map has no town" in w for _, w in plan.warnings), plan.warnings)
 
     def test_family_tree_reads_the_games_own_record_and_none_forms(self):
-        """R-20261018-DF74BD (a family edit refused: 'X is on the family tree but is no character'): the games' own
+        """A report (a family edit refused: 'X is on the family tree but is no character'): the games' own
         files write a record's name and sex with no comma between (Medieval II's norman prologue 'character_record
         Anabella female, age 22') and a wifeless father's wife as 'none' (Rome's sons_of_mars). Both read now; a
         wifeless couple is written back with 'none'."""
@@ -4977,7 +4979,7 @@ building smith
         self.assertIn("\tnone,", FM.relative_line("Berdic", "", ["Rufus"]))
 
     def test_drop_panel_opens_again_after_its_window_went(self):
-        """R-20261019-FE24AB: the drop-down's own window was destroyed with the bar around it (editing region
+        """A report: the drop-down's own window was destroyed with the bar around it (editing region
         borders), the next press stopped with 'bad window path name ...!toplevel'. It is made again now."""
         try:
             import tkinter as tk
@@ -5002,7 +5004,7 @@ building smith
             root.destroy()
 
     def test_game_set_to_run_as_administrator_is_started_through_windows(self):
-        """R-20261019-2AF742: an exe set to 'run as administrator' stopped Start the game ('[WinError 740] The
+        """A report: an exe set to 'run as administrator' stopped Start the game ('[WinError 740] The
         requested operation requires elevation'). Windows is asked to start it so (its own prompt)."""
         from unittest import mock
         from campaign_editor import launch
@@ -5015,7 +5017,7 @@ building smith
         sf.assert_called_once_with("C:\\G\\REX.exe", "runas", '"-mod:My Mod" -nm', "C:\\G")
 
     def test_apply_on_a_page_with_nothing_kept_says_what_to_do(self):
-        """R-20261020-F7AA90: Apply on Recolour with nothing kept said 'its changes are kept by themselves - Apply
+        """A report: Apply on Recolour with nothing kept said 'its changes are kept by themselves - Apply
         changes writes them' (read as a refusal). Now it names the page and what to do."""
         try:
             import tkinter as tk
@@ -5033,7 +5035,7 @@ building smith
             root.destroy()
 
     def test_medieval2_custom_campaigns_are_listed_and_edited(self):
-        """R-20261018-281207 (Tamriel Enhanced): the custom campaigns in world/maps/campaign/custom/<name>/ did not
+        """A report (Tamriel Enhanced): the custom campaigns in world/maps/campaign/custom/<name>/ did not
         appear in the Campaign list - only the Imperial Campaign could be edited. They are listed now and edit."""
         from campaign_editor import edit
         c = os.path.join(self.root, "data", "world", "maps", "campaign")
@@ -5047,7 +5049,7 @@ building smith
             self.assertNotIn("4321", fh.read())
 
     def test_answers_come_after_the_report_window_closed(self):
-        """R-20261014-D5B6A6: the Report window closed while the answers were still being fetched - the late answer
+        """A report: the Report window closed while the answers were still being fetched - the late answer
         touched its gone button ('invalid command name ...!button'). Now it is dropped quietly."""
         try:
             import tkinter as tk
@@ -5076,7 +5078,7 @@ building smith
             root.destroy()
 
     def test_the_unit_preview_shows_the_picked_factions_card(self):
-        """R-20261014-D886D4: Bring's Faction set to the Berbers, camel raiders (owned by sassanids, berbers) showed
+        """A report: Bring's Faction set to the Berbers, camel raiders (owned by sassanids, berbers) showed
         the Sassanids' card - the faction looked at shows its own."""
         try:
             import tkinter as tk
@@ -5107,7 +5109,7 @@ building smith
             root.destroy()
 
     def test_a_one_line_tick_shows_its_words(self):
-        """R-20261014-E0784E: the report's ticks showed one letter each ('C', 'r', 'n') - a Checkbutton made
+        """A report: the report's ticks showed one letter each ('C', 'r', 'n') - a Checkbutton made
         width=1 keeps that width in ttk. Once fitted, the words show (cut with '...' only where they do not fit)."""
         try:
             import tkinter as tk
@@ -5129,7 +5131,7 @@ building smith
 
     def test_a_quick_wheel_turn_over_a_table_scrolls_it_once(self):
         """A big table (Settlements: 750 rows, 17 columns) drew itself again at every notch of the wheel and lagged
-        behind it (report #410): the notches waiting are added up and scrolled once; a table with nothing more to
+        behind it: the notches waiting are added up and scrolled once; a table with nothing more to
         see lets the wheel go on."""
         try:
             import tkinter as tk
@@ -5260,7 +5262,7 @@ building smith
                              ["fmv/lose/celts_eliminated.wmv", "models_strat/symbol_celts.CAS"])
 
     def test_bring_units_list_sorts(self):
-        """Report R-20261013-896978: the Bring units list had no sorting - as in the file, by name, by kind (infantry
+        """A report: the Bring units list had no sorting - as in the file, by name, by kind (infantry
         before cavalry, then the class), by owner (the first of its ownership line) or by cost (cheapest first)."""
         from campaign_editor import packs
         p = os.path.join(self.root, "export_descr_unit.txt")
@@ -5277,7 +5279,7 @@ building smith
         self.assertEqual(packs.sorted_units(f, "by kind"), ["mid archers", "alpha spears", "zulu horse", "no price"])
         self.assertEqual(packs.sorted_units(f, "by owner"), ["no price", "mid archers", "zulu horse", "alpha spears"])
         self.assertEqual(packs.sorted_units(f, "by cost"), ["mid archers", "zulu horse", "alpha spears", "no price"])
-        # R-20261014-97E905: 'by owner still mixed' - a faction picked shows only the units it may own
+        # a report: 'by owner still mixed' - a faction picked shows only the units it may own
         self.assertEqual(packs.unit_owners(f)["alpha spears"], ["romans_julii", "gauls"])
         self.assertEqual(packs.owner_choices(f), ["barbarian", "carthage", "egypt", "gauls", "romans_julii"])
 
@@ -5404,7 +5406,7 @@ building smith
         self.assertEqual(len(ai_choices("medieval2")), 8 * 22)
 
     def test_select_map_outline_smooth_without_a_picture_from_above(self):
-        """Report #271 (Barbarian Invasion): with no picture from above the select map was drawn on the editor's own
+        """A report (Barbarian Invasion): with no picture from above the select map was drawn on the editor's own
         map picture - a pixel or two a tile - and the faction's outline came out in tile steps. It is rounded on a
         picture 6 pixels a tile now, as with the picture from above."""
         try:
@@ -5672,7 +5674,7 @@ building smith
         self.assertEqual(got.getpixel((20, 20)), (200, 30, 30))       # the map inside
 
     def test_own_picture_as_the_minimap(self):
-        """Report #288: the minimap drawn from the map is good - and a picture of the modder's own may be put in too:
+        """A report: the minimap drawn from the map is good - and a picture of the modder's own may be put in too:
         fitted into each minimap picture, its size kept; Restore takes it back."""
         try:
             from PIL import Image
@@ -5797,7 +5799,7 @@ building smith
         self.assertEqual(Image.open(__import__("io").BytesIO(data)).size, (20, 16))
 
     def test_building_lines_explained(self):
-        """Report #316: the Building editor's lines had no '?' (the units' had): each line of a chain says what it
+        """A report: the Building editor's lines had no '?' (the units' had): each line of a chain says what it
         does and what each value is - recruit / recruit_pool / agent split into their numbers, the condition named,
         a level's own line, the fixed words ('bonus'); an unknown line gets none."""
         from campaign_editor import edbfields as BF
@@ -5873,7 +5875,7 @@ building smith
                "  <lpage>ImpCam_choose_faction\r\n" + body + "  </lpage>\r\n"
                "  <lpage>ImpCam_choose_faction_v2\r\n" + body + "  </lpage>\r\n</layout>\r\n")
         lnt = L.Lnt(raw.encode("latin-1"))
-        # Rome 1.5+ / Gold shows the imperial campaign's _v2 page (R-20261024-BB63A8: only 20 factions there)
+        # Rome 1.5+ / Gold shows the imperial campaign's _v2 page (a report: only 20 factions there)
         self.assertEqual(L.slots_short(lnt, 6), [("ImpCam_choose_faction", 4), ("ImpCam_choose_faction_v2", 4)])
         self.assertEqual(L.add_slots(lnt, "ImpCam_choose_faction_v2", "CFP_symbol48_", 6), 2)
         self.assertEqual(L.add_slots(lnt, "ImpCam_choose_faction", "CFP_symbol48_", 7), 3)
@@ -6251,7 +6253,7 @@ building smith
             lnt.remove_piece(page, name)
         lnt.move("main_menu", "main_single", x=255, y=256)
         self.assertEqual(lnt.dump().decode("latin-1").replace("        <height>168</height>\r\n", "", 1), self.LNT)
-        # a slip the game reads past (report #349: an <identifier> never closed before </UI piece>): no stop - the
+        # a slip the game reads past (a report: an <identifier> never closed before </UI piece>): no stop - the
         # tag left open is one line, a stray close passed over, both in problems; the bytes stay as they are
         slip = Lnt("<layout>\r\n  <lpage>a\r\n</layout>\r\n")
         self.assertEqual(slip.problems, ["line 2: <lpage> is never closed - read as one line"])
@@ -7143,7 +7145,7 @@ building smith
         self.assertEqual((faint, strong), (205 // 4, 205))
 
     def test_one_line_text_cut_with_dots(self):
-        """R-20261014-AE0007 / 3E1F2A: a long text in a row of the interface stays on one line, cut with '...' (the
+        """A report: a long text in a row of the interface stays on one line, cut with '...' (the
         whole of it in the hover tip) - never a tall narrow column."""
         try:
             from campaign_editor.gui_util import cut_to
@@ -7155,7 +7157,7 @@ building smith
         self.assertTrue(fits(cut_to("x" * 100, fits)))
 
     def test_step_window_fits_a_short_step(self):
-        """Report R-20261013-503D18: step 1 of Bring units (a short list of mods) stood in a big empty window. A step
+        """A report: step 1 of Bring units (a short list of mods) stood in a big empty window. A step
         of fit_steps gets a window as tall as it needs; the next step the full height again."""
         try:
             import tkinter as tk
@@ -8232,7 +8234,7 @@ building smith
         plan = edit(mod, "test", "alpha", {"victory": cond})
         body = plan.files[path].raw
         out = "\n".join(body)
-        # report #427: Rome reads ONE condition a campaign - hold_regions with its take_regions / outlive lines, or a
+        # a report: Rome reads ONE condition a campaign - hold_regions with its take_regions / outlive lines, or a
         # goal; 'take_rome' beside the regions was read as the next faction's name and the reading stopped there
         self.assertIn("alpha\r\nhold_regions A_R\r\nshort_campaign hold_regions\r\ntake_regions 1\r\n"
                       "outlive slave\r\n\r\nbeta\r\nhold_regions A_R\r\ntake_regions 2\r\n", out)
@@ -8674,7 +8676,7 @@ building smith
         border = {X for X in range(W) for Y in range(W) if g.get(X, Y) == A and X + 1 < W and g.get(X + 1, Y) == B}
         self.assertEqual(len(border), 1)
         # with the old map's relief - land rising to the east, ridges and valleys across it - the border bends by
-        # them (a tester's report #195: by the land's own shapes, not by golden-ratio waves)
+        # them (a tester's report: by the land's own shapes, not by golden-ratio waves)
         hpath = os.path.join(self.root, "heights.tga")
         write_tga(hpath, 2 * n + 1, 2 * n + 1, [[(min(255, 40 + 6 * x + (50 if (y // 4) % 2 else 0)),) * 3
                                                  for x in range(2 * n + 1)] for y in range(2 * n + 1)])
@@ -8688,7 +8690,7 @@ building smith
         self.assertEqual(upscale.RELIEF, [])                                   # only while the x3 runs
 
     def test_bigger_map_bends_by_the_old_relief(self):
-        """Report #195: the x3 lines bent by the old map's own relief, not golden-ratio waves: where a ridge comes down
+        """A report: the x3 lines bent by the old map's own relief, not golden-ratio waves: where a ridge comes down
         to the sea the coast runs out (the bend looks inland, uphill: land), where a valley does it draws back (it
         looks seaward: a bay); flat land, no relief's bend; a river on a straight run lies on the lower side of its valley; a
         one-tile islet loses the corner facing the lowest ground."""
@@ -8772,7 +8774,7 @@ building smith
         self.assertEqual(g.get(28, 2), deep)                          # the open sea stays deep
 
     def test_bigger_map_river_reaches_the_sea_by_one_pixel(self):
-        """R-20261014-5D5543 / C73129: after x3 a river ran 2-3 pixels along the shore past its mouth - the game drew
+        """A report: after x3 a river ran 2-3 pixels along the shore past its mouth - the game drew
         it lying on the beach with a hook. river_mouths takes the dead-end pixels on the shore out, one by one from
         the end: one pixel by the water stays, as in the games' own maps; a fork inland is left alone."""
         from campaign_editor import upscale
@@ -8896,7 +8898,7 @@ building smith
         self.assertEqual(after, before)
 
     def test_a_mod_left_with_only_units_still_loads(self):
-        """Report R-20261013-6CF161: after a Restore took the copied files away, RTW_New's data held only unit files
+        """A report: after a Restore took the copied files away, RTW_New's data held only unit files
         (no descr_sm_factions.txt, no text, no world) and the mod no longer loaded: 'no descr_sm_factions.txt in
         ...'. A data folder of a mod inside a game folder is a mod whatever it holds - the game reads the rest from
         its own data, and so does the editor."""
@@ -9331,7 +9333,7 @@ building smith
         self.assertNotEqual(out.getpixel((20, 4)), (90, 140, 60))               # the sea's, not the land's
 
     def test_map_size_takes_the_games_minimap_into_a_thin_mod(self):
-        """Report #186: a mod keeping only what it changes had its own campaign files but not the minimap - the
+        """A report: a mod keeping only what it changes had its own campaign files but not the minimap - the
         map grew and radar_map1.tga stayed the game's old size. The game's picture is read and written as the mod's
         own, the game's file untouched."""
         try:
@@ -9441,7 +9443,7 @@ building smith
         self.assertEqual(MR.off_map(mod, "test", -2, 0, 0, 0), [x[0] for x in cut])
         self.assertEqual([x[2:] for x in MR.blocking(found, img.width, img.height, right=-1)],
                          [("town", "B_R")])        # column 3 holds nothing, but B_R's town would be on the new edge
-        # report #158: a town (or port) the cut leaves on the new edge goes too - the game cannot place one there;
+        # a report: a town (or port) the cut leaves on the new edge goes too - the game cannot place one there;
         # a character there stays
         edge = MR.blocking(found, img.width, img.height, left=-1)
         self.assertEqual([x[2:] for x in edge], [("town", "A_R")])
@@ -9495,7 +9497,7 @@ building smith
 
     def test_map_cut_gives_the_land_left_of_a_town_it_takes_to_the_wasteland(self):
         """A cut that takes a town off but leaves part of its land: the region goes from the files and the land left
-        never stays without a region (report #178: 'Region has no descr_regions.txt entry', then a crash). With REX /
+        never stays without a region (a report: 'Region has no descr_regions.txt entry', then a crash). With REX /
         M2EX it goes to the ONE common wasteland (the user: 'variant B - all the free land into ONE
         common wasteland region'), made once and kept for the next; without an engine to the neighbour that stays
         (the original exes know no wasteland); land with no neighbour to go to is refused in words."""
@@ -9645,7 +9647,7 @@ building smith
         self.assertEqual(os.path.basename(launch.start_line(hlr)["bat"]), "Start_mod.bat")
         put(os.path.join(rome, "HLR", "Start_HLR.bat"), "start REX.exe -mod:HLR\r\n")
         self.assertEqual(os.path.basename(launch.start_line(hlr)["bat"]), "Start_HLR.bat")
-        deeper = data(rome, "mods", "my_r2")            # report #177: a Rome mod in mods/<name>
+        deeper = data(rome, "mods", "my_r2")            # a report: a Rome mod in mods/<name>
         self.assertEqual(launch.start_line(deeper)["args"], ["-nm", "-show_err", "-mod:mods/my_r2"])
         self.assertEqual(launch.what(deeper), ("Rome", "my_r2"))
         put(os.path.join(rome, "my_r2.bat"), "start REX.exe -nm -mod:mods/my_r2\r\n")
@@ -10069,7 +10071,7 @@ building smith
         self.assertNotIn("N_R", ModData(self.root).regions("test"))
 
     def test_recolour_to_a_dark_faction_colour_keeps_it_that_colour(self):
-        """Report #417: a card's yellow part (shaded, darker than the faction's yellow) made Gaul's olive green
+        """A report: a card's yellow part (shaded, darker than the faction's yellow) made Gaul's olive green
         77 95 45 came out black - its light was scaled against the yellow; now the part's average is the green."""
         try:
             from PIL import Image
@@ -10090,7 +10092,7 @@ building smith
         self.assertTrue(all(p[1] >= p[0] and p[1] >= p[2] for p in part))     # green
 
     def test_conversion_chains_said_as_the_engine_counts_them(self):
-        """Report #423: 'what is Convert to Motte and Bailey?' - a chain whose name begins convert_ is Medieval II's
+        """A report: 'what is Convert to Motte and Bailey?' - a chain whose name begins convert_ is Medieval II's
         conversion (building_db's classification by the name): said in plain words; any other chain: nothing."""
         from campaign_editor.factionbuildings import conversion_words
         city = {"chain": "convert_to_castle", "levels": [{"kind": "city"}, {"kind": "city"}]}
@@ -10598,7 +10600,7 @@ building smith
         self.assertEqual(T.ground_off_heights(read_tga(os.path.join(camp, "map_heights.tga")), g), [])
 
     def test_map_view_keeps_its_inside_check(self):
-        """Report R-20261009-5458EC: a right click on the map crashed ('dict' object is not callable) - a field named
+        """A report: a right click on the map crashed ('dict' object is not callable) - a field named
         'inside' (the towns' own garrisons) hid MapView.inside(), the is-it-on-the-map check of every click."""
         try:
             import tkinter  # noqa: F401
@@ -10739,7 +10741,7 @@ building smith
             self.assertFalse(os.path.isfile(OG.mark_path(mod)))
 
     def test_every_addon_says_what_it_needs_in_words(self):
-        """Report R-20261009-30F6C9 (Rome with REX, BI): a click on Upkeep x 2 in Add-ons crashed - its 'needs' was
+        """A report (Rome with REX, BI): a click on Upkeep x 2 in Add-ons crashed - its 'needs' was
         an empty list and the page writes 'Needs: ' + needs (Share's README too). Every add-on says it in words."""
         from campaign_editor import addons as AD
         for a in AD.ADDONS:
@@ -10870,7 +10872,7 @@ building smith
         self.assertEqual(_own_name(plan, f, got, "Brude", "general", {"characters": ["Brude"]}, set())[1], "Brude")
 
     def test_brought_faction_keeps_the_name_list_typed_in_the_window(self):
-        """Report R-20261018-B80774: a faction brought from another mod with a name list typed in the window - the
+        """A report: a faction brought from another mod with a name list typed in the window - the
         other mod's list took its place, so the leader typed from it was refused ('not in the england name list',
         the template named, not the faction). The typed list wins now."""
         from types import SimpleNamespace
@@ -10885,8 +10887,9 @@ building smith
         src = SimpleNamespace(culture=lambda f: None)
         stubs = dict(bring_units=lambda *a: ([], [], {}), start_of=lambda *a: None, bring_sm_files=lambda *a: None, bring_horde=lambda *a: None,
                      bring_battle_textures=lambda *a: 0, bring_buildings=lambda *a: (0, []), bring_texts=lambda *a: 0,
-                     bring_cards=lambda *a: 0, bring_sm_ways=lambda *a: 0,
+                     bring_cards=lambda *a: 0, bring_agent_cards=lambda *a: 0, bring_sm_ways=lambda *a: 0,
                      own_select_map=lambda *a: None, bring_characters=lambda *a: None, bring_figures=lambda *a: None,
+                     bring_townsfolk=lambda *a: [],
                      bring_names=lambda *a: called.append(a))
         with mock.patch.multiple(FB, **stubs), mock.patch("campaign_editor.moddata.ModData", lambda p: src), \
                 mock.patch("campaign_editor.packs.game_kind", lambda m: "medieval2"):
@@ -11009,30 +11012,6 @@ building smith
         plan.apply()
         with Image.open(os.path.join(folder, "leader_pic_alpha.tga")) as im:
             self.assertEqual(im.convert("RGB").getpixel((10, 10)), (200, 10, 10))
-
-    def test_brought_faction_select_map_is_an_empty_stand_in(self):
-        """Report #270 and the user: a brought faction keeps nothing of its frame (the template) - its
-        faction-select map is not the frame's copy but a stand-in, this map with no land lit (Draw from the map lights
-        it once its towns are given); a picture of its own given wins."""
-        try:
-            import PIL  # noqa: F401
-        except ImportError:
-            self.skipTest("no Pillow")
-        from campaign_editor import factionart as FA
-        from campaign_editor import factionbring as FB
-        from campaign_editor.plan import Plan
-        mod = ModData(self.root)
-        plan = Plan(mod, "alpha", "picts", {})
-        path = FB.own_select_map(plan, "test", "picts")
-        mine = os.path.relpath(os.path.join(mod.campaign_dir("test"), "map_picts.tga"), mod.data).replace(os.sep, "/")
-        self.assertEqual(plan.opts["art"][mine], path)
-        self.assertNotIn("select_map", plan.opts)                      # nothing drawn in its colour
-        from PIL import Image, ImageChops
-        bare = FA.map_drawing(mod, "test", [], (128, 128, 128))
-        self.assertIsNone(ImageChops.difference(Image.open(path).convert("RGB"), bare).getbbox())
-        plan = Plan(mod, "alpha", "picts", {"art": {mine: "/x/own.png"}})
-        self.assertIsNone(FB.own_select_map(plan, "test", "picts"))   # a picture of its own wins
-        self.assertEqual(plan.opts["art"][mine], "/x/own.png")
 
     def test_brought_faction_has_no_picture_of_its_frame(self):
         """The user: 'I got the Huns' flags - flags, icons, pictures: zero'. Every picture the frame's
@@ -11541,7 +11520,7 @@ building smith
         restore(ModData(troot), bdir)
         after = {k: v for k, v in tree_hash(troot).items() if "_backups" not in k}
         self.assertEqual(after, before)                              # Restore: byte for byte
-        # R-20261014-6CD955: brought chariots wore the Britons' chariots - the target has the same model lines but
+        # a report: brought chariots wore the Britons' chariots - the target has the same model lines but
         # ANOTHER texture file at the same path: the brought one comes in under a name of its own, its model too,
         # and the target's own texture stays as it was
         write(os.path.join(troot, "data", "models_unit", "textures", "h.tga.dds"), "THE TARGET'S HORSE")
@@ -11559,7 +11538,7 @@ building smith
         self.assertIn("horse_model_2", mount)                        # its mount follows its model
 
     def test_unit_pack_chariot_wears_its_own_body(self):
-        # R-20261014-6AD7ED (#250): Scotti chariots brought from Barbarian Invasion into Rome for the Gauls rode a
+        # a report: Scotti chariots brought from Barbarian Invasion into Rome for the Gauls rode a
         # chariot with the Britons' blue stag banner. The chariot's body (descr_mount 'lod' .cas) names its texture
         # itself ('textures\\##chariot_low_poly.tga') and the game takes <name>_<faction> when there is one (Rome's
         # ##chariot_low_poly_slave), else the plain file - the target's plain one is another faction's look. The
@@ -11609,7 +11588,7 @@ building smith
         self.assertEqual(open(os.path.join(tex, "##chariot_alpha.tga.dds")).read(), "ALPHA'S OWN")
 
     def test_unit_pack_model_skeletons_the_target_lacks(self):
-        # R-20261014-EFB5F2 (#260): every Gaul unit brought from HLR into Rome (with REX) - the game stopped at once:
+        # a report: every Gaul unit brought from HLR into Rome (with REX) - the game stopped at once:
         # "Unable to find skeleton 'fs_hc_spearman_classic'" (descr_model_battle). HLR's skeletons live in its own
         # animation packs; the target's descr_skeleton has none of them. Each brought model's skeleton the target
         # lacks becomes the target's nearest one (fs_hc_spearman_classic -> fs_hc_spearman, fs_s1_gladius ->
@@ -11805,7 +11784,7 @@ building smith
                          ["MTW2_Spear", "MTW2_Sword"])
 
     def test_a_brought_skeleton_never_names_an_animation_found_nowhere(self):
-        """Report R-20261018-D47E51: a faction brought from SS 6.3 into Medieval II, the game stopped at its start
+        """A report: a faction brought from SS 6.3 into Medieval II, the game stopped at its start
         ('skeleton.cpp(1035): adata != 0') - the mangonel's skeleton named a crew animation in no set: SS keeps it as a
         loose .cas file, which was left behind. The loose file comes along now; a skeleton naming one found nowhere
         is not brought (the units take the nearest skeleton) and that is said."""
@@ -12093,7 +12072,7 @@ building smith
         self.assertIn("engine_skeleton\t\tonager_2", eng)
 
     def test_unit_pack_brings_its_projectile(self):
-        # R-20261014-99712D / D5B6A6: crossbowmen brought from Barbarian Invasion into Rome - the game stopped:
+        # a report: crossbowmen brought from Barbarian Invasion into Rome - the game stopped:
         # "Stat_pri statistic refers to non-existant projectile type 'crossbow'". The projectile comes with the
         # unit (its block and its model files); one the target has with the same lines is shared, one with other
         # lines comes in under a free name and the unit's line follows it
@@ -12584,7 +12563,7 @@ building smith
         self.assertGreater(len(u), 12)                                # the 4 faces and the skirts beside the top
 
     def test_map_in_3d_a_river_painted_two_tiles_wide_never_hangs(self):
-        """Report #413: painting rivers on the 3D map, the editor froze - a river two tiles wide (a 2 x 2 block)
+        """A report: painting rivers on the 3D map, the editor froze - a river two tiles wide (a 2 x 2 block)
         sent the engine's routing (world_map route_river) round in circles for ever; the game dies on such a map, the
         3D map shows what it can at once. A river one tile wide is routed as before."""
         try:
@@ -12786,7 +12765,7 @@ building smith
                        "faction": None}, objs)
 
     def test_map_in_3d_port_dock_as_the_engine(self):
-        """Report #329: a port's land part on its tile, its sea part on the dock - the sea tile beside it with the most
+        """A report: a port's land part on its tile, its sea part on the dock - the sea tile beside it with the most
         sea around it (the engine's setup_orientation, its count not started again when it loses) - both turned so
         their open side (the models' south) looks at the dock: north 180, east 270, south 0, west 90."""
         try:
@@ -12848,7 +12827,7 @@ building smith
             Map3DView._carry_end(me, SimpleNamespace(x=0, y=0))
         self.assertEqual(done, [("rome:0", (5, 6)), "laid"])         # refused at sea, nothing on its own tile
         self.assertEqual(said, ["Flavius cannot stand at 9, 9: that is sea"])
-        # everything the Map moves goes the same way (report #331): a town by the Map's own check and move, a
+        # everything the Map moves goes the same way: a town by the Map's own check and move, a
         # resource by the App's
         mv = SimpleNamespace(check_place=lambda w, r, xy: None, on_place_move=lambda w, r, xy: done.append((w, r, xy)))
         app.map_view, app.res_check = mv, lambda rid, xy: "taken" if xy == (2, 2) else None
@@ -13006,7 +12985,7 @@ building smith
                                              "Roma (Latium) - town", "   owner romans_senate", "fort of gauls"])
 
     def test_map_in_3d_figures_face_the_camera(self):
-        """Reports #330 / #331: the figures on the 3D map stood with their backs to the camera, in Rome and in
+        """A report: the figures on the 3D map stood with their backs to the camera, in Rome and in
         Medieval II; both turned to look south (our +z) as in the game."""
         try:
             import numpy as np
@@ -13203,7 +13182,7 @@ building smith
         self.assertEqual(check.fix_of(gamefix.engine_files_words(ModData(data))), ("Copy them in", "engine_files"))
 
     def test_engine_files_copied_with_every_setting_off(self):
-        """Report #174: the game's descr_caps_ex.txt copied into a mod as it was switched M2EX to
+        """A report: the game's descr_caps_ex.txt copied into a mod as it was switched M2EX to
         model_battle_source text - the mod's own battle_models.modeldb went unread and the game closed at start
         ('Could not find soldier battle model'). The copy now has every setting switched off (the mod runs on the
         engine's defaults, as before); the lighting / AI *_ex files are not copied at all."""
@@ -13231,7 +13210,7 @@ building smith
         self.assertFalse(os.path.exists(os.path.join(mod.data, "descr_strategy_lighting_ex.txt")))
 
     def test_model_battle_text_without_the_mods_own_text_file(self):
-        """Report #174: a mod with its own battle_models.modeldb, no descr_model_battle.txt of its own and
+        """A report: a mod with its own battle_models.modeldb, no descr_model_battle.txt of its own and
         model_battle_source text in its descr_caps_ex.txt closes M2EX at start - offered: modeldb."""
         from campaign_editor import gamefix, modeldb
         game = os.path.join(self.root, "game")
@@ -13287,7 +13266,7 @@ building smith
         self.assertFalse(modeldb.text_source(mod))                      # not in the mod's file: default modeldb
 
     def test_an_army_with_no_unit_is_never_written(self):
-        """Report R-20261013-C9ED42 (Medieval II with M2EX): after garrisons were added most factions vanished - the
+        """A report (Medieval II with M2EX): after garrisons were added most factions vanished - the
         game stops reading descr_strat at an army with no unit ('Must add at least one unit to an army') and every
         faction after it is lost. Such an army is refused before anything is written; one the mod had already is
         its own and stays (freedom)."""
@@ -13703,7 +13682,7 @@ building smith
         self.assertEqual(after, before)
 
     def test_missing_logo_sprite_shown_and_made_after_the_xml_switch(self):
-        """Report R-20261011-477B62 (SSHIP, M2EX): a mod with no descr_caps_ex.txt reads the binary sheets, and a new
+        """A report (SSHIP, M2EX): a mod with no descr_caps_ex.txt reads the binary sheets, and a new
         faction's logo_index named a sprite no sheet has - the Art tab left the card out and said nothing. Now the
         card is there (no picture, the reason said, 'Own logos for this mod...' offered); the switch writes
         'sprite_format xml' into the mod's own descr_caps_ex.txt (an old 'sd' line changed, the rest kept); then
@@ -14831,8 +14810,9 @@ building smith
         self.assertGreater(sel.getpixel((2, 20))[0], sel.getpixel((2, 20))[2])          # gold, as the old one
 
     def test_new_faction_header_lines_in_the_games_order(self):
-        """A clone's first lines follow the template's in the games' order (every vanilla descr_strat: superfaction /
-        ai_label, dead_until_resurrected, re_emergent, denari, denari_kings_purse) - 0.29.1 put denari first and the
+        """A clone's first lines follow the template's in the games' order (Medieval II: ai_label,
+        dead_until_resurrected, re_emergent, denari, denari_kings_purse; Rome: dead_until_resurrected, re_emergent,
+        superfaction, denari) - 0.29.1 put denari first and the
         games then started the new faction without its towns ('Faction Destroyed' on turn 1, the test mod in both
         games). A faction made dead later goes after ai_label too; a mod already written so is found by Check mod
         files and put right by Load's set-up fix (only those lines move)."""
@@ -14845,7 +14825,7 @@ building smith
             text = fh.read()
         self.assertIn("faction\talpha, balanced smith\n", text)
         text = text.replace("faction\talpha, balanced smith\n",
-                            "faction\talpha, balanced smith\nsuperfaction slave\nai_label\tcatholic\n", 1)
+                            "faction\talpha, balanced smith\nai_label\tcatholic\nsuperfaction slave\n", 1)
         with open(sp, "w") as fh:
             fh.write(text)
         mod = ModData(self.root)
@@ -14854,7 +14834,7 @@ building smith
         s = Strat(plan.files[sp])
         fb = s.faction("beta")
         head = [l.strip() for l in s.lines[fb.start + 1:fb.end] if l.strip() and not l.startswith(";")][:3]
-        self.assertEqual([h.split()[0] for h in head], ["superfaction", "ai_label", "denari"])
+        self.assertEqual([h.split()[0] for h in head], ["ai_label", "superfaction", "denari"])
         self.assertEqual(headers_out_of_order(plan.files[sp]), [])
         from campaign_editor import emergence as E
         self.addCleanup(setattr, E, "is_bi", E.is_bi)
@@ -14865,7 +14845,7 @@ building smith
         s = Strat(later.files[sp])
         fb = s.faction("gamma")
         head = [l.strip().split()[0] for l in s.lines[fb.start + 1:fb.end] if l.strip() and not l.startswith(";")]
-        self.assertEqual(head[:5], ["superfaction", "ai_label", "dead_until_resurrected", "re_emergent", "denari"])
+        self.assertEqual(head[:5], ["ai_label", "dead_until_resurrected", "re_emergent", "superfaction", "denari"])
         # a new faction is no house of the template's master unless asked (#414: a clone of the Julii shared sight
         # and wars with a clone of the Brutii - both 'superfaction romans_senate')
         alone = build(ModData(self.root), "test", "alpha", "delta", {"start": {"regions": ["B_R"],
@@ -14878,8 +14858,8 @@ building smith
         # a mod written by 0.29.1 / 0.29.2: denari first - found and put right
         with open(sp) as fh:
             text = fh.read()
-        broken = text.replace("faction\tbeta, balanced smith\nsuperfaction slave\nai_label\tcatholic\ndenari\t777",
-                              "faction\tbeta, balanced smith\ndenari\t777\nsuperfaction slave\nai_label\tcatholic", 1)
+        broken = text.replace("faction\tbeta, balanced smith\nai_label\tcatholic\nsuperfaction slave\ndenari\t777",
+                              "faction\tbeta, balanced smith\ndenari\t777\nai_label\tcatholic\nsuperfaction slave", 1)
         self.assertNotEqual(broken, text)
         with open(sp, "w") as fh:
             fh.write(broken)
@@ -15422,7 +15402,7 @@ building smith
         self.assertEqual(len(added), 1)
         a = added.pop()
         self.assertTrue(any((a[0] + dx, a[1] + dy) in sea_tiles for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))))
-        # report #263 (R-20261014-8B5F11): Rome with REX crashed loading the x3 map - a river left 2 pixels wide (a
+        # a report: Rome with REX crashed loading the x3 map - a river left 2 pixels wide (a
         # 2 x 2 block; the beach turned land kept a pixel the water used to take). No 2 x 2 block stays: the pixel
         # the river does without goes (a source / ford kept), the river still one line
         block = {(1, 0), (1, 1), (2, 0), (2, 1), (1, 2), (0, 0)}
@@ -15464,7 +15444,7 @@ building smith
         self.assertEqual(sorted(got), sorted(pts))                                           # exactly those, all raised
 
     def test_mercenary_pool_naming_a_region_the_map_lacks_still_edits(self):
-        """R-20261020-0A520D: a pool of the mod naming a region its map lacks (North_America on a smaller map) - a
+        """A report: a pool of the mod naming a region its map lacks (North_America on a smaller map) - a
         region moved out of that pool refused the whole write. Only the regions a pool gains are checked now."""
         from campaign_editor import mercenaries as ME
         camp = os.path.join(self.root, "data", "world", "maps", "campaign", "test")
@@ -15554,7 +15534,7 @@ building smith
         """Map editor: a town deleted with its region in every file that ties them - its land, town and port
         pixels to the neighbour, its descr_regions block, its settlement and the rebels on its tile, its mercenary
         pools and win conditions; the last town of a living faction and a faction rising there are refused; a
-        campaign script naming it is no refusal (report #179): its list entries and one-line commands are commented
+        campaign script naming it is no refusal: its list entries and one-line commands are commented
         out, a condition and an invasion left with no region warned about; a trait condition naming it is warned
         about; Restore byte for byte."""
         from campaign_editor import regiondelete as RD
@@ -15633,7 +15613,7 @@ building smith
         self.assertEqual(after, before)
 
     def test_delete_many_towns_with_their_regions_at_once(self):
-        """The map's Select: many towns deleted with their regions in one write (report R-20261008-7696AA) - the
+        """The map's Select: many towns deleted with their regions in one write - the
         files read once (a faction's last towns counted together), each region's land to the neighbour that stays,
         one ringed only by regions deleted with it follows them, a neighbour picked on the map kept; Restore byte
         for byte."""
@@ -15862,7 +15842,7 @@ building smith
 
     def test_campaign_db_settlement_level_the_game_knows(self):
         """Medieval II reads a settlement level in descr_campaign_db.xml as its own words: the castles' first is
-        'moot_and_bailey' (EDB's motte_and_bailey stopped the game at its start, report #412) - Check mod files says
+        'moot_and_bailey' (EDB's motte_and_bailey stopped the game at its start) - Check mod files says
         it, Campaign rules takes only the game's words."""
         from campaign_editor import campaignrules as CR
         from campaign_editor.check import level_rule_problems
@@ -15942,14 +15922,14 @@ building smith
             log._path = ed
             files = [(ed, "CampaignEditor.log", "the editor's log"), (game, "system.log.txt", "the game's log")]
             self.assertIsNone(report.already_sent(game))
-            report.remember_sent_logs(files, "R-20261003-AAAAAA")
-            self.assertEqual(report.already_sent(game), "R-20261003-AAAAAA")
+            report.remember_sent_logs(files, "R-20001003-AAAAAA")
+            self.assertEqual(report.already_sent(game), "R-20001003-AAAAAA")
             with open(ed, "a") as fh:
                 fh.write("new line\n")
             text = dict(report.contents(files[:1], []))["CampaignEditor.log"]
             self.assertIn("new line", text)
             self.assertNotIn("old line", text)
-            self.assertIn("R-20261003-AAAAAA", text)
+            self.assertIn("R-20001003-AAAAAA", text)
             with open(game, "a") as fh:                       # the game wrote more: it goes again
                 fh.write("more\n")
             os.utime(game, (time.time() + 5, time.time() + 5))
@@ -16167,7 +16147,7 @@ building smith
         self.assertEqual(open(strat, "rb").read(), before)
 
     def test_bring_units_picked_level_and_every_level_above(self):
-        """Report #283: Gaul units brought into Barbarian Invasion with 'All the units here: barracks / muster_field'
+        """A report: Gaul units brought into Barbarian Invasion with 'All the units here: barracks / muster_field'
         were not in the recruitment panel - the town's barracks had grown past muster_field, and the game trains only
         what the CURRENT level lists (its own files repeat a unit on every level). A level picked here takes the
         unit at that level and at every level above it in the chain; the other mod's own places stay as they are."""
@@ -16220,7 +16200,7 @@ building smith
         write(os.path.join(d, "text", "export_buildings.txt"), "{shrine}Shrine\n{shrine_desc}Holy\n{big_shrine}Big\n",
               utf16=True)
         write(os.path.join(d, "ui", "greek", "buildings", "#greek_shrine.tga"), "PIC")
-        # the build-queue icon (Rome / BI: buildings/construction/ - report R-20261013-896D1E: never brought)
+        # the build-queue icon (Rome / BI: buildings/construction/ - a report: never brought)
         write(os.path.join(d, "ui", "greek", "buildings", "construction", "#greek_shrine.tga"), "QUEUE")
         target = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, target)
@@ -16264,7 +16244,7 @@ building smith
         self.assertEqual(after, before)                              # Restore: byte for byte
 
     def test_a_brought_buildings_plan_variant_goes_before_the_slots_temples(self):
-        """Report #275: a Christian chapel brought from Barbarian Invasion into Rome stood in battle as a Roman temple -
+        """A report: a Christian chapel brought from Barbarian Invasion into Rome stood in battle as a Roman temple -
         its variant went to the END of the plan's slot, and the game takes the first variant that fits: Rome's
         'temple_of_battle temple_of_battle_temple' (no 'exact') fits any temple of that level. The brought variants
         go before the slot's first building variant (after its construction site and empty plots), as BI's own plan
@@ -16292,7 +16272,7 @@ building smith
         self.assertLess(text.index("chapel,"), text.index("roman_temple,"))   # before the slot's temples
 
     def test_a_brought_building_keeps_its_look_on_the_battle_map(self):
-        # R-20261014-6E55CD: a church brought from Barbarian Invasion stood in town as the game's stand-in model -
+        # a report: a church brought from Barbarian Invasion stood in town as the game's stand-in model -
         # its town-plan place, battle building, items and models come along now: the plan's variant into the
         # same-named slot (chain / level renamed with the building), the battle building and items into the
         # editor's own include files, a taken item name with other lines renamed and followed, descr_items.db gone
@@ -16351,7 +16331,7 @@ building smith
         self.assertEqual(after, before)                              # Restore: byte for byte
 
     def test_bring_a_unit_with_the_building_this_mod_lacks(self):
-        """Report R-20261013-C4DD62: 'what if the mod we bring the unit to has no such building?' - the chain that
+        """A report: 'what if the mod we bring the unit to has no such building?' - the chain that
         trains it comes along (levels, texts, pictures), its recruit line pointing at the unit brought now, no
         'not recruited at' warning for it; a chain this mod has stays as it is."""
         from campaign_editor import packs
@@ -16462,7 +16442,7 @@ building smith
         self.assertEqual(after, before)
 
     def test_brought_units_sharing_a_dictionary_keep_sharing_it(self):
-        """Report #291: HLR gives three units the one dictionary barb_light_cavalry (one name, one card); brought
+        """A report: HLR gives three units the one dictionary barb_light_cavalry (one name, one card); brought
         into Barbarian Invasion each took a name of its own (barb_light_cavalry, _2, _3) while the one text went to
         one of them - the game said 'Missing unit type string' for the others. Units sharing a dictionary there
         share one here too."""
@@ -16476,7 +16456,7 @@ building smith
         self.assertEqual(len({names[t][0] for t in names}), 4)              # the types stay apart
 
     def test_units_sharing_a_dictionary_named_apart_each_get_card_and_text(self):
-        """A tester's bring from HLR (R-20261016-8462A9): 'barb wardogs briton' and 'barb wardogs gaul' share
+        """A tester's bring from HLR: 'barb wardogs briton' and 'barb wardogs gaul' share
         barb_wardogs_briton there; given names apart here (_2), the card, picture and text went to the last one only
         - the other stood with the game's stand-in card and 'Unlocalised placement text'. Each gets them."""
         from campaign_editor import packs
@@ -16504,7 +16484,7 @@ building smith
             self.assertIn("{%s}Alpha Guard" % dd, txt)
 
     def test_load_offers_to_take_out_conditions_this_mod_lacks(self):
-        """Report #291: an older bring had left 'hidden_resource alpine factionwide' in the mod's
+        """A report: an older bring had left 'hidden_resource alpine factionwide' in the mod's
         export_descr_buildings.txt and the game stopped at start. Load offers to take such conditions out
         (a yes), the rest of the line kept; a religious_belief of a religion the game lacks goes whole."""
         from campaign_editor import gamefix
@@ -16550,7 +16530,7 @@ building smith
             self.assertEqual(aaron.xy, where)
 
     def test_town_onto_the_tile_its_port_leaves(self):
-        """Report R-20261012-79696C (HLR): 'town of Utica_R cannot go to 139, 190: another town or port stands there'
+        """A report (HLR): 'town of Utica_R cannot go to 139, 190: another town or port stands there'
         though that one was moved too - each place was checked only against the moves BEFORE it in the list. Now
         against all of them: a town may take the tile its port leaves, whichever comes first."""
         from campaign_editor import mapedit as ME
@@ -16594,7 +16574,7 @@ building smith
         spot = next((x, y) for y in range(4) for x in range(5)
                     if mod.region_map("test").get(x, y) == blue and not ME.place_problem(mod, "test", "port", region,
                                                                                          (x, y)))
-        # another place checked while this new port waits: it has no old spot to free (report #142: "'NoneType'
+        # another place checked while this new port waits: it has no old spot to free (a report: "'NoneType'
         # object is not iterable" under the mouse while ports were being put on the map)
         other = next(r for r in mod.regions("test") if r != region)
         moved = {("port", region): spot}
@@ -16698,7 +16678,7 @@ building smith
 
     def test_check_finds_two_guilds_in_one_town(self):
         """Medieval II allows one guild building a town and stops at the campaign's start otherwise ('there is
-        already a guild building here', the log of report R-20261018-DE4EAB) - Check mod files names the town."""
+        already a guild building here') - Check mod files names the town."""
         camp = os.path.dirname(ModData(self.root).campaign_file("test", "descr_strat.txt"))
         town = ("settlement\n{\n\tlevel village\n\tregion C_R\n\tpopulation 400\n"
                 "\tbuilding\n\t{\n\t\ttype guild_masons_guild masons_guild\n\t}\n"
@@ -16715,7 +16695,7 @@ building smith
         self.assertNotIn("guild buildings", check_mod(ModData(self.root), "test"))
 
     def test_view_in_3d_plays_a_loose_cas_animation(self):
-        """Medieval II reads an animation no pack holds from its loose .cas file (SS 6.3's mangonel crew, report R-20261018-D47E51) - View in 3D lists
+        """Medieval II reads an animation no pack holds from its loose .cas file (SS 6.3's mangonel crew) - View in 3D lists
         and plays it too, the .cas's Scene Root left out."""
         import struct
         from campaign_editor import animations as AN
@@ -16838,7 +16818,7 @@ building smith
         App._own_folder_first(fake, SimpleNamespace(mod=old))
 
     def test_a_brought_unit_takes_its_own_factions_look(self):
-        """Reports R-20261013-018380 / 4547BC: Barbarian Invasion's saxon hunters brought into Rome came out in the
+        """A report: Barbarian Invasion's saxon hunters brought into Rome came out in the
         rebels' blue - the model has 'texture slave' and 'texture saxons', no mercenaries' line, and the FIRST line
         (slave) was copied. Now the unit's own faction's look is copied (its ownership, the rebels and mercenaries
         last), or the one the modder picks."""
@@ -16894,7 +16874,7 @@ building smith
         self.assertTrue(any("sea" in e for e in errors))
 
     def test_slaves_on_land_the_terrain_brush_makes(self):
-        """Report R-20261012-C56BB7: the Terrain brush made land out of sea for a wasteland, its slaves resource went
+        """A report: the Terrain brush made land out of sea for a wasteland, its slaves resource went
         on that land and the write stopped: 'new slaves at 159, 217: that is sea' - checked against the old map.
         A resource put on land the same write makes is told so; any other still needs land."""
         from campaign_editor import resources as R
@@ -17046,7 +17026,7 @@ building smith
             root.destroy()
 
     def test_town_window_shows_its_kept_garrison_again(self):
-        """Report R-20261012-C56BB7: a garrison kept for Apply in the Town window - opened again, the window showed
+        """A report: a garrison kept for Apply in the Town window - opened again, the window showed
         the old one. The window keeps every change by itself (no Keep button), its Undo / Redo step
         its own changes, closing keeps them; the picks come back while the part is kept, forgotten once written."""
         try:
@@ -17151,7 +17131,7 @@ building smith
             root.destroy()
 
     def test_town_window_shows_the_owner_the_map_gave(self):
-        """Report R-20261012-05343F: Byzantium given on the Map, its Town window still said 'slave - Rebels' - the
+        """A report: Byzantium given on the Map, its Town window still said 'slave - Rebels' - the
         window read the file; it shows the owner as the next Apply leaves the town."""
         from campaign_editor.masstown import owner_now
         self.assertEqual(owner_now("slave", "Propontis", {"Propontis": "greek_cities"}), "greek_cities")
@@ -17182,7 +17162,7 @@ building smith
             self.assertTrue(any("leader itself" in w for _, w in lp.warnings))
 
     def test_a_family_member_taken_off_the_map_stays_on_the_tree(self):
-        """Report R-20261012-EEEE61: Flavius Julius's army could not go - Units & armies said 'a member of the family,
+        """A report: Flavius Julius's army could not go - Units & armies said 'a member of the family,
         remove him on the family tree', the family tree said 'he is on the map, remove him in Units & armies'. Now he
         leaves the map and stays on the tree as a man who died before the start (character_record ..., dead), so
         the relative lines still name someone; the leader and the heir stay refused (make another one first)."""
@@ -17285,7 +17265,7 @@ building smith
         self.assertEqual({k: v for k, v in tree_hash(self.root).items() if "_backups" not in k}, before)
 
     def test_moves_judged_where_everyone_ends(self):
-        """Reports R-20261012-79696C / D50F20 (HLR): 'Antigonos cannot go to 251, 215: another army stands there'
+        """A report (HLR): 'Antigonos cannot go to 251, 215: another army stands there'
         though that army was moved away too - each move was checked against the others' OLD places, in the order
         they came. Now only where everyone ends up counts: an army may take a tile another one leaves, of any
         faction, in any order."""
@@ -17333,7 +17313,7 @@ building smith
         alpha = st.faction("alpha")
         self.assertIn("B_R", [x.region for x in alpha.settlements])
         self.assertIn("Boris", [c.name for c in alpha.characters])
-        # report #201: the rebels' garrison left the town given - it gets 3-6 of its new owner's units drawn at
+        # a report: the rebels' garrison left the town given - it gets 3-6 of its new owner's units drawn at
         # random, their upkeep together at most 750, instead of standing empty
         from campaign_editor.start import _units
         tile = ModData(self.root).city_tiles("test")["B_R"]
@@ -17615,7 +17595,7 @@ building smith
         self.assertNotEqual(list(body.getdata()), list(card.getdata()))
         self.assertEqual(CM.picture_size("medieval2", None, True), (256, 384))
         self.assertEqual(CM.picture_size("rome", (52, 70, 32), False), (52, 70))
-        # report #293's log: my own frame dragged / sized by the wheel wholly off the man - the cut stopped with an
+        # a report's log: my own frame dragged / sized by the wheel wholly off the man - the cut stopped with an
         # error; it is a see-through card now
         off = CM.cut(fig, (fig.width + 50, -400, 30, 40), (48, 64))
         self.assertEqual((off.size, off.getpixel((10, 10))[3]), ((48, 64), 0))
@@ -17768,7 +17748,7 @@ building smith
             want = MV.pose_mesh(on_hand, MV.Pose(lbent, rest), sk).positions[1]
             for g, w in zip(got, want):
                 self.assertAlmostEqual(g, w, places=5)
-        group = MV.Mesh([], [], None)                                   # report #293: the mod's only name
+        group = MV.Mesh([], [], None)                                   # a report: the mod's only name
         group.bone_names = {20: "bone_weapon_group01", 22: "bone_weapon_group03"}
         self.assertEqual(MV.shield_slots(group), {22})
         # a moment between two frames is drawn between them (the play looked hurried and jerky drawing whole
@@ -17800,7 +17780,7 @@ building smith
     def test_skeletons_told_apart_by_letter_case(self):
         """The games tell skeleton names apart by their letter case (Medieval II's halberdier MTW2_Halberd_Primary and
         his halberd's MTW2_Halberd_primary): the man keeps his own base pose and moves, not the weapon's two-bone ones
-        (report R-20261022-948516: the man stood in the T pose, 'the animations don't play'); a name in another
+        (a report: the man stood in the T pose, 'the animations don't play'); a name in another
         case still finds its one skeleton."""
         from campaign_editor import animations as AN
         write(os.path.join(self.root, "data", "descr_skeleton.txt"),
@@ -18458,7 +18438,7 @@ building smith
             self.assertIn("\r\nunit_group_mode new\r\n", fh.read())
 
     def test_engine_settings_put_in_a_mod_by_campaign_rules(self):
-        """Report #174: a rule changed in a mod without its own descr_caps_ex.txt puts the game's copy in with that
+        """A report: a rule changed in a mod without its own descr_caps_ex.txt puts the game's copy in with that
         line on and every other setting switched off - the game's model_battle_source text no longer comes along."""
         from campaign_editor import campaignrules as CR
         from campaign_editor.plan import Plan
@@ -18697,7 +18677,7 @@ building smith
                                                                      v_shore=SimpleNamespace(get=lambda: False))))
 
     def test_widgets_keep_tkinter_stacking_and_geometry(self):
-        """Report #328: TerrainEditor.lift(px, py) (the heights brush) hid tkinter's lift(), so opening the Terrain
+        """A report: TerrainEditor.lift(px, py) (the heights brush) hid tkinter's lift(), so opening the Terrain
         tab stopped with 'missing py'. No widget of the editor may take over lift / lower / tkraise / pack / grid /
         place with other arguments."""
         try:
@@ -18733,7 +18713,7 @@ building smith
         self.assertEqual(bad, [])
 
     def test_no_rivers_tick_on_coast_and_heights(self):
-        """Report #289: the Rivers tick on the Coast & heights tab is not needed; #318: and the rivers, fords and
+        """A report: the Rivers tick on the Coast & heights tab is not needed; another: and the rivers, fords and
         cliffs are NOT drawn there at all (only land, sea and heights); the rivers brush always shows them, the
         Terrain tab's ground brushes keep the tick."""
         try:
@@ -19218,7 +19198,7 @@ building smith
         self.assertEqual([lv["cost"] for lv in typ["levels"]], ["500", "800", "1600"])
         self.assertEqual([lv["settlement_min"] for lv in typ["levels"]], ["town", "large_town", "city"])
         self.assertEqual(typ["effects"], {"trade_base_income_bonus bonus": ["1", "2", "2"]})   # 2 of 3 have it
-        # no temple here to learn from (report R-20261013-4761E2: 'Something else (0 in this mod)' was greyed out):
+        # no temple here to learn from (a report: 'Something else (0 in this mod)' was greyed out):
         # the usual numbers of every building of the mod, no effect - the modder adds his own
         bare = FN.building_typical(mod, "temple", 2)
         self.assertEqual(bare["count"], 0)
@@ -19228,7 +19208,7 @@ building smith
         one = [("a_1", "A", "", "")]
         self.assertTrue(FN.building_problems(mod, "economy", "new_market", [("trader", "X", "", "")], ["alpha"]))
         self.assertTrue(FN.building_problems(mod, "economy", "market", one, ["alpha"]))      # the chain is taken
-        # report R-20261013-9B1945: the names were only said at the last step - now on leaving the names step,
+        # a report: the names were only said at the last step - now on leaving the names step,
         # by the same check (building_name_problems is part of building_problems)
         same = [("uilding", "", "", ""), ("uilding", "", "", "")]
         got = FN.building_name_problems(mod, "uilding", same)
@@ -19280,7 +19260,7 @@ building smith
         with open(ModData(self.root).text_file("export_buildings.txt"), "rb") as fh:
             self.assertRegex(fh.read().decode("utf-16"), r"\{market_two_name\}\s*Market")
         restore(ModData(self.root), bdir)
-        # a chain whose source has no {chain}_name (report R-20261013-D70987: a church copied from a temple without
+        # a chain whose source has no {chain}_name (a report: a church copied from a temple without
         # one - 'localised string temple_church_christianity_name does not exist', the game showed 'Placeholder
         # string'): the copy gets one all the same
         plan = Plan(ModData(self.root), "copy", "copy", {})
@@ -19365,7 +19345,7 @@ building smith
             MO.own_files(Plan(ModData(self.root), "own", "own", {}), "alpha general", "soldier", 0)
 
     def test_new_unit_with_your_own_texture(self):
-        """Report R-20261013-814122: 'we make a unit and cannot pick our own model' - the New unit window's own files
+        """A report: 'we make a unit and cannot pick our own model' - the New unit window's own files
         go on the new unit's model when it is written (one writer for the window's check and the editor's Apply):
         a model of its own, the template's unit keeps its look."""
         try:
@@ -20021,7 +20001,7 @@ building smith
         rep = check_mod(mod, "test", found=found)
         self.assertNotIn("without a town pixel", rep)
         self.assertIn("wasteland regions", rep)
-        # the original exe knows no wasteland: said (report #154)
+        # the original exe knows no wasteland: said
         self.assertTrue(any("no REX / M2EX" in x for x in found), found)
         write(os.path.join(self.root, "data", "descr_ex.txt"), "max_factions 21\n")
         found = []
@@ -20029,7 +20009,7 @@ building smith
         self.assertFalse(any("no REX / M2EX" in x for x in found), found)
 
     def test_new_region_joins_a_music_type(self):
-        """Report #186: Medieval II lists every region in descr_sounds_music_types.txt ('music_types: wrong number of
+        """A report: Medieval II lists every region in descr_sounds_music_types.txt ('music_types: wrong number of
         regions (108 vs 110 in region_db') - a new region goes on the line of the region its land came from, the
         common wasteland on the first line, one listed already stays as it is; no file (Rome): nothing."""
         from campaign_editor.regionedit import music_join, MUSIC
@@ -20049,7 +20029,7 @@ building smith
         os.remove(path)
 
     def test_emerging_faction_texts_in_the_games_own_form(self):
-        """Report #186: 'Couldn't find title string for historic event ce_test_later' on every run - the games' own
+        """A report: 'Couldn't find title string for historic event ce_test_later' on every run - the games' own
         texts for a rising faction are THE_<FACTION>_EMERGE_TITLE / _BODY (Medieval II's mongols, BI's slavs); both
         forms are written, one the mod has stays."""
         from campaign_editor.emergence import set_event_texts
@@ -20078,7 +20058,7 @@ building smith
         os.remove(os.path.join(self.root, "data", "text", "strat.txt"))
 
     def test_no_resource_on_a_wasteland_in_medieval2(self):
-        """Report #186: Medieval II (with M2EX) refuses a resource in a region without a town ('resource silk
+        """A report: Medieval II (with M2EX) refuses a resource in a region without a town ('resource silk
         positioned on 289,70 which is an invalid tile') - a region made a wasteland loses the resource lines on its
         land (noted), the others stay - unless the modder answers the one question 'keep them' (then warned); Check
         mod files names one left there; Rome keeps them (its REX wants slaves in
@@ -21078,7 +21058,7 @@ building smith
             self.assertIsNone(crashwatch.unseen(game))                          # switched off
 
     def test_a_crash_report_says_where_the_game_fell(self):
-        """Reports (R-20261024-F2A745, R-20261025-1B9504, -2A7D7D, -8B7792) said only 'a crash report
+        """Reports said only 'a crash report
         was written' while the log said 'No crash': the crash report's call stack says where the game fell, and the
         log's error that crashes it later goes after it; a stop with no words of its own gets the place too."""
         from campaign_editor import report
@@ -21232,8 +21212,8 @@ building smith
     def test_the_crash_doctors_verdict(self):
         """The crash doctor (the user): the engine writes what went wrong on the line after a fatal line -
         that is the verdict, on the report's first line; a '[fatal] ERROR' the game goes on after (a fallback) is
-        serious, not the stop; a Script Error just before the stop names the file and line (real logs of reports
-        R-20261018-238E7F / -948E29 / -DBBFF7)."""
+        serious, not the stop; a Script Error just before the stop names the file and line (real logs of three
+        reports)."""
         from campaign_editor import gamelog, report
         stop = ("23:24:51.621 [system.rpt] [info] Capture front buffer copy time 83\n"
                 "23:24:51.639 [core.assert] [fatal] ASSERT FAILED: src\\game\\menu\\menu_layout.cpp(282): new_art\n"
@@ -21275,7 +21255,7 @@ building smith
         self.assertTrue(z.read("report.txt").decode().startswith("The game's log says: The game stopped"))
 
     def test_no_window_hides_tks_own_timer(self):
-        """Report R-20261018-238E7F: Recolour kept its 'after' picture as self.after, which hides Tk's own after() -
+        """A report: Recolour kept its 'after' picture as self.after, which hides Tk's own after() -
         a click on a tick ended in "'Canvas' object is not callable". No window of the editor names a part so."""
         import re as _re
         pkg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "campaign_editor")
@@ -21386,7 +21366,7 @@ building smith
         names = [n for _, n, _ in files]
         self.assertIn("system.log.txt", names)
         self.assertIn("reports/report-7-26_09_27.txt", names)
-        # a crash report of another day than the game's last run stays out (R-20261018-948E29 carried one of Oct 3)
+        # a crash report of another day than the game's last run stays out (a report carried one of Oct 3)
         dump = os.path.join(game, "reports", "report-Some Nick-7-26_09_27.txt")
         log_t = os.path.getmtime(os.path.join(game, "system.log.txt"))
         os.utime(dump, (log_t - 3 * 86400, log_t - 3 * 86400))
@@ -21406,7 +21386,7 @@ building smith
                 fh.write("10:00:01.%03d [ai.agents] [info] thinking %d\n" % (k % 1000, k))
                 if k % 500 == 0:
                     fh.write("10:00:02.%03d [core.assert] [fatal] ERROR: settlement.cpp(4326)\n" % (k % 1000))
-                if k == 1200:          # the test mod's own lines are kept too (report #186)
+                if k == 1200:          # the test mod's own lines are kept too
                     fh.write("10:00:02.500 [script] [info] [CE_CONDITIONS] form 5: true\n")
                 if k == 1700:          # the game's words come on the next line - kept with the error
                     fh.write("10:00:03.000 [script.err] [error] Script Error in descr_strat.txt, at line 3071\n"
@@ -21534,7 +21514,7 @@ building smith
             b.event_generate("<ButtonPress-1>", x=3, y=3)
             b.invoke()
             root.update()
-            self.assertFalse(p.shown())               # report #288: it opened again instead of closing
+            self.assertFalse(p.shown())               # a report: it opened again instead of closing
             self.assertEqual(len(got), 1)             # built once
             # the user (Windows): closed by something else just before the press (the window taking
             # focus) - the release opened it again (a blink); the press says it was open, the release leaves it shut
@@ -21619,7 +21599,7 @@ building smith
             root.destroy()
 
     def test_garrison_as_it_was_without_suggest(self):
-        """Reports R-20261013-AC7F88 / EE93B5 / C9ED42, R-20261012-981F4B: picking another garrison stopped with
+        """A report: picking another garrison stopped with
         'TclError ... isn't packed' - As it was was packed before Suggest while Suggest was hidden (no draw)."""
         try:
             import tkinter as tk
@@ -21645,7 +21625,7 @@ building smith
             root.destroy()
 
     def test_field_table_answers_a_binding_question(self):
-        """Report R-20261012-981F4B (and three more): a click on Units & armies stopped with 'FieldTable.bind()
+        """A report (and three more): a click on Units & armies stopped with 'FieldTable.bind()
         missing 1 required positional argument' - the drag-to-scroll check asks w.bind(seq) with no function."""
         try:
             import tkinter as tk
@@ -21713,7 +21693,7 @@ building smith
         textio._PARSED.clear()
 
     def test_name_pool_with_no_mod_loaded(self):
-        """Report R-20261012-981F4B: 'NoneType' object has no attribute 'name_pool' when a tab opened before a mod
+        """A report: 'NoneType' object has no attribute 'name_pool' when a tab opened before a mod
         was loaded - no mod, no names (an empty pool), never an error."""
         try:
             from campaign_editor import gui
@@ -21749,7 +21729,7 @@ building smith
                                     "link": ["model_strat", "texture:sm_roman_lesser_general"]}), "models")
 
     def test_new_regions_town_and_port_can_be_dragged(self):
-        """Report #173: a new region's town and port, once placed (not written yet), stayed fixed - they had no tag
+        """A report: a new region's town and port, once placed (not written yet), stayed fixed - they had no tag
         the drag knows. Now they are picked like any town / port and the move lands in the new region itself."""
         try:
             import tkinter as tk
@@ -22083,7 +22063,7 @@ building smith
             root.destroy()
 
     def test_two_kept_recolours_both_written_into_one_modeldb(self):
-        """Report #294: milan, spain and the moors recoloured and kept for one Apply - milan was written, then
+        """A report: milan, spain and the moors recoloured and kept for one Apply - milan was written, then
         spain and the moors failed: 'battle_models.modeldb was changed by another part of this write'. Each kept
         part changes the modeldb for its own faction; the later ones are now laid over the file as the earlier
         ones left it (modeldb.merged), and two different changes of one row are still refused in plain words."""
@@ -22254,13 +22234,13 @@ building smith
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 calls.append((self.path, body))
                 if self.path == "/answers":
-                    out = {"answers": {"R-20261003-ABCDEF": {"issue": 7, "state": "open", "reason": "",
+                    out = {"answers": {"R-20001003-ABCDEF": {"issue": 7, "state": "open", "reason": "",
                                                              "messages": [{"from": "author", "text": "Which picture?",
                                                                            "at": "2026-10-03T10:00:00Z"}]}}}
                 elif self.path == "/reply":
                     out = {"ok": True}
                 else:
-                    out = {"id": "R-20261003-ABCDEF", "issue": 7}
+                    out = {"id": "R-20001003-ABCDEF", "issue": 7}
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(json.dumps(out).encode())
@@ -22273,12 +22253,12 @@ building smith
             settings.put("report_url", "http://127.0.0.1:%d/" % srv.server_port)
             zipdata = report.build_zip([], "x")
             rid, issue = report.send(zipdata, "Bug: x", "", {"editor": "t"}, full=True)
-            self.assertEqual((rid, issue), ("R-20261003-ABCDEF", 7))
+            self.assertEqual((rid, issue), ("R-20001003-ABCDEF", 7))
             report.remember_sent(rid, issue, "bug", "Bug: x")
             # an older report only in the log is found too; the same number is not doubled
-            rows = report.sent_reports(["12:00 Report sent: R-20261001-0A1B2C (40 KB)",
-                                        "Report sent: R-20261003-ABCDEF (1 KB)"])
-            self.assertEqual([r["id"] for r in rows], ["R-20261003-ABCDEF", "R-20261001-0A1B2C"])
+            rows = report.sent_reports(["12:00 Report sent: R-20001001-0A1B2C (40 KB)",
+                                        "Report sent: R-20001003-ABCDEF (1 KB)"])
+            self.assertEqual([r["id"] for r in rows], ["R-20001003-ABCDEF", "R-20001001-0A1B2C"])
             self.assertEqual(rows[0]["issue"], 7)
             got = report.answers(rows, "t")
             self.assertEqual(calls[-1][0], "/answers")
@@ -22595,7 +22575,7 @@ building shrine
         aaron = s.faction("alpha").characters[0]
         self.assertFalse(any(l.startswith("fort") for l in s.lines[aaron.start:aaron.end]))  # not the leader's line
         self.assertIn((3, 1), s.taken_tiles())
-        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", True) or "")
+        self.assertIn("fort stands there", mod.tile_problem("test", (3, 1), "named character", False) or "")
 
     def test_town_garrison_beside_the_tile_and_rebel_captain_with_a_surname(self):
         """A rebel town with no army on its tile shows who stands beside it (outside the walls - a tester's mod showed
@@ -23303,7 +23283,7 @@ class SettlementOrderTest(unittest.TestCase):
 
 class SetBuildingsTest(unittest.TestCase):
     def test_a_block_cut_before_its_brace(self):
-        """Report R-20261012-D24024 (HLR, the Town window): 'max() iterable argument is empty' - a settlement's lines
+        """A report (HLR, the Town window): 'max() iterable argument is empty' - a settlement's lines
         handed over without their closing brace; the buildings now go at the end of what is there."""
         from campaign_editor.buildings import set_buildings
         raw = ["settlement", "{", "\tlevel town", "\tregion A", "\tbuilding", "\t{", "\t\ttype old one", "\t}"]
@@ -23636,7 +23616,7 @@ building castle_port
                       'building_present_min_level barracks muster', edb)
 
     def test_adding_a_unit_reaches_every_level_above(self):
-        """Report #283: the game trains only what the town's current level lists - a unit added at a level goes
+        """A report: the game trains only what the town's current level lists - a unit added at a level goes
         to it and every level above; taken away, from it and every level above (the ones below keep it)."""
         from campaign_editor import factionbuildings as FB
         from campaign_editor.edit import edit
@@ -23744,7 +23724,7 @@ building castle_port
             v.give_chain(v.chain, False)                       # the x on the tile: every level
             self.assertIs(app.roster_set["building:barracks:muster"], False)
             self.assertNotIn("building:barracks:big_barracks", app.roster_set)
-            # report #422: 'Lines of this building' here has no Buildings work behind it - it opens that work
+            # a report: 'Lines of this building' here has no Buildings work behind it - it opens that work
             opened = []
             app.open_building = opened.append
             v.open_lines("barracks")
@@ -23753,7 +23733,7 @@ building castle_port
             root.destroy()
 
     def test_settlements_filter_by_owner(self):
-        """Report #295: Settlements shows only the towns one faction holds (england: England's towns only)."""
+        """A report: Settlements shows only the towns one faction holds (england: England's towns only)."""
         try:
             from campaign_editor.gui_settlements import owners_of, of_owner
         except ImportError as e:
@@ -23766,3 +23746,48 @@ building castle_port
         self.assertEqual([r["region"] for r in of_owner(rows, "england")], ["London_Province", "York_Province"])
         self.assertEqual(len(of_owner(rows, "(all)")), 4)
         self.assertEqual(of_owner(rows, "spain"), [])
+
+
+class SelectMapSlotTest(unittest.TestCase):
+    """The faction-select map: the game draws it at its own size in the middle of the menu layout's
+    UIP_SELECT_FACTION_MAP box (UI_FACTION_ART::draw, centred) - so it is never stretched nor cut here: a picture that
+    fits stays as it is, a bigger one is fitted in whole with black bars (as a screen at another resolution)."""
+
+    def test_fit_and_box(self):
+        try:
+            from PIL import Image
+        except ImportError as e:
+            self.skipTest("no Pillow: %s" % e)
+        from campaign_editor import factionart as FA
+        small = Image.new("RGB", (384, 237), (10, 120, 10))
+        self.assertIs(FA.fit_slot(small, (384, 274)), small)            # fits: untouched
+        big = Image.new("RGB", (800, 400), (200, 0, 0))
+        got = FA.fit_slot(big, (384, 274))
+        self.assertEqual(got.size, (384, 274))                          # the box
+        self.assertEqual(got.getpixel((192, 137))[:3], (200, 0, 0))     # the whole picture in the middle
+        self.assertEqual(got.getpixel((192, 2))[:3], (0, 0, 0))         # black bars above and below
+        tall = FA.fit_slot(Image.new("RGB", (300, 600), (0, 0, 200)), (384, 274))
+        self.assertEqual(tall.getpixel((2, 137))[:3], (0, 0, 0))        # bars at the sides
+        self.assertEqual(tall.getpixel((192, 137))[:3], (0, 0, 200))
+        self.assertTrue(FA.is_select_map("world/maps/campaign/imperial_campaign/map_julii.tga"))
+        self.assertFalse(FA.is_select_map("world/maps/campaign/imperial_campaign/map_regions.tga"))
+        self.assertFalse(FA.is_select_map("world/maps/base/map_heights.tga"))
+
+    def test_box_from_the_mods_layout(self):
+        """The box comes from the mod's own menu layout: a mod with its own interface has its own size."""
+        from campaign_editor import factionart as FA
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.makedirs(os.path.join(d, "menu"))
+        with open(os.path.join(d, "menu", "mtw2.lnt"), "w", newline="\r\n") as fh:
+            fh.write("<layout>\n<lpage>ImpCam_choose_faction\n<UI piece>empty_art2\n"
+                     "<identifier>UIP_SELECT_FACTION_MAP</identifier>\n<Parameters>\n<x>33</x>\n<y>200</y>\n"
+                     "<width>512</width>\n<height>320</height>\n</Parameters>\n</UI piece>\n</lpage>\n</layout>\n")
+
+        class Mod:
+            data = d
+            _cache = {}
+
+            def roots(self):
+                return [d]
+        self.assertEqual(FA.select_slot(Mod()), (512, 320))

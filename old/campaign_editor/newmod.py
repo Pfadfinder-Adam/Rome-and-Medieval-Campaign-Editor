@@ -23,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import struct
 
 from .plan import BACKUP_DIRS
 
@@ -140,8 +141,11 @@ def _cfg(base_dir, base_name, name):
                     text = f.read().decode("latin-1")
                 if rx.search(text):
                     return rx.sub("mods/" + name, text)
-    return ("[features]\r\nmod = mods/%s\r\n\r\n[log]\r\nto = mods/%s/system.log.txt\r\nlevel = * error\r\n"
-            % (name, name))
+    # [io] file_first: the mod's loose files are read before the game's packs (data/packs/*.pack hold every vanilla
+    # file) - without it medieval2.exe started with this .cfg keeps reading the packed copies of the files the mod
+    # changed; M2EX takes it as its default (io.file_first)
+    return ("[features]\r\nmod = mods/%s\r\n\r\n[io]\r\nfile_first = true\r\n\r\n[log]\r\n"
+            "to = mods/%s/system.log.txt\r\nlevel = * error\r\n" % (name, name))
 
 
 def _m2_start(game, base_dir, base_name, name):
@@ -225,6 +229,12 @@ def create_mod(data_dir, name, copy_all=False, progress=None):
             if src:
                 shutil.copy2(src, os.path.join(target, "data", *RWM_DIR.split("/"), os.path.basename(src)))
                 stats["copied"] += 1
+    # a Medieval II mod kept in packs (a Kingdoms campaign: mods/americas/packs) names its packed files under its own
+    # folder ('mods/americas/data/...'); the game reads a mod's packs only under the mod's folder - copied as they
+    # were, the new mod found none of them and crashed at the start: each pack's names are moved to the new folder
+    scopes = None
+    if m2 and base_name:
+        scopes = tuple(os.path.relpath(d, game).replace(os.sep, "/") for d in (base_dir, target))
     try:
         starts = _m2_start(game, base_dir, base_name, name) if m2 else _bats(base_dir, base_name, name, game)
         for src_root, dst_root in sources:
@@ -245,6 +255,9 @@ def create_mod(data_dir, name, copy_all=False, progress=None):
                         names.append(name + n[len(base_name):])
                     for dn in names:
                         try:
+                            if scopes and n.lower().endswith(".pack") and \
+                                    _rescoped(src, os.path.join(out_dir, dn), scopes, stats):
+                                continue
                             _put(src, os.path.join(out_dir, dn), link_ok, stats)
                         except OSError as e:
                             # one file that will not copy (a path too long, a name the system cannot take - a
@@ -313,6 +326,22 @@ def unshare_caches(mod_dir):
     return out
 
 
+def _rescoped(src, dst, scopes, stats):
+    """A pack whose files are named under the old mod folder written at dst with them under the new one: True when
+    written so (False: none of its names is under the old folder - copied as it is)."""
+    from .gamepacks import rescope_pack
+    try:
+        moved = rescope_pack(src, dst, *scopes)
+    except (OSError, ValueError, struct.error) as e:
+        raise OSError("%s: its files could not be named after the new folder (%s)" % (os.path.basename(src), e))
+    if not moved:
+        return False
+    stats["copied"] += 1
+    stats["bytes_copied"] += os.path.getsize(dst)
+    stats["packs_renamed"] = stats.get("packs_renamed", 0) + 1
+    return True
+
+
 def _put(src, dst, link_ok, stats):
     if link_ok[0] and os.path.splitext(src)[1].lower() not in COPY_EXT:
         try:
@@ -346,7 +375,8 @@ def untouched_copies(data_dir):
     in): the game reads them from its own data anyway, and a copy in the mod
     only shadows what the modder puts elsewhere (the user). Kept:
     the map layers beside a changed one (Plan.MAP_LAYERS - the game builds
-    map.rwm from the mod's whole map). [] for any other mod (a copy of a mod
+    map.rwm from the mod's whole map) and the select pictures beside a changed
+    campaign file (the game reads them only from the mod's campaign folder). [] for any other mod (a copy of a mod
     holds its base on purpose)."""
     from .plan import Plan
     target = os.path.dirname(os.path.abspath(data_dir))
@@ -368,9 +398,14 @@ def untouched_copies(data_dir):
                 same.append(n)
             elif layer(n):
                 changed_map = True
-        rwm = os.path.relpath(dirpath, data_dir).replace(os.sep, "/").lower() == RWM_DIR
+        rel_dir = os.path.relpath(dirpath, data_dir).replace(os.sep, "/").lower()
+        rwm = rel_dir == RWM_DIR
+        # a campaign folder of the mod's own holding a changed file: the game looks for every faction's select picture
+        # and the mini-map only there (Plan._campaign_pictures_follow) - the game's copies stay
+        own_camp = rel_dir.startswith("world/maps/campaign/") and len(same) < len(filenames)
         out += [os.path.join(dirpath, n) for n in same if not (changed_map and layer(n))
-                and not (rwm and n.lower() in ON_DISK_ONLY)]
+                and not (rwm and n.lower() in ON_DISK_ONLY)
+                and not (own_camp and (Plan.RE_SELECT_PICTURE.match(n) or Plan.RE_RADAR_PICTURE.match(n)))]
     return out
 
 

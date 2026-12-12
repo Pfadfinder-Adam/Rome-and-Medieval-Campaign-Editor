@@ -101,7 +101,7 @@ class Board(tk.Canvas):
 
     def changed_soon(self):
         """changed() once the mouse's events waiting now are read: a quick turn of the wheel or a drag gives many
-        steps, each drew the whole window again - it lagged (report #409, zoom 50 - 175 %); one drawing for them."""
+        steps, each drew the whole window again - it lagged (a report, zoom 50 - 175 %); one drawing for them."""
         if self._soon is None:
             self._soon = self.after_idle(self.changed)
 

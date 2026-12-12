@@ -291,7 +291,7 @@ class ModData:
             out = [n for n in sorted(os.listdir(croot)) if _ci(os.path.join(croot, n), "descr_strat.txt")] \
                 if os.path.isdir(croot) else []
             # Medieval II's custom campaigns: campaign/custom/<name>/ (the game's Custom campaign menu - Tamriel
-            # Enhanced's eight, report R-20261018-281207: 'only the Imperial Campaign appears')
+            # Enhanced's eight, a report: 'only the Imperial Campaign appears')
             custom = _ci(croot, "custom") if os.path.isdir(croot) else None
             if custom and os.path.isdir(custom):
                 out += ["%s/%s" % (os.path.basename(custom), n) for n in sorted(os.listdir(custom))
@@ -460,7 +460,7 @@ class ModData:
         """{region: {'settlement', 'creator', 'rebels', 'colour', 'resources', 'triumph', 'farming', 'wasteland'
         (, 'religions')}} from descr_regions.txt (see region_entries); a wasteland region (REX / M2EX) has no
         settlement ('').
-        Read once while the file stays the same (report #154: deleting 48 towns of HLR read its 749 regions 150
+        Read once while the file stays the same (a report: deleting 48 towns of HLR read its 749 regions 150
         times); each call gets its own copy to change."""
         f = self.load(self.campaign_file(campaign, "descr_regions.txt"))
         sig = hash("\n".join(f.raw))
@@ -563,6 +563,27 @@ class ModData:
             self._cache[key] = found or ["spy", "assassin", "diplomat"]
         return self._cache[key]
 
+    def character_factions(self, texts=None):
+        """{character type of descr_character.txt (lower case): the factions its 'faction' lines name (lower case)}
+        - a faction a type names no line for has none of it: the games cannot make one for it ('Descr link error:
+        character type is not valid for this faction'). {} without the file. texts: the file's lines as a write
+        leaves them (a new faction's blocks are added there first)."""
+        key = ("character_factions",)
+        if texts is not None or key not in self._cache:
+            out, cur = {}, None
+            p = self.file("character") if texts is None else None
+            for l in texts if texts is not None else self.load(p).texts() if p else []:
+                t = strip_comment(l).split(None, 1)
+                if len(t) == 2 and t[0] == "type":
+                    cur = " ".join(t[1].split()).lower()
+                    out.setdefault(cur, set())
+                elif len(t) == 2 and t[0] == "faction" and cur is not None:
+                    out[cur].update(w.strip().lower() for w in t[1].split(",") if w.strip())
+            if texts is not None:
+                return out
+            self._cache[key] = out
+        return self._cache[key]
+
     def _optional_map(self, campaign, name):
         key = ("map", campaign, name)
         if key not in self._cache:
@@ -650,7 +671,8 @@ class ModData:
     def tile_problem(self, campaign, xy, kind, army, armies_at=()):
         """Why a character of this kind may not start on tile xy, or None.
         Admirals need sea; everyone else land without river, mountains or dense
-        forest (or a town); an army also a tile no other army holds."""
+        forest (or a town); an army also a tile no other army holds (a fort's or
+        watchtower's too); an agent alone no fort or watchtower."""
         img = self.region_map(campaign)
         x, y = xy
         if not (0 <= x < img.width and 0 <= y < img.height):
@@ -661,7 +683,9 @@ class ModData:
         if sea:
             return "that is sea"
         town = xy in set(self.city_tiles(campaign).values())
-        fort = next((x for x in self.forts(campaign) if x.xy == xy), None)
+        # an army may start in a fort or watchtower: the game puts it inside as it reads descr_strat; an agent alone
+        # stays refused
+        fort = None if army else next((x for x in self.forts(campaign) if x.xy == xy), None)
         if fort:
             return "a %s stands there%s" % (fort.kind, " (%s)" % fort.name if fort.name else "")
         if army and xy in armies_at:

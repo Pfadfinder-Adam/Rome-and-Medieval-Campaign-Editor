@@ -66,7 +66,7 @@ def type_blocks(f, key="type"):
     """{name: (start, end)} of a file made of 'type <name>' blocks (EDU, descr_model_battle,
     descr_mount, descr_engines, descr_animals) - or of 'projectile <name>' blocks with key='projectile'.
     Names may hold spaces (descr_mount). Read once while the file's text stays the same (Recolour asked it once a
-    unit - the whole EDU read 40 times, a mod's big EDU took seconds to open the work: report #411)."""
+    unit - the whole EDU read 40 times, a mod's big EDU took seconds to open the work: a report)."""
     sig = hash("\n".join(f.raw))
     kept = f.__dict__.setdefault("_type_blocks", {}) if hasattr(f, "__dict__") else {}
     if key in kept and kept[key][0] == sig:
@@ -183,7 +183,7 @@ def sorted_units(f, how):
 
 def unit_owners(f):
     """{unit type: [the factions / cultures of its ownership line]} of an EDU file - the Faction pick of Bring units
-    (a tester, R-20261014-97E905: 'by owner still mixed - let me pick the faction')."""
+    (a tester: 'by owner still mixed - let me pick the faction')."""
     spans = type_blocks(f)
     out = {}
     for n, span in spans.items():
@@ -235,7 +235,8 @@ def _rebase_line(line, game):
 def _on_disk(mod, ref):
     """(data-relative path, absolute path) of a file a model line names, or None. Rome
     writes 'data/models_unit/x.tga' and keeps x.tga.dds; Medieval II 'unit_models/...'; Barbarian Invasion
-    'bi/data/models_unit/...' (from the game's root)."""
+    'bi/data/models_unit/...' (from the game's root). A file only in the packs the game reads beside the data
+    folders is taken out of them (the absolute path is then a temporary copy)."""
     from .moddata import ci_path
     rel = _data_rel(ref)
     roots = mod.roots() if hasattr(mod, "roots") else [mod.data]       # the mod's own, then the game's under it
@@ -244,6 +245,11 @@ def _on_disk(mod, ref):
             p = ci_path(root, cand)
             if p and os.path.isfile(p):
                 return os.path.relpath(p, root).replace("\\", "/"), p
+    from .gamepacks import unpacked     # Medieval II's Kingdoms campaigns keep some files in their packs (the
+    for cand in (rel, rel + ".dds"):    # mangonel's siege_engines files): taken out of them after the loose look
+        p = unpacked(roots, cand)
+        if p:
+            return cand, p
     return None
 
 
@@ -260,7 +266,7 @@ def game_kind(mod):
 
 def same_game_mods(mods, mod):
     """[(label, data folder)] of mods (the editor's list of mods in the game folders) of the same game as mod, mod
-    itself left out - what a 'from another mod' window offers (report #274: Rome's mods offered while a Medieval II
+    itself left out - what a 'from another mod' window offers (a report: Rome's mods offered while a Medieval II
     mod was loaded, and picking one only brought an error)."""
     from types import SimpleNamespace
     kind = game_kind(mod)
@@ -383,7 +389,7 @@ class _Gather:
         """A chariot's body (descr_mount 'lod' .cas) names its texture itself ('textures\\##chariot_low_poly.tga')
         and the game takes <name>_<faction> for a faction that has one (Rome's ##chariot_low_poly_slave), else the
         plain file: every such file of the source comes along, manifest['skins'] {stem: {faction or '': rel}} -
-        put as <name>_<owner> (_put_skins), never over the target's own (a tester, R-20261014-6AD7ED: brought
+        put as <name>_<owner> (_put_skins), never over the target's own (a tester: brought
         Scotti chariots rode the Britons' blue stag chariot)."""
         skins = self.manifest.setdefault("skins", {})
         for v in _values(lines, "lod"):
@@ -775,7 +781,7 @@ def _put_sound_lists(plan, manifest, names):
                 continue
             line = f.text(best[0])
             code, sep, comment = line.partition(";")
-            f.set(best[0], code.rstrip() + ", " + new + ((" " + sep + comment) if sep else ""))
+            f.set(best[0], code.rstrip().rstrip(",").rstrip() + ", " + new + ((" " + sep + comment) if sep else ""))
             n += 1
     if n:
         plan.note(None, "the brought units added to %d line(s) of the sound texts beside the units they sound with "
@@ -875,7 +881,7 @@ def _carry_skeletons(mod, manifest, files):
             man["anims"][key].append([rec.hex(), rel])
         if not items:
             # in no set: a loose .cas file of the source the game reads by its path (anim_db load_anim_file) -
-            # carried as a file (report R-20261018-D47E51: SS 6.3's mangonel crew animation was left behind and
+            # carried as a file (a report: SS 6.3's mangonel crew animation was left behind and
             # Medieval II stopped at its start: 'skeleton.cpp(1035): adata != 0')
             try:
                 p = mod.find(key[5:] if key.startswith("data/") else key)
@@ -994,7 +1000,10 @@ def export_pack(mod, unit_types, path):
 def read_pack(path):
     """(manifest, {data path: bytes}) of a pack .zip."""
     with zipfile.ZipFile(path) as z:
-        manifest = json.loads(z.read("manifest.json").decode("utf-8"))
+        try:
+            manifest = json.loads(z.read("manifest.json").decode("utf-8"))
+        except (KeyError, ValueError):      # another .zip (Python's words were shown: 'no item named manifest.json')
+            raise ValueError("not a unit pack of this tool (or a newer one)") from None
         files = {n[6:]: z.read(n) for n in z.namelist() if n.startswith("files/") and not n.endswith("/")}
     if not isinstance(manifest, dict) or manifest.get("pack") != PACK_VERSION:
         raise ValueError("not a unit pack of this tool (or a newer one)")
@@ -1043,7 +1052,7 @@ def _unit_print(lines):
 def brought_before(mod, src, types=None):
     """{type of the other mod: its twin here}: units of src (or of `types` of it) this mod holds already under
     any name - an earlier bring still in (a tester brought the same 67 units twice: every card stood twice in the
-    recruitment panel, report #298)."""
+    recruitment panel)."""
     here_f = mod.load(mod.file("edu"))
     prints = {}
     for name, span in type_blocks(here_f).items():
@@ -1071,7 +1080,7 @@ def plan_names(mod, manifest):
     for u in manifest["units"]:
         t = free_name(types, u["type"], sep=" ")
         # units sharing one dictionary in their mod (HLR: three units named barb_light_cavalry) share one here
-        # too - one name each took the one text and the others had none (report #291)
+        # too - one name each took the one text and the others had none
         src = (u.get("dictionary") or "").lower()
         d = shared.get(src) or (free_name(dicts, u["dictionary"]) if src else None)
         types.add(t)
@@ -1126,6 +1135,146 @@ def _rename_ref(lines, key, old, new):
     return out
 
 
+def _trim_models(plan, manifest, files, owners):
+    """Medieval II: a battle model added for the brought units keeps only the texture entries of the factions that
+    will wear it (the owners, the look the owners copy - look_order -, the mercenaries and the rebels); the files only
+    the other entries name are not brought (else textures of every faction of the other mod came along: 'heaps of
+    files'). A model this mod already has, the same, is left whole - it is shared. -> files."""
+    from . import modeldb as MDB
+    if not manifest.get("modeldb"):
+        return files
+    src, dst = MDB.find(plan.mod)
+    db = MDB._db_in_plan(plan, src, dst) if src else None
+    # the game finds a model's texture by the faction's own name (a culture or 'all' on the ownership line names
+    # no row), else the row named all / default: owners and looks are turned into the factions they stand for
+    keep = {f.lower() for f in _owner_factions(plan, list(owners) + look_order(manifest))} | {"merc", "slave"}
+    keep |= {"", "all", "default"}
+    dropped = []
+    for name, d in list(manifest["modeldb"].items()):
+        m = MDB.from_dict(d)
+        have = db.model(name) if db is not None else None
+        if have is not None and MDB.same(have, m):
+            continue
+        for key in ("textures", "attach"):
+            rows = getattr(m, key)
+            stay = [r for r in rows if (r[0] or "").lower() in keep] or rows[:1]      # never none: the game shows no texture
+            dropped += [x for r in rows if r not in stay for x in r[1:] if x]
+            setattr(m, key, stay)
+        manifest["modeldb"][name] = MDB.to_dict(m)
+    if not dropped:
+        return files
+
+    def key(ref):
+        k = _data_rel(ref).lower()
+        return k[:-4] if k.endswith(".dds") else k
+    kept = {key(x) for d in manifest["modeldb"].values() for x in MDB.files_of(MDB.from_dict(d))}
+    kept |= {key(x) for blocks in manifest.get("blocks", {}).values() for lines in blocks.values()
+             for x in _file_refs(lines)}
+    drop = {key(x) for x in dropped} - kept
+    out = {rel: data for rel, data in files.items() if key(rel) not in drop}
+    if len(out) < len(files):
+        plan.note(None, "%d texture file(s) worn only by factions the brought units do not go to - not brought"
+                  % (len(files) - len(out)))
+    return out
+
+
+def _projectiles_found(mod, manifest, names):
+    """Refused: a unit (or the engine it pulls) firing a projectile neither the pack brings nor this mod has - the
+    game stops at loading ('stat_pri statistic refers to non-existant projectile type'; e.g. a bombard firing
+    grape_shot, which the source's own projectile file did not have either)."""
+    from .units import projectile_names
+    here = projectile_names(mod, game_kind(mod))
+    if here is None:
+        return
+    blocks = manifest.get("blocks", {})
+    have = {n.lower() for n in here} | {n.lower() for n in (blocks.get("projectile") or {})}
+    bad = []
+    for u in manifest["units"]:
+        for p in _weapon_projectiles(u["lines"]):
+            if p.lower() not in have:
+                bad.append("%s fires %s" % ((names.get(u["type"]) or (u["type"],))[0], p))
+    for e, lines in (blocks.get("engine") or {}).items():
+        for p in _weapon_projectiles(lines):
+            if p.lower() not in have:
+                bad.append("engine %s fires %s" % (e, p))
+    if bad:
+        raise ValueError("%s - neither mod's %s has %s, and the game stops at loading on a unit firing a projectile "
+                         "it does not know. Leave %s out, or add the projectile to this mod first"
+                         % ("; ".join(bad), dep_file(game_kind(mod), "projectile"),
+                            "that projectile" if len(bad) == 1 else "those projectiles",
+                            "that unit" if len(bad) == 1 else "those units"))
+
+
+def _era_lines(lines, known, owners):
+    """Medieval II's 'era N a, b, c' lines of a unit from another mod: the engine reads them as faction / culture lists
+    like ownership and stops at loading on a name it does not know ('Invalid ownership type'). Names this mod lacks
+    are taken out; where one was, the unit's new owners come in (they stand where the source's own faction stood).
+    Returns (lines, {dropped names})."""
+    out, dropped = [], set()
+    for line in lines:
+        code = strip_comment(line)
+        m = re.match(r"^(\s*era\s+\d+\s+)(.*?)(\s*)$", code)
+        if not m or not known:
+            out.append(line)
+            continue
+        names = [x.strip() for x in m.group(2).split(",") if x.strip()]
+        keep = [x for x in names if x in known]
+        gone = set(names) - set(keep)
+        if not gone:
+            out.append(line)
+            continue
+        dropped |= gone
+        keep += [o for o in owners if o not in keep]
+        trail = "," if m.group(2).rstrip().endswith(",") else ""
+        out.append(m.group(1) + ", ".join(keep) + trail + m.group(3) + line[len(code):])
+    return out, dropped
+
+
+def _accents_here(plan):
+    """Medieval II: ([accent names], {faction: accent}) of descr_sounds_accents.txt as this plan has it (None when
+    the mod has no such file - Rome)."""
+    from .sounds import ACCENTS_FILE
+    p = plan.mod.find(ACCENTS_FILE)
+    if not p:
+        return None
+    f = plan.files.get(p) or plan.mod.load(p)
+    names, of, acc = [], {}, None
+    for line in f.texts():
+        t = line.split(";", 1)[0].split(None, 1)
+        if not t:
+            continue
+        if t[0].lower() == "accent" and len(t) > 1:
+            acc = t[1].strip()
+            if acc not in names:
+                names.append(acc)
+        elif t[0].lower() == "factions" and acc and len(t) > 1:
+            for fac in t[1].replace(",", " ").split():
+                of.setdefault(fac, acc)
+    return names, of
+
+
+def _fit_accent(plan, lines, owners, here):
+    """A brought unit's own 'accent X' line naming an accent this mod lacks leaves the unit silent in battle (the
+    game finds an accent by its exact name): it speaks its first owner's accent instead (else this mod's first).
+    -> (lines, (old, new) or None)."""
+    if not here or not here[0]:
+        return lines, None
+    names, of = here
+    culture_of = {}
+    for n in _factions_here(plan):
+        culture_of.setdefault(_culture_here(plan, n), []).append(n)
+    like = next((of[f] for o in owners for f in [o] + culture_of.get(o, []) if of.get(f) in names), names[0])
+    out, swap = [], None
+    for line in lines:
+        code = strip_comment(line)
+        m = re.match(r"^(\s*accent\s+)(\S+)(.*)$", code)
+        if m and m.group(2) not in names:
+            swap = (m.group(2), like)
+            line = m.group(1) + like + m.group(3) + line[len(code):]
+        out.append(line)
+    return out, swap
+
+
 def _factions_here(plan):
     """[faction] of plan.mod - and the faction this same write makes (a faction brought from another mod: its
     units come in the plan that creates it)."""
@@ -1134,6 +1283,22 @@ def _factions_here(plan):
     if isinstance(new, str) and new and new not in names and getattr(plan, "template", None) in names:
         names.append(new)
     return names
+
+
+def _owner_factions(plan, names):
+    """The factions of this mod that names (factions, cultures or 'all' - as on an ownership line) stand for: a
+    culture is every faction of it, 'all' every faction; a name that is neither is kept as it is."""
+    facs = _factions_here(plan)
+    out = []
+    for n in names:
+        if n == "all":
+            got = facs
+        elif n in facs:
+            got = [n]
+        else:
+            got = [f for f in facs if _culture_here(plan, f) == n] or [n]
+        out += [f for f in got if f not in out]
+    return out
 
 
 def _culture_here(plan, faction):
@@ -1163,11 +1328,13 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
             raise ValueError("a unit '%s' exists in this mod already - give the pack's %s another name" % (t, old))
         if d and (" " in d or not d.strip()):
             raise ValueError("%s: the dictionary name needs letters, digits and _ only" % t)
+    _projectiles_found(mod, manifest, names)
     facs = _factions_here(plan)
     known = set(facs) | {_culture_here(plan, n) for n in facs if _culture_here(plan, n)} | {"all"}
     bad = [o for o in owners if known and o not in known]
     if bad:
         raise ValueError("no faction or culture %s in this mod" % ", ".join(bad))
+    files = _trim_models(plan, manifest, files, owners)
     files, moved = unclash_files(mod, manifest, files)
     for old, new in moved.items():
         plan.note(None, "%s: this mod has another file of that name - the brought one goes in as %s" % (old, new))
@@ -1179,6 +1346,7 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
     while edu.raw and not edu.text(len(edu.raw) - 1).strip():
         del edu.raw[-1]
     text_renames = {}
+    accents_here = _accents_here(plan) if game_kind(mod) == "medieval2" else None
     for u in manifest["units"]:
         t, d = names[u["type"]]
         lines = _set_line(u["lines"], "type", t)
@@ -1195,6 +1363,15 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
         for old, new in renamed.get("projectile", {}).items():
             lines = _rename_projectile(lines, old, new)
         lines = _set_line(lines, "ownership", ", ".join(owners))
+        lines, dropped = _era_lines(lines, known, owners)
+        if dropped:
+            plan.note(edu, "%s: its era lines named %s, which this mod lacks - taken out, %s put in (the game stops "
+                           "at loading on a faction it does not know: 'Invalid ownership type')"
+                      % (t, ", ".join(sorted(dropped)), ", ".join(owners)))
+        lines, swap = _fit_accent(plan, lines, owners, accents_here)
+        if swap:
+            plan.warn(edu, "%s speaks the accent %s, which this mod's descr_sounds_accents.txt lacks (the unit would "
+                           "be silent in battle) - it speaks %s now" % (t, swap[0], swap[1]))
         edu.raw.extend(edu.make(x) for x in [""] + lines)
         plan.note(edu, "unit %s added (dictionary %s), owned by %s" % (t, d, ", ".join(owners)))
         if d and u.get("dictionary"):
@@ -1248,9 +1425,16 @@ def import_pack(plan, manifest, files, owners, names=None, recruit_map=None):
 def _target_bytes(mod, rel):
     """The bytes of data path rel as the target mod reads it (its own folder, then the game's under it), or None."""
     from .moddata import ci_path
-    for root in (mod.roots() if hasattr(mod, "roots") else [mod.data]):
+    roots = mod.roots() if hasattr(mod, "roots") else [mod.data]
+    for root in roots:
         p = ci_path(root, rel)
         if p and os.path.isfile(p):
+            with open(p, "rb") as fh:
+                return fh.read()
+    from .gamepacks import in_packs, unpacked              # Medieval II's own files sit in its packs
+    if in_packs(roots, rel):
+        p = unpacked(roots, rel)
+        if p:
             with open(p, "rb") as fh:
                 return fh.read()
     return None
@@ -1271,7 +1455,7 @@ def _clash_name(mod, rel, taken):
 def unclash_files(mod, manifest, files):
     """The pack's files that the target mod (or the game under it) has at the same path with OTHER bytes get a
     path of their own (name_2.tga...), and every block / modeldb model naming them follows - so the brought unit
-    wears the source mod's look, never the one already here (a tester, R-20261014-6CD955: brought chariots showed
+    wears the source mod's look, never the one already here (a tester: brought chariots showed
     the Britons' chariots - 'the mod's own is kept' left the old texture under the same name), and nothing the mod
     has changes. The blocks whose lines change no longer match the mod's ones of the same name, so _put_blocks
     adds them under a free name. -> (files, {old rel: new rel}); manifest changed in place."""
@@ -1332,6 +1516,20 @@ def unclash_files(mod, manifest, files):
     return files, moved
 
 
+def known_skeletons(mod, exact=False):
+    """The skeletons the game knows for this mod (lower case; exact: as written, letter case kept). The game reads
+    ONE route: the animation set (pack + skeletons) when one loads - then descr_skeleton.txt is not read at all -
+    else descr_skeleton.txt; the types of descr_skeleton_ex.txt come on top of either. A name only in
+    descr_skeleton.txt while a set loads is unknown to the game ('references skeleton ... which does not exist in
+    animDB'), and the battle crashes."""
+    from .animations import _skeleton_table
+    from . import animpacks
+    loaded = animpacks.loaded_set(mod)
+    out = set(loaded.skeletons()) if loaded is not None else set(_skeleton_table(mod, "descr_skeleton.txt"))
+    out |= set(_skeleton_table(mod, "descr_skeleton_ex.txt"))
+    return out if exact else {k.lower() for k in out}
+
+
 def _put_blocks(plan, manifest, owners):
     """The pack's dependency blocks (models, mounts, engines, animals) and modeldb models written into plan.mod:
     the same content is shared, another content under a taken name is added under a free one. Every faction of
@@ -1339,16 +1537,16 @@ def _put_blocks(plan, manifest, owners):
     mod = plan.mod
     facs = _factions_here(plan)
     renamed = {k: {} for k in DEP_FILES}
-    owner_facs = [o for o in owners if o in set(facs)]
+    owner_facs = [f for f in _owner_factions(plan, owners) if f in set(facs)]
     game = game_kind(mod)
-    from .animations import skeletons
     from . import animpacks
     # the source's own skeletons this mod lacks come first, into this mod's animation set (the user:
     # 'what the target lacks must come along'); what is still missing then takes the nearest one
     added = animpacks.put(plan, carried_skeletons(manifest, plan.carried_files)) if getattr(
         plan, "carried_files", None) is not None else []
     _put_skeleton_text(plan, manifest, added)
-    known = set(skeletons(mod)) | animpacks.skeleton_names(mod) | {a.lower() for a in added}
+    known = known_skeletons(mod) | {a.lower() for a in added}
+    spelled = _skeleton_spelling(mod, added)
     swapped, left = {}, set()
     eng_skel = _engine_skeleton_names(plan, manifest)
     for kind in ("model", "mount", "projectile", "engine", "animal", "ship", "mounted_engine"):   # projectiles first
@@ -1363,7 +1561,7 @@ def _put_blocks(plan, manifest, owners):
         have = type_blocks(f, key)
         for name, lines in want.items():
             if kind == "model" and known:
-                lines, got, unfit = _fit_skeletons(lines, known)
+                lines, got, unfit = _fit_skeletons(lines, known, spelled)
                 swapped.update(got)
                 left.update(unfit)
             if kind == "mount" or kind == "animal":
@@ -1400,6 +1598,10 @@ def _put_blocks(plan, manifest, owners):
             have[renamed[kind].get(name, name)] = (0, 0)
             plan.note(f, "%s %s added" % (kind, renamed[kind].get(name, name)))
     _put_engine_skeletons(plan, manifest, eng_skel)
+    # Medieval II: the battle models in battle_models.modeldb, under the names descr_model_battle got; their mounts'
+    # skeletons take the nearest one the same way
+    if manifest.get("modeldb"):
+        _modeldb(plan, manifest, renamed, owners, swapped, known, spelled, left)
     if swapped:
         plan.warn(None, "%d skeleton(s) of the brought models are not in this mod (the source has its own "
                         "animations) - its nearest ones move the men instead, so they may move a little "
@@ -1408,9 +1610,6 @@ def _put_blocks(plan, manifest, owners):
         plan.warn(None, "skeleton(s) this mod lacks and has nothing near to: %s - the game stops on them "
                         "(\"Unable to find skeleton\"); give the model a skeleton of this mod's descr_skeleton.txt "
                         "in the Unit editor's model, or bring the source's animations" % ", ".join(sorted(left)))
-    # Medieval II: the battle models in battle_models.modeldb, under the names descr_model_battle got
-    if manifest.get("modeldb"):
-        _modeldb(plan, manifest, renamed, owners)
     return renamed
 
 
@@ -1447,9 +1646,27 @@ def near_skeleton(name, known):
     return min(same, key=lambda k: (speed not in k, ("hc_" in s) != ("hc_" in k), len(k), k))
 
 
-def _fit_skeletons(lines, known):
+def _skeleton_spelling(mod, added=()):
+    """{lower case: the skeleton as the mod spells it} - the engine finds a skeleton by its exact name (Medieval II's
+    MTW2_Mangonel), so a nearest one is written as the mod has it, never lowered."""
+    from .animations import _skeleton_table
+    from . import animpacks
+    out = {}
+    for name in ("descr_skeleton_ex.txt", "descr_skeleton.txt"):
+        out.update({k.lower(): k for k in _skeleton_table(mod, name)})
+    try:
+        s = animpacks.loaded_set(mod)
+        out.update({k.lower(): k for k in (s.skeletons() if s else ())})
+    except Exception:
+        pass
+    out.update({a.lower(): a for a in added})
+    return out
+
+
+def _fit_skeletons(lines, known, spelled=None):
     """A model block's 'skeleton' / 'skeleton_horse' ... lines with every skeleton known lacks put to its nearest
-    (near_skeleton). -> (lines, [(old, new)], [names with no near one])."""
+    (near_skeleton), spelled as the mod spells it (spelled: lower case -> as written). -> (lines, [(old, new)],
+    [names with no near one])."""
     out, swapped, left = [], [], []
     for l in lines:
         m = re.match(r"^(\s*skeleton\w*\s+)([^;\r\n]*?)(\s*(;.*)?\r?)$", l, re.I)
@@ -1464,6 +1681,7 @@ def _fit_skeletons(lines, known):
                 left.append(x)
                 near = x
             elif near != x.lower():
+                near = (spelled or {}).get(near, near)
                 swapped.append((x, near))
             else:
                 near = x
@@ -1596,10 +1814,13 @@ def import_models(plan, manifest, files, owners):
     return {n: renamed["model"].get(n, n) for n in names}
 
 
-def _modeldb(plan, manifest, renamed, owners):
+def _modeldb(plan, manifest, renamed, owners, swapped=None, known=None, spelled=None, left=None):
     """The pack's modeldb models added to the mod's battle_models.modeldb (a copy of the game's goes into the
     mod when it has none): a model with the same content is shared, another one with a taken name is added under
-    a free name (the units follow it), and every faction the units go to gets a texture entry."""
+    a free name (the units follow it), and every faction the units go to gets a texture entry. swapped: {skeleton
+    this mod lacks: its nearest} - the models' mounts move by the nearest too (else the game stops: 'references
+    skeleton ... which does not exist in animDB'); known (lower case skeletons the game loads for this mod): a mount
+    skeleton outside it takes its nearest as well (added to swapped, or to the set left when none is near)."""
     from . import modeldb as MDB
     mod = plan.mod
     src, dst = MDB.find(mod)
@@ -1607,10 +1828,26 @@ def _modeldb(plan, manifest, renamed, owners):
         plan.warn(None, "no battle_models.modeldb found: the units' models are only in descr_model_battle.txt")
         return
     db = MDB._db_in_plan(plan, src, dst)
-    factions = [o for o in owners if o in set(_factions_here(plan))]
+    factions = [f for f in _owner_factions(plan, owners) if f in set(_factions_here(plan))]
     n = 0
+    swapped = {} if swapped is None else swapped
+    near = {k.lower(): v for k, v in swapped.items()}
     for name, d in manifest["modeldb"].items():
         m = MDB.from_dict(d)
+        for mt in m.mounts:
+            for key in ("primary", "secondary"):
+                x = mt.get(key) or ""
+                if not x or x.lower() == "none":
+                    continue
+                if x.lower() not in near and known and x.lower() not in known:
+                    got = near_skeleton(x, known)
+                    if got is None:
+                        if left is not None:
+                            left.add(x)
+                        continue
+                    near[x.lower()] = swapped[x] = (spelled or {}).get(got, got)
+                if x.lower() in near:
+                    mt[key] = near[x.lower()]
         want = renamed["model"].get(name, name)
         have = db.model(want)
         if have is not None and MDB.same(have, m) and not [f for f in factions if f not in have.factions()]:
@@ -1717,6 +1954,8 @@ def _put(plan, rel, data):
                 return
         plan.warn(None, "%s exists with other content - the mod's own is kept" % rel)
         return
+    if _target_bytes(plan.mod, rel) == data:          # the game has it already, the same (its data or its packs):
+        return                                        # no copy into the mod
     plan.binary(path, data)
     plan.notes.append((plan.mod.rel(path), "from the pack"))
 
@@ -1795,7 +2034,7 @@ def known_conditions(mod):
 
 # 'factionwide' after the name (REX mods such as HLR: the resource anywhere in the faction's lands) belongs to the
 # condition - without it here such a condition was never taken out and Barbarian Invasion stopped at start on
-# HLR's 'hidden_resource alpine factionwide' (report #285)
+# HLR's 'hidden_resource alpine factionwide'
 _COND = re.compile(r"(?<![A-Za-z0-9_])(not\s+)?(hidden_resource|resource)\s+([A-Za-z0-9_]+)(\s+factionwide)?")
 
 
@@ -1887,7 +2126,7 @@ def _recruit(plan, manifest, names, owners, recruit_map=None):
             continue
         # a level picked here (not the other mod's own places, which list every level themselves): that level and
         # every one above it in its chain - the game trains only what the town's CURRENT level lists, so a unit
-        # put in muster_field alone was gone once the barracks grew (report #283)
+        # put in muster_field alone was gone once the barracks grew
         levels = [dst[1]]
         if r.get("picked") or dst != src:
             levels = names_here[names_here.index(dst[1]):]
@@ -2030,14 +2269,18 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
     f = plan.edit(mod.file("edb"))
     blocks = building_blocks(f)
     taken_chains = {b[0].lower() for b in blocks}
-    taken_levels = set()
+    taken_levels, levels_here = set(), {}
     for name, a, b in blocks:
         for fd in fields(f, a, b):
             if fd.key == "levels":
                 taken_levels.update(x.lower() for x in fd.value.split())
+                levels_here[name.lower()] = fd.value.split()
+    # a level name may hold '+' and '-' too (a granary's grain+1 - the game reads them); a chain's only when the
+    # chain brought has them in its own name already
     for old, new in list(chain_names.items()) + list(level_names.items()):
-        if not _re.match(r"^[A-Za-z0-9_]+$", new or ""):
-            raise ValueError("'%s': letters, digits and _ only" % new)
+        loose = old in level_names or not _re.match(r"^[A-Za-z0-9_]+$", old or "")
+        if not _re.match(r"^[A-Za-z0-9_+\-]+$" if loose else r"^[A-Za-z0-9_]+$", new or ""):
+            raise ValueError("'%s': letters, digits and _ only%s" % (new, " (and + or -)" if loose else ""))
     for old, new in chain_names.items():
         if new.lower() in taken_chains:
             raise ValueError("a building chain '%s' exists in this mod already" % new)
@@ -2061,7 +2304,18 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
             return True
         return o in own or any(c == o and n in own for n, c in cult.items())
     unit_map = dict(unit_map or {})
-    dropped, gone, unowned = [], [], []
+    dropped, gone, unowned, lowered = [], [], [], []
+
+    def level_here(m):
+        # a requirement on a level of a chain this mod has under the same name but without that level: the game
+        # stops at it as it loads ('unrecognised building level') - the chain's first level here takes its place, said
+        chain, level = m.group(2), m.group(3)
+        have = levels_here.get(chain.lower())
+        if chain in chain_names or not have or level.lower() in (x.lower() for x in have):
+            return m.group(0)
+        if (chain, level, have[0]) not in lowered:
+            lowered.append((chain, level, have[0]))
+        return m.group(1) + have[0]
     conds = known_conditions(mod)
     at = blocks[-1][2] if blocks else len(f.raw)
     out = []
@@ -2094,6 +2348,8 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 else:
                     plan.warn(f, "%s: a line with several factions groups (REX) kept as it is - check it in the "
                                  "Buildings" % (head[0] if head else "?"))
+            text = _re.sub(r"(building_present_min_level\s+([A-Za-z0-9_+\-]+)\s+)([A-Za-z0-9_+\-]+)", level_here,
+                           text)
             text, out_ = fit_line(text, conds)
             gone += [c for c in out_ if c not in gone]
             if text is None:
@@ -2106,6 +2362,10 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
     f.insert(at, out)
     if gone:
         plan.warn(f, cut_words(gone, "buildings", "lines"))
+    for chain, level, first in lowered:
+        plan.warn(f, "a brought building needs the level '%s' of %s, which this mod's %s has not - it needs %s's "
+                     "first level '%s' now (the game stops at a level it does not know); change that requires line "
+                     "in Buildings if another fits better" % (level, chain, chain, chain, first))
     if unowned:
         plan.note(f, "recruit line(s) left out - %s may not own the unit (export_descr_unit.txt's ownership; give it "
                      "in Roster first): %s" % (", ".join(factions), ", ".join(unowned)))
@@ -2121,7 +2381,7 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 plan.warn(f, "%s turns into '%s' when a city becomes a castle (or back) - this mod has no such "
                              "building; change its convert_to line in Buildings" % (
                                  chain_names.get(bd["chain"], bd["chain"]), m.group(1)))
-            for m in _re.finditer(r"building_present(?:_min_level)?\s+([A-Za-z0-9_]+)", strip_comment(text)):
+            for m in _re.finditer(r"building_present(?:_min_level)?\s+([A-Za-z0-9_+\-]+)", strip_comment(text)):
                 if m.group(1) not in have_chains and m.group(1) not in chain_names:
                     plan.warn(f, "%s needs the building '%s', which this mod has not - the game may refuse it; "
                                  "change that requires line in Buildings" % (

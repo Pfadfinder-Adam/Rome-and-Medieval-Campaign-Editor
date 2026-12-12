@@ -13,12 +13,44 @@ from .textio import strip_comment, tokens
 
 
 def _vegetation_maps(mod):
-    """Whether the raw vegetation maps M2EX's text source needs are there."""
-    game = os.path.dirname(mod.data)
-    for root in (mod.data, game):
-        if os.path.isdir(os.path.join(root, "export", "new_vegetation", "raw_distribution_maps")):
-            return True
-    return False
+    """Whether the vegetation maps M2EX's text source needs are there. Its text mode reads data/descr_vegetation.txt
+    (the mod's, else the game's) and, for each `distribution_maps <folder>` there, the first of mod data/<folder>,
+    game data/<folder>, game export/<folder> that exists; no folder found or no map named at all = 'Failed to load
+    text vegetation database'. CA's own Americas, British Isles and Crusades ship 'vegetation_source text' with
+    vegetation/distribution_maps in the game's data and work."""
+    from .newmod import game_of
+    game = game_of(mod.data)
+    gdata = _ci(game, "data") if game else None
+    file = _ci(mod.data, "descr_vegetation.txt") or (_ci(gdata, "descr_vegetation.txt") if gdata else None)
+    if not file:
+        return False
+    roots = [r for r in (mod.data, gdata, os.path.join(game, "export") if game else None) if r]
+    try:
+        with open(file, encoding="latin-1") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return False
+    named = False
+    for line in lines:
+        t = tokens(strip_comment(line))
+        if t[:1] != ["distribution_maps"]:
+            continue
+        if len(t) < 2:
+            return False
+        named = True
+        if not any(_folder_in(r, t[1]) for r in roots):
+            return False
+    return named
+
+
+def _folder_in(root, rel):
+    """True when rel (a / or \\ path, any letter case as Windows reads it) is a folder under root."""
+    at = root
+    for part in [p for p in re.split(r"[/\\]", rel) if p]:
+        at = _ci(at, part) if at and os.path.isdir(at) else None
+        if not at:
+            return False
+    return os.path.isdir(at)
 
 
 # factions a locked faction stays for when the others are opened (the user): the Roman Senate, the Pope,
@@ -43,16 +75,29 @@ def papal_factions(mod):
     return out
 
 
-def locked_factions(mod, campaign):
+def unlock_all(mod):
+    """True when REX / M2EX run the mod with 'faction_unlock all' (descr_caps_ex.txt; the engines' default): the
+    unlockable list is playable from the start. Only 'locked' (as written, small letters: the engine compares the
+    word exactly) keeps the original games' unlocking; any other word is unknown to the engine, which then keeps
+    its default, all."""
+    from .limits import caps_value, engine_of
+    return bool(engine_of(mod)) and caps_value(mod, "faction_unlock", "all") != "locked"
+
+
+def locked_factions(mod, campaign, unlocked=None):
     """The factions of a campaign the player cannot pick (unlockable / nonplayable) that could be opened - each with
-    a town at the start and none of KEEP_LOCKED."""
+    a town at the start and none of KEEP_LOCKED. Under REX / M2EX's 'faction_unlock all' (unlocked; None = as the
+    mod's engine says) the unlockable list is playable already and left out."""
     from .strat import Strat
     sp = mod.campaign_file(campaign, "descr_strat.txt")
     if not sp:
         return []
+    if unlocked is None:
+        unlocked = unlock_all(mod)
     s = Strat(mod.load(sp))
     towns = {fb.name: len(fb.settlements) for fb in s.factions}
-    shut = [n for lst in (s.unlockable, s.nonplayable) for _, n in (lst or {}).get("items", [])]
+    lists = (s.nonplayable,) if unlocked else (s.unlockable, s.nonplayable)
+    shut = [n for lst in lists for _, n in (lst or {}).get("items", [])]
     keep = KEEP_LOCKED | papal_factions(mod)
     return [n for n in shut if n not in keep and towns.get(n, 0) > 0]
 
@@ -112,9 +157,9 @@ def problems(mod, on_load=False):
                 out.append({
                     "id": "vegetation_source",
                     "why": "descr_caps_ex.txt reads the vegetation from text (vegetation_source text), which "
-                           "needs export/new_vegetation/raw_distribution_maps - not here, so M2EX closes "
-                           "at start ('Failed to load text vegetation database'). The fix: vegetation_source "
-                           "binary (the game's own vegetation.db, M2EX's default for mods).",
+                           "needs descr_vegetation.txt and every distribution_maps folder it names - not here, so "
+                           "M2EX closes at start ('Failed to load text vegetation database'). The fix: "
+                           "vegetation_source binary (the game's own vegetation.db, M2EX's default for mods).",
                     "file": caps, "line": i, "new": f.text(i).replace(m.group(0), m.group(1) + "binary", 1)})
             m = re.match(r"^(\s*model_battle_source\s+)text\s*$", code)
             if m and _models_only_in_modeldb(mod):
@@ -169,10 +214,10 @@ def problems(mod, on_load=False):
         if bad:
             out.append({"id": "faction_header", "file": sp, "blocks": bad,
                         "why": "%s's descr_strat.txt: the first lines of %s are out of the games' order (denari "
-                               "before superfaction / ai_label, or dead_until_resurrected after them) - the game then "
+                               "before ai_label, or superfaction before dead_until_resurrected) - the game then "
                                "starts the faction without its towns and it is destroyed on the first turn. Versions "
                                "0.29.1 and 0.29.2 of this tool wrote new factions so. The fix: the lines put in the "
-                               "games' order (superfaction / ai_label, dead_until_resurrected, re_emergent, denari, "
+                               "games' order (ai_label, dead_until_resurrected, re_emergent, superfaction, denari, "
                                "denari_kings_purse), nothing else changed."
                                % (camp, ", ".join(n for n, _ in bad))})
         from . import emergence
@@ -401,7 +446,7 @@ def missing_engine_files(mod):
 def _building_conditions(mod):
     """The problem of export_descr_buildings.txt lines naming a hidden resource / resource / religion the mod does
     not have (the game stops at start: 'unrecognised hidden resource'), or None - left by a bring of an older
-    version of this tool, or by hand (report #291: HLR's 'hidden_resource alpine factionwide' in Barbarian
+    version of this tool, or by hand (a report: HLR's 'hidden_resource alpine factionwide' in Barbarian
     Invasion). The fix takes those conditions out, the rest of each line kept (packs.fit_line, as a bring does)."""
     from .packs import fit_line, known_conditions, cut_words
     from .check import building_condition_problems
@@ -686,7 +731,7 @@ def unpack(need, log=None):
         if log:
             log("copied %s next to the unpacker" % d)
     if need.get("bat"):
-        cmd = ["cmd", "/c", os.path.basename(need["bat"])]
+        cmd = ["cmd", "/c", need["bat"]]             # the whole path: found also where cmd does not look in its folder
     else:
         cmd = [need["unpacker"], "--source=%s" % need.get("source", "../../packs/*.pack"), "--destination=../../"]
         if need.get("base"):
@@ -695,7 +740,10 @@ def unpack(need, log=None):
     # files in the target folder - are you sure' - each wants 'y' (a newline alone reads as no: it ends with exit 0
     # and nothing unpacked - a tester's Kingdoms campaign, then Steam's Medieval II with two answers given); more 'y'
     # lines than questions do no harm, the batch's closing 'pause' takes one
-    run = subprocess.run(cmd, cwd=folder, input=b"y\r\n" * 8, stdout=subprocess.PIPE,
+    # the game's .bat names unpacker.exe without a path: with NoDefaultCurrentDirectoryInExePath set (a hardened
+    # Windows, some tools set it) cmd does not look in its own folder and says 'not recognized' - taken out here
+    env = {k: v for k, v in os.environ.items() if k.lower() != "nodefaultcurrentdirectoryinexepath"}
+    run = subprocess.run(cmd, cwd=folder, input=b"y\r\n" * 8, stdout=subprocess.PIPE, env=env,
                          stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = run.stdout.decode("latin-1", "replace")
     data = need.get("data") or os.path.join(need["game"], "data")

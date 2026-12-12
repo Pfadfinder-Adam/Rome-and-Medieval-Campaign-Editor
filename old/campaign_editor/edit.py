@@ -15,7 +15,7 @@ from .start import _has_army, army_cap, _units, unit_name
 from .strat import first_names, RE_XY, Character, Settlement, Strat, character_line, entry_type, unit_line, village_block
 from .textio import tokens
 
-RE_RGB = re.compile(r"red\s*(\d+)\s*,\s*green\s*(\d+)\s*,\s*blue\s*(\d+)")
+RE_RGB = re.compile(r"red\s*(\d+)\s*,?\s*green\s*(\d+)\s*,?\s*blue\s*(\d+)")
 RE_KEY = re.compile(r"^(\s*\{)([A-Za-z0-9_]+)(\}.*)$")
 
 
@@ -172,8 +172,9 @@ def edit(mod, campaign, faction, opts):
               towns_changed=bool(opts.get("take") or given))
     sp = mod.campaign_file(campaign, "descr_strat.txt")
     if sp in plan.files:
+        from .limits import game_kind
         from .strat import characters_after_tree
-        bad = characters_after_tree(Strat(plan.files[sp]))
+        bad = characters_after_tree(Strat(plan.files[sp]), game_kind(mod) == "medieval2")
         if bad:
             raise ValueError("internal check failed - a character would follow the family tree of %s "
                              "(the game crashes on that); nothing written" % ", ".join(bad))
@@ -204,7 +205,7 @@ def _texts(plan, now, campaign):
     # the old words of the three names swapped for the new ones in the faction's other strings - only a word that
     # means ONE thing: when two names had the same old word ('Arverni' as name, short name and adjective) and they
     # now differ, which use is which cannot be told there, so the names' own strings are set alone (report
-    # R-20261020-704A13: a new full name became the short name and the adjective too)
+    # a report: a new full name became the short name and the adjective too)
     olds = {}
     for k in ("display_name", "short_name", "adjective"):
         if now.get(k):
@@ -224,7 +225,11 @@ def _texts(plan, now, campaign):
     adj = (adj_old, adj_new) if adj_old and adj_new and adj_old != adj_new else None
     # an empty box is the same as no string (Medieval II has no {F_DESCR} tooltip: its greyed box sends "") - never
     # an empty string added for it (tester: Apply wrote an empty {EGYPT_DESCR} into expanded.txt)
-    if o.get("description") is not None and o["description"] != (now.get("description") or ""):
+    # ... nor one the mod has emptied there: the greyed box shows nothing, so a {F_DESCR} the mod has (vanilla's
+    # {NORMANS_DESCR}) was wiped by an Apply that changed nothing of it
+    from .limits import game_kind
+    m2_blank = game_kind(plan.mod) == "medieval2" and not (o.get("description") or "").strip()
+    if o.get("description") is not None and o["description"] != (now.get("description") or "") and not m2_blank:
         set_to[F + "_DESCR"] = o["description"]
     for suffix, k in EXTRA_TEXTS.items():
         if k in now and o.get(k) is not None and o[k] != now[k]:
@@ -234,6 +239,12 @@ def _texts(plan, now, campaign):
         plan.warn(None, "the adjective '%s' is not written: no string of this faction in the mod's text files shows one "
                         "to change ({EMT_%s_SPY} 'X Spy', or labels such as {EMT_%s_CITY} 'X City' sharing a first "
                         "word)" % (o["adjective"], plan.new.upper(), plan.new.upper()))
+    if o.get("short_name") and not now.get("short_name"):
+        # Rome keeps a short name ({ST_...}) only for its own factions: a faction of the mod has none the game reads
+        # (Edit faction showed the box empty, and a name typed there went with 'nothing to change')
+        plan.warn(None, "the short name '%s' is not written: the game keeps a short name ({ST_...} in text/shared.txt) "
+                        "only for Rome's own factions - it shows none for %s; its full name is used"
+                  % (o["short_name"], plan.new))
     for k, words in (("leader_title", "leader's"), ("heir_title", "heir's")):
         if o.get(k) and k not in now:
             plan.warn(None, "the %s title '%s' is not written: this mod's text files hold no {EMT_%s_...} string for "
@@ -291,7 +302,7 @@ def _texts(plan, now, campaign):
 
 def _add_missing(plan, campaign, missing):
     """A text typed in the window whose string the mod's text files lack (a campaign's full description of a faction
-    with none yet - reports R-20261018-E852BD, R-20261020-BE821D: 'the text goes away on Apply'): added - the
+    with none yet - a report: 'the text goes away on Apply'): added - the
     campaign-screen strings to campaign_descriptions.txt as New faction does, the rest to the first string table."""
     if not missing:
         return
@@ -335,7 +346,7 @@ def set_faction_colours(plan, faction, primary=None, secondary=None):
                 if new != f.text(i):
                     f.set(i, new)
                     n += 1
-    # a faction with no line for a colour picked (a mod's faction with no secondary colour - report R-20261022-46D767's
+    # a faction with no line for a colour picked (a mod's faction with no secondary colour - a report's
     # goths): the line is added after its other colour, as the game's own blocks hold it; it was not written at all
     for key in ("primary_colour", "secondary_colour"):
         if want.get(key) and key not in seen and after is not None:
@@ -500,7 +511,7 @@ def move_towns(plan, f, campaign, moves, fac=None, taking=()):
                     chunk = list(f.raw[c.start:c.end])
                     chunk[0] = re.sub(r"(character\s*,?\s*)sub_faction\s+\S+\s*,\s*", r"\1", chunk[0], count=1)
                     plan.note(f, "%s: captain %s and his garrison go over to %s" % (r, c.name, new))
-                    # a name of the new owner's own list (report #292: a name its list lacks crashes the game)
+                    # a name of the new owner's own list (a report: a name its list lacks crashes the game)
                     from .start import _own_name
                     if used is None:
                         used = {x.name.split()[0] for fb in s.factions for x in fb.characters if x.name}
@@ -669,7 +680,7 @@ def map_changes(plan, campaign, changes):
         auto_garrisons(plan, f, campaign, given, *changes.get("auto_garrison", AUTO_GARRISON))
 
 
-# a town given on the Map that stands empty gets a garrison drawn at random (report #201): lo-hi units, their upkeep
+# a town given on the Map that stands empty gets a garrison drawn at random: lo-hi units, their upkeep
 # together at most cap - from the units its new owner may field (masstown.garrison_pool)
 AUTO_GARRISON = (3, 6, 750)
 
@@ -771,7 +782,7 @@ def _army_edits(plan, f, faction=None, units=None, remove=None):
         keep = units[:1] if c.named else []
         if not m.get("units") and not keep:
             # the last unit taken: the army leaves the map with it, as in the game - never an empty army (the game
-            # stops reading the campaign at one: report R-20261013-C9ED42)
+            # stops reading the campaign at one: a report)
             take_off_map(plan, f, faction, c)
             plan.note(f, "%s (%s): no unit left - the army left the map with its last unit" % (c.name, c.kind))
             continue
@@ -822,28 +833,45 @@ def _moves(plan, f, campaign, faction=None, moves=None):
 def _people(plan, f, now):
     """New names (from the faction's own name list) and ages for leader and heir."""
     pool = plan.name_pool(plan.new) or {}
-    fb = Strat(f).faction(plan.new)
     for role in ("leader", "heir"):
         want, have = plan.opts.get(role), now.get(role)
-        if not want or not have:
+        if not want:
             continue
-        c = next((c for c in fb.characters if c.role == role), None)
+        fb = Strat(f).faction(plan.new)             # (a leader made just now has his role)
+        c = next((c for c in fb.characters if c.role == role), None) if have else None
+        made = False
         if c is None:
-            continue
+            # nobody has the role yet (Medieval II's Mongols start with no one): a typed name makes the faction's
+            # first named character with no role its leader / heir - the game reads the role only on a named
+            # character (it was dropped in silence)
+            if not (want.get("name") or "").strip():
+                continue
+            c = next((x for x in fb.characters if x.kind == "named character" and not x.role), None)
+            if c is None:
+                raise ValueError("%s: %s has no named character in descr_strat.txt to make its %s - the %s is a "
+                                 "general on the map. Put an army for %s on the Map first (right click > New army "
+                                 "here..., 'Make him a general' ticked), then name its %s here"
+                                 % (role, plan.new, role, role, plan.new, role))
+            m = re.search(r"\bage\s+(\d+)", f.text(c.start))
+            have, made = {"name": c.name, "age": int(m.group(1)) if m else None}, True
         name = (want.get("name") or have["name"]).strip()
         age = want.get("age") or have["age"]
-        if name == have["name"] and age == have["age"]:
+        if name == have["name"] and age == have["age"] and not made:
             continue
-        first = name.split(" ")[0]
-        if pool and first not in pool.get("characters", []):
+        from .namelists import _same, strat_name
+        # a first name of two words in the list ('Ac Yanto') is written as the game splits it ('Ac_Yanto')
+        first, rest, name = strat_name(name, pool.get("characters", []))
+        from .start import in_any_list
+        if pool and _same(first) not in map(_same, pool.get("characters", [])) and not in_any_list(plan, first):
             raise ValueError("%s: '%s' is not in %s's name list - the game crashes on names it has no string for"
                              % (role, first, plan.new))
-        rest = name[len(first):].strip()
         if rest and pool and rest not in pool.get("surnames", []):
             from .start import SURNAME_WHY
             plan.warn(f, "%s: surname '%s' is not in %s's surname list - the game shows no surname%s"
                       % (role, rest, plan.new, SURNAME_WHY))
         line = f.text(c.start)
+        if made:                        # the role after the kind (and Medieval II's male / female), as the games write it
+            line = re.sub(r"(named character\s*,(?:\s*(?:male|female)\s*,)?)", r"\g<1> %s," % role, line, count=1)
         if name != have["name"]:
             from .family import rename_in_tree
             rename_in_tree(f, plan.new, have["name"], name)     # the tree names him too
@@ -932,7 +960,7 @@ def _garrisons(plan, f, s, campaign, faction=None, picked=None, add=False):
     used |= {n.split()[0] for n in faction_names(s, faction) if n}
     used |= {(c.get("name") or "").split()[0] for c in plan.opts.get("characters") or [] if c.get("name")}
     men = first_names(pool, "general")
-    # the free first names first; when they run out (a faction with more towns than names - report #348: 42 towns,
+    # the free first names first; when they run out (a faction with more towns than names - a report: 42 towns,
     # 'Albrecht' given twice), a first name with a surname of the same list, as for rebel captains - never a name twice
     whole = taken | set(faction_names(s, faction))
     captains = [n for n in men if n not in used]
@@ -956,7 +984,7 @@ def _garrisons(plan, f, s, campaign, faction=None, picked=None, add=False):
         if xy is None and holder is None:           # a captain stands on the town's tile - the map shows none
             plan.warn(f, "%s: no garrison - the map has no town for it (no black town pixel in map_regions.tga), "
                          "so a captain has no tile to stand on; place the town on the map first" % region)
-            continue                                # (R-20261020-0A520D: 'NoneType' object is not subscriptable)
+            continue                                # (a report: 'NoneType' object is not subscriptable)
         if len(types) > room:
             plan.warn(f, "%s: only %d of the %d unit(s) fit - an army holds %d at most" % (
                 region, max(room, 0), len(types), army_cap(plan.mod)))

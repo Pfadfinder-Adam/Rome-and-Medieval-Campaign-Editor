@@ -79,8 +79,8 @@ def scrub(text, words=()):
 
 HEAD_CAP = 512 * 1024           # a long log's start: the game reading the mod's files (where load errors are)
 MIDDLE_CAP = 256 * 1024         # ... its errors and warnings from the part left out
-# ... and the test mod's own lines ([CE_CONDITIONS], [CE_SPECIAL]...: what the test asks the game - report #186 lost
-# them in the 4 MB of the middle left out)
+# ... and the test mod's own lines ([CE_CONDITIONS], [CE_SPECIAL]...: what the test asks the game - a report
+# lost them in the 4 MB of the middle left out)
 IMPORTANT = re.compile(rb"\[(?:error|fatal|warning|critical)\]|\bERROR\b|\bWARNING\b|ASSERT|[Ee]xception|crash|"
                        rb"\[CE_[A-Z_]+\]")
 
@@ -217,7 +217,7 @@ def found(game=None, mod_dir=None):
             if txts:
                 latest = max(txts, key=os.path.getmtime)
                 # only the crash of the game's last run (the log is written to its end at the crash): an old one of
-                # another day and mod went with half the reports (R-20261018-948E29 carried one of Oct 3)
+                # another day and mod went with half the reports (a report carried one of Oct 3)
                 when = os.path.getmtime(latest)
                 if (abs(when - max(logs)) > STALE_DUMP) if logs else (time.time() - when > 2 * 86400):
                     txts = []
@@ -284,7 +284,7 @@ def _files_mark(mod):
 
 
 def files_sent(mod):
-    """The report number the mod's file list went with, the mod unchanged by the editor since (report #269: send
+    """The report number the mod's file list went with, the mod unchanged by the editor since (a report: send
     it again only when something changed, like the logs), or None."""
     from . import settings
     if mod is None:
@@ -437,15 +437,14 @@ CRASH_PLACES = [
     (r"AI_GLOBAL_PRODUCTION_CONTROLLER::pr_(?:region_production_type_get_new|add_new_controllers)",
      "as the campaign started, in the AI's look at a town's neighbours: a land region next to a faction's town has "
      "no town and no owner (its town stood on a tile the game puts no town on, and the game skipped the region). "
-     "Drag that town (Map) to flat open land; Check names every such town"),        # R-20261024-F2A745, -1B9504
+     "Drag that town (Map) to flat open land; Check names every such town"),
     (r"BattleModels::Load|LoadBattleModels",
      "while it read the battle models (data/unit_models/battle_models.modeldb): the file is damaged or not in the "
      "form the game reads (a hand edit or a tool that wrote it). Put the mod's earlier battle_models.modeldb back; "
-     "Check says whether the editor can read it"),                                   # R-20261025-2A7D7D
+     "Check says whether the editor can read it"),
     (r"\bload_game\b",
      "while it loaded a saved game: a save made before the campaign map was changed (regions, borders, towns) or "
      "by another build of the engine cannot be loaded. Start the campaign anew instead of loading that save"),
-    #                                                                                  R-20261025-8B7792
 ]
 _FRAME = re.compile(r"^\s*0x[0-9A-Fa-f]+\s+0x[0-9A-Fa-f]+\s+(.+?)\+[0-9A-Fa-f]+\b", re.M)
 
@@ -624,7 +623,7 @@ def _post(path, payload, version="", timeout=60, what="the report service"):
 
 
 def send(data, message="", contact="", info=None, timeout=60, full=False):
-    """The zip to the relay; the report's number it answers (like R-20260930-7F3A), with full=True (number, issue)
+    """The zip to the relay; the report's number it answers (like R-YYYYMMDD-XXXXXX), with full=True (number, issue)
     - the issue lets the editor ask for answers later. Raises RuntimeError in plain words when it did not go."""
     if len(data) > ZIP_CAP:
         raise RuntimeError("the report is %d KB, over the %d KB the service takes - leave a picture or a log out"

@@ -35,31 +35,48 @@ class Field:
 
 
 def unit_blocks(f):
-    """[(type, first line, end line)] of export_descr_unit.txt."""
+    """[(type, first line, end line)] of export_descr_unit.txt. Worked out once while the file's text stays the same
+    (Recolour asked it once per unit of the faction - seconds on a big mod's file); the list is the caller's own."""
+    from .textio import parsed_once
+    return list(parsed_once(_unit_blocks, f))
+
+
+def _unit_blocks(f):
     out = []
-    for i in range(len(f.raw)):
-        t = tokens(f.text(i))
+    texts = f.texts()
+    for i, text in enumerate(texts):
+        if "type" not in text:                      # no 'type' word: no block starts here
+            continue
+        t = tokens(text)
         if t[:1] == ["type"]:
             if out:
                 out[-1][2] = i
-            out.append([" ".join(strip_comment(f.text(i)).split()[1:]), i, len(f.raw)])
+            out.append([" ".join(strip_comment(text).split()[1:]), i, len(texts)])
     return [tuple(b) for b in out]
 
 
 def building_blocks(f):
     """[(chain, first line, end line)] of export_descr_buildings.txt: from
-    'building <name>' to the brace that closes it."""
+    'building <name>' to the brace that closes it. Worked out once while the file's text stays the same; the list is
+    the caller's own."""
+    from .textio import parsed_once
+    return list(parsed_once(_building_blocks, f))
+
+
+def _building_blocks(f):
     out, depth, cur = [], 0, None
-    for i in range(len(f.raw)):
-        code = strip_comment(f.text(i))
-        t = code.split()
-        if depth == 0 and t[:1] == ["building"] and len(t) > 1:
-            cur = [t[1], i, None]
-        depth += code.count("{") - code.count("}")
-        if cur and depth <= 0 and i > cur[1] and "}" in code:
-            cur[2] = i + 1
-            out.append(tuple(cur))
-            cur, depth = None, 0
+    for i, text in enumerate(f.texts()):
+        code = strip_comment(text)
+        if depth == 0:
+            t = code.split()
+            if t[:1] == ["building"] and len(t) > 1:
+                cur = [t[1], i, None]
+        if "{" in code or "}" in code:
+            depth += code.count("{") - code.count("}")
+            if cur and depth <= 0 and i > cur[1] and "}" in code:
+                cur[2] = i + 1
+                out.append(tuple(cur))
+                cur, depth = None, 0
     return out
 
 
@@ -345,6 +362,18 @@ def _text_file(mod, name):
     return mod.text_file(name)
 
 
+def _bin_texts(mod, name):
+    """{key as spelled: text} of Medieval II's compiled <name>.strings.bin the game reads when there is no <name>
+    (its own data keeps only the .bin); {} when there is none."""
+    from .strtables import read_strings_bin
+    for folder in mod.text_dirs():
+        for n in os.listdir(folder):
+            if n.lower() == name.lower() + ".strings.bin":
+                with open(os.path.join(folder, n), "rb") as fh:
+                    return read_strings_bin(fh.read())
+    return {}
+
+
 def copy_text_entries(plan, path, renames):
     """In a string table: every entry whose key is one of renames (old -> new, keys
     without braces, any case) copied under the new key right after the old one's
@@ -490,20 +519,33 @@ def copy_unit(plan, src_type, new_type, new_dict, recruit=True, texts=None, owne
     at = src[2]
     f.insert(at, lines + [""])
     plan.note(f, "unit %s copied from %s (dictionary %s)" % (new_type, src_type, new_dict))
+    txt = _text_file(mod, "export_units.txt")
+    bin_texts = {}          # Medieval II's game keeps only export_units.txt.strings.bin: a .txt is made from it
     if old_dict:
-        copy_text_entries(plan, _text_file(mod, "export_units.txt"), {
-            old_dict: new_dict, old_dict + "_descr": new_dict + "_descr",
-            old_dict + "_descr_short": new_dict + "_descr_short"})
+        renames = {old_dict: new_dict, old_dict + "_descr": new_dict + "_descr",
+                   old_dict + "_descr_short": new_dict + "_descr_short"}
+        if txt:
+            copy_text_entries(plan, txt, renames)
+        else:
+            have = {k.lower(): v for k, v in _bin_texts(mod, "export_units.txt").items()}
+            bin_texts = {n: have[o.lower()] for o, n in renames.items() if o.lower() in have}
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
             for fac, _ in mod.listing("ui/" + sub):             # the mod's folders and the game's under it
                 srcp = mod.find("ui/%s/%s/%s" % (sub, fac, pattern % old_dict))       # the card in either
                 if srcp:
                     plan.copy(srcp, os.path.join(mod.data, "ui", sub, fac, pattern % new_dict))
-    if texts:
-        set_text_values(plan, _text_file(mod, "export_units.txt"), {
-            new_dict: texts.get("name"), new_dict + "_descr": texts.get("descr"),
-            new_dict + "_descr_short": texts.get("descr_short")})
-    if owners:                                      # the new owners' card folders get a copy too
+    given = {new_dict: (texts or {}).get("name"), new_dict + "_descr": (texts or {}).get("descr"),
+             new_dict + "_descr_short": (texts or {}).get("descr_short")}
+    if txt and texts:
+        set_text_values(plan, txt, given)
+    elif not txt:
+        bin_texts.update({k: v for k, v in given.items() if v is not None})
+        if bin_texts:
+            from .strtables import write_texts
+            write_texts(plan, "export_units.txt", bin_texts)
+    if owners:                                      # the new owners' battle textures and card folders
+        from .models import give_unit_textures
+        give_unit_textures(plan, new_type, owners)
         facs = dict(mod.factions())
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
             made = [(a, d) for a, d in plan.copies if os.path.basename(d).lower() == (pattern % new_dict).lower()]
@@ -575,7 +617,9 @@ def renamed_chain_lines(src_lines, src_chain, new_chain, level_names):
     words[src_chain] = new_chain
 
     def swap(text):
-        return re.sub(r"\b[A-Za-z0-9_]+\b", lambda m: words.get(m.group(0), m.group(0)), text)
+        # a level name may hold '+' or '-' (grain+1): it is one word
+        return re.sub(r"(?<![A-Za-z0-9_+\-])[A-Za-z0-9_+\-]+(?![A-Za-z0-9_+\-])",
+                      lambda m: words.get(m.group(0), m.group(0)), text)
     lines = []
     for text in src_lines:
         code = strip_comment(text).strip()
@@ -634,24 +678,32 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
         new_chain, src_chain, ", ".join("%s -> %s" % kv for kv in level_names.items())))
     path = _text_file(mod, "export_buildings.txt")
     keys = {}
+    # Medieval II's game keeps only export_buildings.txt.strings.bin: its texts go into a .txt made from it, in
+    # one write at the end (bin_vals)
+    entries = None if path else _bin_texts(mod, "export_buildings.txt")
+    bin_vals = {}
+    for k in ([s.lstrip()[1:s.lstrip().index("}")] for s in mod.load(path).texts()
+               if s.lstrip().startswith("{") and "}" in s.lstrip()] if path else list(entries)):
+        for old, new in level_names.items():
+            if k.lower() == old.lower() or k.lower().startswith(old.lower() + "_"):
+                keys[k] = new + k[len(old):]
+        if k.lower() == src_chain.lower() + "_name":      # the chain's own name ({market_name}): the
+            keys[k] = new_chain + "_name"                    # game asks for it ('localised string ...')
     if path:
-        for s in mod.load(path).texts():
-            s = s.lstrip()
-            if s.startswith("{") and "}" in s:
-                k = s[1:s.index("}")]
-                for old, new in level_names.items():
-                    if k.lower() == old.lower() or k.lower().startswith(old.lower() + "_"):
-                        keys[k] = new + k[len(old):]
-                if k.lower() == src_chain.lower() + "_name":      # the chain's own name ({market_name}): the
-                    keys[k] = new_chain + "_name"                    # game asks for it ('localised string ...')
         copy_text_entries(plan, path, keys)
+    else:
+        bin_vals = {new: entries[k] for k, new in keys.items()}
     if new_chain + "_name" not in keys.values():
         # the source had none: the game still asks for it and shows 'Placeholder string' without (report
-        # R-20261013-D70987) - the first level's name, else the chain's own words
+        # a report) - the first level's name, else the chain's own words
         first = next(iter(level_names.values()), None)
         shown = ((texts or {}).get(first) or {}).get("name") if first else None
-        from .strtables import write_texts
-        write_texts(plan, "export_buildings.txt", {new_chain + "_name": shown or new_chain.replace("_", " ").title()})
+        name = {new_chain + "_name": shown or new_chain.replace("_", " ").title()}
+        if path:
+            from .strtables import write_texts
+            write_texts(plan, "export_buildings.txt", name)
+        else:
+            bin_vals.update(name)
     # the pictures of every culture folder the mod or the game's data under it holds (a mod folder keeps only
     # what it changes); the copies go into the mod
     cultures = [c for c, _ in mod.listing("ui") if mod.dirs("ui/%s/buildings" % c)]
@@ -694,7 +746,7 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
         # a level's name and description, and every culture's / faction's own copy of them (<level>_<culture>,
         # <level>_<culture>_desc ...): the game shows the most specific one, so all say the new text
         tpath = _text_file(mod, "export_buildings.txt")
-        made = set(keys.values()) if path else set()
+        made = set(keys.values())
         vals = {}
         for lvl, t in texts.items():
             for k in {lvl} | {k for k in made if k.lower().startswith(lvl.lower() + "_")}:
@@ -707,7 +759,13 @@ def copy_building(plan, src_chain, new_chain, level_names, texts=None, factions=
                     vals[k] = t.get("name")
             vals.setdefault(lvl + "_desc", t.get("desc"))
             vals.setdefault(lvl + "_desc_short", t.get("desc_short"))
-        set_text_values(plan, tpath, vals)
+        if tpath:
+            set_text_values(plan, tpath, vals)
+        else:
+            bin_vals.update({k: v for k, v in vals.items() if v is not None})
+    if bin_vals:
+        from .strtables import write_texts
+        write_texts(plan, "export_buildings.txt", bin_vals)
     # pictures {level: file} (the picture in the town) or {level: {'pic': file, 'constructed': file}}
     for lvl, given in (pictures or {}).items():
         pair = given if isinstance(given, dict) else {"pic": given}
@@ -971,9 +1029,11 @@ def check_text(mod, kind, text, chain=None, levels=()):
                 chains[c] = [lv["name"] for lv in chain_tree(f, a, b)["levels"]]
         for m in RE_PRESENT.finditer(s):
             if m.group(1) not in chains:
-                out.append((True, "no building chain '%s'" % m.group(1)))
+                out.append((True, "no building chain '%s' - the game stops at loading the buildings (after 'not' "
+                                  "too)" % m.group(1)))
             elif m.group(2) and "_min_level" in m.group(0) and m.group(2) not in chains[m.group(1)]:
-                out.append((True, "%s has no level '%s'" % (m.group(1), m.group(2))))
+                out.append((True, "%s has no level '%s' - the game stops at loading the buildings (after 'not' too)"
+                            % (m.group(1), m.group(2))))
     if kind == "unit":
         from .edufields import NOTE, NOTE_ONLY
         key = s.split()[0] if s.split() else ""
@@ -1002,9 +1062,28 @@ def _unit_span(line):
     return (m.end(1), m.end(2)) if m else None
 
 
+RE_HORDE_UNIT = re.compile(r"^(\s*horde_unit\s+)([^;]*?)(\s*(?:;.*)?)$")
+
+
+def _horde_lines(plan, name):
+    """(the faction file in the plan, [line numbers]) of descr_sm_factions.txt's 'horde_unit <name>' lines (Rome: BI's
+    hordes, Medieval II: the Mongols and Timurids). The game reads them while it reads the factions and stops there
+    on a unit export_descr_unit.txt lacks ('horde unit type ... not found in unit_db')."""
+    p = plan.mod.file("sm_factions")
+    if not p:
+        return None, []
+    f = plan.edit(p)
+    hits = []
+    for i in range(len(f.raw)):
+        m = RE_HORDE_UNIT.match(f.text(i))
+        if m and m.group(2).strip().lower() == name.lower():
+            hits.append(i)
+    return f, hits
+
+
 def rename_unit(plan, old, new):
     """A unit's type renamed: its recruit lines, the armies in every campaign's
-    descr_strat, the mercenary pools and the rebels' lists follow."""
+    descr_strat, the mercenary pools, the rebels' lists and the hordes' horde_unit lines follow."""
     mod = plan.mod
     if new.lower() in {n.lower() for n in unit_names(mod)} and new.lower() != old.lower():
         raise ValueError("a unit '%s' exists already (the games read unit types in any case)" % new)
@@ -1018,8 +1097,14 @@ def rename_unit(plan, old, new):
             if (recruit_of(t) or ("", ""))[1].lower() == old.lower():     # the games read types in any case
                 e.set(i, re.sub(r'"%s"' % re.escape(old), lambda m: '"%s"' % new, t, count=1, flags=re.I))
                 n += 1
+            elif (unit_limit_of(t) or "").lower() == old.lower():          # REX / M2EX: unit_limit <unit> N
+                m = RE_UNIT_LIMIT.match(t)
+                a, b = m.span(1) if m.group(1) is not None else m.span(2)
+                word = ('"%s"' % new) if " " in new and m.group(1) is None else new
+                e.set(i, t[:a] + word + t[b:])
+                n += 1
         if n:
-            plan.note(e, "recruit lines follow the new name %s (%d)" % (new, n))
+            plan.note(e, "recruit / unit_limit lines follow the new name %s (%d)" % (new, n))
     files = [mod.campaign_file(c, "descr_strat.txt") for c in mod.campaigns()] + \
         [mod.campaign_file(c, "descr_mercenaries.txt") for c in mod.campaigns()] + \
         [mod.find("descr_rebel_factions.txt")]    # a thin mod reads the game's (written as its own copy)
@@ -1038,12 +1123,28 @@ def rename_unit(plan, old, new):
                 n += 1
         if n:
             plan.note(f, "%d line(s) follow the unit's new name %s" % (n, new))
+    f, hits = _horde_lines(plan, old)
+    for i in hits:
+        m = RE_HORDE_UNIT.match(f.text(i))
+        f.set(i, m.group(1) + new + m.group(3))
+    if hits:
+        plan.note(f, "%d horde line(s) follow the unit's new name %s" % (len(hits), new))
+
+
+RE_UNIT_LIMIT = re.compile(r'^\s*unit_limit\s+(?:"([^"]*)"|(\S+))')
+
+
+def unit_limit_of(line):
+    """The unit an export_descr_buildings.txt `unit_limit <unit> N` line caps (REX / M2EX: a name with spaces in
+    quotes), or None."""
+    m = RE_UNIT_LIMIT.match(strip_comment(line))
+    return (m.group(1) if m.group(1) is not None else m.group(2)) if m else None
 
 
 def delete_unit(plan, name):
     """A unit taken out of the mod (#375 - 'every action has its opposite': New unit <-> Delete), with everything that
-    names it: its block in export_descr_unit.txt, its recruit lines, its men in every campaign's armies and
-    garrisons, the mercenary pools, the rebels' lists, and its cards / description pictures in the mod's own folders
+    names it: its block in export_descr_unit.txt, its recruit and unit_limit lines, its men in every campaign's armies and
+    garrisons, the mercenary pools, the rebels' lists, the hordes' horde_unit lines, and its cards / description pictures in the mod's own folders
     when no other unit shows them. Its names in export_units.txt stay (nothing reads them; a unit made again with
     the same dictionary finds them). An army left with no unit is refused on Apply in plain words (the game stops
     reading the campaign there). -> the lines taken out."""
@@ -1065,11 +1166,12 @@ def delete_unit(plan, name):
     if edb:
         from .roster import recruit_of
         e = plan.edit(edb)
-        gone = [i for i in range(len(e.raw)) if (recruit_of(e.text(i)) or ("", ""))[1].lower() == name.lower()]
+        gone = [i for i in range(len(e.raw)) if (recruit_of(e.text(i)) or ("", ""))[1].lower() == name.lower()
+                or (unit_limit_of(e.text(i)) or "").lower() == name.lower()]
         for i in reversed(gone):
             e.delete(i, i + 1)
         if gone:
-            plan.note(e, "%d recruit line(s) of %s taken out" % (len(gone), name))
+            plan.note(e, "%d recruit / unit_limit line(s) of %s taken out" % (len(gone), name))
         taken += len(gone)
     files = [mod.campaign_file(c, "descr_strat.txt") for c in mod.campaigns()] + \
         [mod.campaign_file(c, "descr_mercenaries.txt") for c in mod.campaigns()] + \
@@ -1091,6 +1193,23 @@ def delete_unit(plan, name):
         if gone:
             plan.note(f, "%d line(s) of %s taken out" % (len(gone), name))
         taken += len(gone)
+    f, hits = _horde_lines(plan, name)
+    owners = set()
+    for i in hits:
+        head = next((tokens(f.text(k)) for k in range(i, -1, -1) if tokens(f.text(k))[:1] == ["faction"]), [])
+        owners.add(head[1] if len(head) > 1 else "?")
+    for i in reversed(hits):
+        f.delete(i, i + 1)
+    if hits:
+        plan.note(f, "%d horde line(s) of %s taken out" % (len(hits), name))
+        taken += len(hits)
+        for fac in sorted(owners):
+            blk = [k for k in range(len(f.raw)) if tokens(f.text(k))[:2] == ["faction", fac]]
+            nxt = next((k for k in range(blk[0] + 1, len(f.raw)) if tokens(f.text(k))[:1] == ["faction"]),
+                       len(f.raw)) if blk else 0
+            if blk and not any(RE_HORDE_UNIT.match(f.text(k)) for k in range(blk[0], nxt)):
+                plan.warn(f, "%s has no horde unit left - a horde of it gets no army; give it another in "
+                             "descr_sm_factions.txt (horde_unit)" % fac)
     if dic and not any(dic == d for d in _dictionaries(edu)):
         from .moddata import _ci
         for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
@@ -1115,8 +1234,14 @@ def rename_dictionary(plan, old, new):
     """A unit's dictionary renamed: its names and descriptions and its cards are
     copied under the new name (the old ones stay; nothing else reads them)."""
     mod = plan.mod
-    copy_text_entries(plan, _text_file(mod, "export_units.txt"), {
-        old: new, old + "_descr": new + "_descr", old + "_descr_short": new + "_descr_short"})
+    renames = {old: new, old + "_descr": new + "_descr", old + "_descr_short": new + "_descr_short"}
+    txt = _text_file(mod, "export_units.txt")
+    if txt:
+        copy_text_entries(plan, txt, renames)
+    else:                       # Medieval II's compiled export_units.txt.strings.bin alone: a .txt made from it
+        have = {k.lower(): v for k, v in _bin_texts(mod, "export_units.txt").items()}
+        from .strtables import write_texts
+        write_texts(plan, "export_units.txt", {n: have[o.lower()] for o, n in renames.items() if o.lower() in have})
     from .moddata import _ci
     for sub, pattern in (("units", "#%s.tga"), ("unit_info", "%s_info.tga")):
         for fac, _ in mod.listing("ui/" + sub):                     # the mod's folders and the game's under it
@@ -1126,10 +1251,20 @@ def rename_dictionary(plan, old, new):
                 plan.copy(src, os.path.join(mod.data, "ui", sub, fac, pattern % new))
 
 
+# the chains the engine looks up by name when it reads export_descr_buildings.txt: without one it stops at loading
+# ('Building descriptions must include 'port' building strand' - the buildings reader of each game)
+ENGINE_CHAINS = {"rome": ("core_building", "defenses", "port_buildings"),
+                 "medieval2": ("core_building", "core_castle_building", "port", "castle_port")}
+
+
 def rename_chain(plan, old, new):
     """A building chain renamed: the towns' buildings in every campaign's descr_strat
-    and the requirements naming it (building_present...) follow."""
+    and the requirements naming it (building_present...) follow. A chain the engine needs by its name is refused."""
     mod = plan.mod
+    from .limits import game_kind
+    if old != new and old in ENGINE_CHAINS.get(game_kind(mod), ()):
+        raise ValueError("the building chain '%s' keeps its name - the game looks for it by name and stops at loading "
+                         "without it ('Building descriptions must include '%s' building strand')" % (old, old))
     e = plan.edit(mod.file("edb"))
     if any(b[0] == new for b in building_blocks(mod.load(mod.file("edb")))):   # the file as it is on disk
         raise ValueError("a building chain '%s' exists already" % new)
@@ -1238,9 +1373,9 @@ def room_for(f, kind, block, place, level, key, limits, pending=0, mod=None):
     cap = GAME_CAPS.get((kind, k))
     if cap and have >= cap:
         from .limits import engine_of
-        if not (mod is not None and engine_of(mod)):   # REX / M2EX take it and ignore past 3 (Check mod files says so)
+        if not (mod is not None and engine_of(mod)):   # REX keeps 9, M2EX 3, the rest ignored (Check mod files says so)
             return "the original game takes at most %d '%s' lines - more stops it (REX / M2EX not found beside the " \
-                   "game; they keep 3 and ignore the rest)" % (cap, k)
+                   "game; REX keeps 9 and M2EX 3, the rest ignored)" % (cap, k)
     return None
 
 

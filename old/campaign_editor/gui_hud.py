@@ -149,7 +149,7 @@ class HudPanel(ttk.Frame):
 
     def show(self):
         """The pictures drawn again only when the view, the HUD or the screenshot changed - a hover over a piece only
-        moves its frame (it drew the whole HUD again at every piece the mouse crossed: report #409's lag)."""
+        moves its frame (it drew the whole HUD again at every piece the mouse crossed: a report's lag)."""
         c = self.c
         self.lbl_zoom.configure(text="%d %%" % round(c.zoom * 100))
         sb = self._shot_box()
@@ -264,7 +264,7 @@ class HudPanel(ttk.Frame):
         self.v_shot.set(True)
         sw, sh = self._screen()
         # a whole screen lies exactly over the HUD; a cut-out piece (the HUD alone) over its bottom, the Screen kept
-        # (report #413: a 693 x 236 cut-out made the HUD a 693 x 236 'screen')
+        # (a report: a 693 x 236 cut-out made the HUD a 693 x 236 'screen')
         self._shot_xy = (0, 0) if whole else ((sw - w) // 2, sh - h)
         self.redraw()
         self.c.fit_content()

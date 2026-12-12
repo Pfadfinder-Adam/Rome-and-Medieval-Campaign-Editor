@@ -18,6 +18,7 @@ Lines handed out by .text(i) have the "\\r" removed; lines added through
 import codecs
 import os
 import stat
+import threading
 import time
 
 
@@ -163,21 +164,30 @@ def _language_table(path):
 
 
 _PARSED = {}
+_PARSED_MAX = 1024
+_PARSED_LOCK = threading.Lock()
 
 
 def parsed_once(fn, f):
     """fn(f) for a loaded TextFile, kept while the file's text stays the same (the town window read the whole
-    buildings and units files three times each time it opened); a few files only, the newest kept."""
-    key = (fn.__module__, fn.__name__, id(f))
+    buildings and units files three times each time it opened). Keyed by the file's path and its text, not by the
+    loaded object: every load gives a new object, and the deep Check reads each string table again for every faction
+    (it ran for most of an hour on a big mod); many files kept, the oldest dropped first."""
     sig = hash("\n".join(f.raw))
-    got = _PARSED.get(key)
-    if got is not None and got[0] == sig:
-        return got[1]
-    out = fn(f)
-    if len(_PARSED) > 16:
-        _PARSED.clear()
-    _PARSED[key] = (sig, out)
-    return out
+    where = os.path.normcase(os.path.abspath(f.path)) if f.path else id(f)
+    key = (fn.__module__, fn.__name__, where, sig)
+    with _PARSED_LOCK:                  # the set-up check reads files beside the window: one at a time here
+        got = _PARSED.pop(key, None)
+        if got is not None:
+            _PARSED[key] = got          # newest last
+            return got[0]
+    got = (fn(f),)                      # worked out outside the lock: the other thread is not held meanwhile
+    with _PARSED_LOCK:
+        _PARSED.pop(key, None)
+        while len(_PARSED) >= _PARSED_MAX:
+            del _PARSED[next(iter(_PARSED))]
+        _PARSED[key] = got
+    return got[0]
 
 
 class TextFile:
@@ -223,7 +233,7 @@ class TextFile:
         return l[:-1] if l.endswith("\r") else l
 
     def texts(self):
-        return [self.text(i) for i in range(len(self.raw))]
+        return [l[:-1] if l.endswith("\r") else l for l in self.raw]
 
     def make(self, text):
         """A new raw line with the file's usual ending."""
@@ -250,7 +260,7 @@ class TextFile:
             return self.bom + text.encode(self.encoding)
         except UnicodeEncodeError:
             # a single-byte file (descr_strat, descr_names...) given a letter it cannot hold ('ė', 'ā' typed in a
-            # name - reports R-20261018-308C60, R-20261020-6718BB): the nearest plain letter, as the game reads it
+            # name): the nearest plain letter, as the game reads it
             return self.bom + plain_letters(text).encode(self.encoding, "replace")
 
     def unplain(self):

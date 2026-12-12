@@ -26,17 +26,17 @@ Both games (Rome with REX or without, Medieval II with M2EX or without). Audited
 
 Refused, in plain words: the last town of a faction that is alive (it would die as the campaign loads and the game
 crash - a tester's Rome with REX), a faction rising there by an event. A campaign script that names the town or the
-region is no refusal (report #179: vanilla Medieval II's names Baghdad and Mosul, so its right edge could never be
+region is no refusal (a report: vanilla Medieval II's names Baghdad and Mosul, so its right edge could never be
 cut - a wrong name stops the SCRIPT, not the game): its list entries (`region X` of an invasion's add_events) and
 one-line commands (settlement_flash_start / stop, console_command) naming it are commented out with ';' in the same
 write - as the game's own authors took Tbilisi out of that list - and a condition naming it is named in a warning
 (change it by hand). Trait / ancillary conditions and REX / M2EX scripts that name it are listed as warnings: they
 simply never fire there again.
 
-Many at once (the map's Select, report R-20261008-7696AA): refusals() reads the files once for all of them (the
+Many at once (the map's Select): refusals() reads the files once for all of them (the
 last towns of a faction counted together), receivers() gives each region the neighbour that stays (one ringed by
 regions deleted with it follows them), delete_many() writes them in one plan - one backup, one Undo. Every file is
-read and changed once for all of them (report #154: 48 towns of HLR took 14 s, descr_strat read again per town).
+read and changed once for all of them (a report: 48 towns of HLR took 14 s, descr_strat read again per town).
 
 A WASTELAND instead (REX / M2EX - a modder's report: deleting must not give its land to anyone; REX's
 modding/wasteland_regions.md): the region stays, its land nobody's - no town, owner, rebels or economy, the AI never
@@ -221,7 +221,7 @@ def refusals(mod, campaign, gone, last_town=True, waste=False):
     """([refusals], [warnings]) for the regions `gone` deleted together, every file read once for all of them (a big
     mod has tens of thousands): a faction left without a town (unless last_town is False - the caller says it its own
     way), a faction rising in one by an event (refused); a campaign script naming one (warned: its list entries and
-    one-line commands get commented out by _delete, a condition is left for the modder - report #179); other files
+    one-line commands get commented out by _delete, a condition is left for the modder); other files
     naming one - trait / ancillary conditions, REX / M2EX scripts (warned: they never fire there again). waste: the regions stay
     (as wastelands) - only their towns' names are gone, so only those are looked for."""
     regions = mod.regions(campaign)
@@ -419,6 +419,7 @@ def _delete(plan, campaign, gone, waste=()):
             plan.notes.append((_shown(mod, path), "%s: all its land goes off the map with the cut" % region))
     if paint:
         plan.patch_tga(path, paint)
+    _own_maps_follow(plan, campaign, path, gone, waste)
     for folder in {os.path.dirname(path), os.path.join(mod.data, "world", "maps", "base")}:
         plan.delete(os.path.join(folder, "map.rwm"), "the game rebuilds it from the changed map on the next start")
     # descr_regions.txt: a wasteland's settlement line says so (no line moves); then the other blocks go, bottom up
@@ -450,7 +451,9 @@ def _delete(plan, campaign, gone, waste=()):
         sp = mod.campaign_file(c, "descr_strat.txt")
         if sp and sp not in done:
             done.add(sp)
-            _strat(plan, sp, sorted(gone), tiles, tag, {r: (None if r in waste else gone[r][0]) for r in gone})
+            # the rebels on a town's tile: the town's tile on that campaign's own map when it has one
+            _strat(plan, sp, sorted(gone), tiles if c == campaign else mod.city_tiles(c), tag,
+                   {r: (None if r in waste else gone[r][0]) for r in gone})
         hp = mod.campaign_file(c, "descr_harvests.txt")
         if hp and hp not in done and out:
             done.add(hp)
@@ -472,7 +475,7 @@ def _delete(plan, campaign, gone, waste=()):
                             pool = strip_comment(f.text(start)).split()[1:2]
                             _drop_block(f, start)
                             plan.note(f, "pool %s had no region left - it goes" % (pool[0] if pool else "?"))
-    # Medieval II: the resources on a wasteland's land go - its game refuses each one (report #186)
+    # Medieval II: the resources on a wasteland's land go - its game refuses each one
     if waste:
         from . import resources as RS
         dead = [p for r in sorted(waste) for p in region_pixels(mod, campaign, r)]
@@ -484,7 +487,7 @@ def _delete(plan, campaign, gone, waste=()):
         for region in out:
             for i in sorted(_drop_word(plan, f, "regions", region, ""), reverse=True):
                 del f.raw[i]
-    # the campaign scripts' list entries and one-line commands naming a place deleted: commented out (report #179);
+    # the campaign scripts' list entries and one-line commands naming a place deleted: commented out;
     # a wasteland keeps its region - only its town's name is gone
     names = sorted({n for r in gone for n in ((regions.get(r, {}).get("settlement"),) if r in waste else
                                              (r, regions.get(r, {}).get("settlement"))) if n})
@@ -495,6 +498,72 @@ def _delete(plan, campaign, gone, waste=()):
             if key not in seen:
                 seen.add(key)
                 _comment_script(plan, sp, names)
+
+
+def _own_maps_follow(plan, campaign, path, gone, waste=()):
+    """A campaign that reads this descr_regions.txt but has a map_regions.tga of its own (vanilla Medieval II's
+    norman_prologue: base's descr_regions, its own map) follows the deletion on its map too: a colour left there
+    that no region of descr_regions.txt has any more is land of no region ('cannot find this pixel colour in the
+    region_db', 'Region has no descr_regions.txt entry'). The region's land there goes to its neighbour on that map
+    with the longest border (one that stays), else to the region that takes its land here; a wasteland's town and
+    port pixels take its own colour."""
+    mod = plan.mod
+    regions = mod.regions(campaign)
+    waste = set(waste)
+    leaving = {r for r in gone if r not in waste}
+    done = {os.path.normcase(os.path.abspath(path))}
+    for c in sharing(mod, campaign)[1:]:
+        cp = mod.campaign_file(c, "map_regions.tga")
+        key = os.path.normcase(os.path.abspath(cp)) if cp else None
+        if not cp or key in done:
+            continue
+        done.add(key)
+        paint = {}
+        from .mapedit import ports
+        tiles, harbour = mod.city_tiles(c), ports(mod, c)
+        for region in sorted(gone):
+            if region in waste:
+                px = [tuple(p) for p in (tiles.get(region), harbour.get(region)) if p]
+                paint.update({xy: regions[region]["colour"] for xy in px})
+                continue
+            px = region_pixels(mod, c, region)
+            if not px:
+                continue                            # not on that map
+            to = next((r for r, _ in neighbours(mod, c, region) if r not in leaving), None)
+            if to is None and gone[region][0] and gone[region][0] not in leaving:
+                to = gone[region][0]
+            if to is None:                          # an island there: the nearest region that stays (an exclave)
+                to = _nearest_staying(mod, c, px, leaving)
+            if to is None:
+                plan.warn(None, "%s: the land of %s on its own map_regions.tga has no region left to go to - paint "
+                                "it to a region there (land of no region stops the game)" % (c, region))
+                continue
+            paint.update({xy: regions[to]["colour"] for xy in px})
+            plan.notes.append((_shown(mod, cp), "%d tile(s) of %s -> %s (%s's own map)" % (len(px), region, to, c)))
+        if paint:
+            plan.patch_tga(cp, paint)
+
+
+def _nearest_staying(mod, campaign, px, leaving):
+    """The region that stays whose land on the campaign's map lies nearest to the pixels px (a search outward from
+    them), or None."""
+    from collections import deque
+    img = mod.region_map(campaign)
+    by_colour = mod.region_colours(campaign)
+    seen = set(px)
+    todo = deque(px)
+    while todo:
+        x, y = todo.popleft()
+        for dx, dy in N4:
+            n = (x + dx, y + dy)
+            if n in seen or not (0 <= n[0] < img.width and 0 <= n[1] < img.height):
+                continue
+            seen.add(n)
+            r = by_colour.get(img.get(*n))
+            if r and r not in leaving:
+                return r
+            todo.append(n)
+    return None
 
 
 def _harvests(plan, path, region, tag):
@@ -708,7 +777,14 @@ def wasteland_town(plan, campaign, region, xy, name, owner="slave", label=None):
 
 
 def _names_known(plan, campaign, name, label=None, missing="the name shows as its key"):
-    """The name in the campaign's lookup and its label in the names text (each added only when missing)."""
+    """The name in the campaign's lookup and its label in the names text (each added only when missing) - and in
+    those of every campaign reading the same descr_regions.txt (the game looks up every region's and town's name
+    in the campaign's own names text)."""
+    for c in sharing(plan.mod, campaign):
+        _names_known_one(plan, c, name, label, missing)
+
+
+def _names_known_one(plan, campaign, name, label=None, missing="the name shows as its key"):
     mod = plan.mod
     lk = mod.campaign_file(campaign, "descr_regions_and_settlement_name_lookup.txt")
     if lk:
@@ -740,7 +816,7 @@ def common_wasteland(mod, campaign):
     regions, ALL the free land goes into ONE common wasteland region'): (name, colour, new). The one made before (a
     wasteland region named Wasteland, Wasteland_2, ...), else a new one: a free name, a colour no pixel of
     map_regions.tga has (make_wasteland writes it). None without REX / M2EX - the original exes know no wasteland
-    (land with no region is a crash there: 'Region has no descr_regions.txt entry', report #178)."""
+    (land with no region is a crash there: 'Region has no descr_regions.txt entry')."""
     if not can_waste(mod):
         return None
     regions = mod.regions(campaign)

@@ -194,6 +194,11 @@ def add_at(app, kind, xy, preset=None, faction=None):
                                       "name. Pick another name (or add a surname)." % (fac, full), parent=w)
             return
         rtw = {"army": "general", "fleet": "admiral"}.get(kind, v_kind.get())
+        from .start import kind_problem
+        why = kind_problem(app.mod, rtw, fac)
+        if why:
+            messagebox.showerror(APP, why, parent=w)
+            return
         armies = {c.xy for fb in app.strat.factions for c in fb.characters if c.xy and c.kind in
                   ("named character", "general", "admiral")}
         armies |= {tuple(x["xy"]) for cs in app.map_chars.values() for x in cs if x["kind"] in ("army", "fleet")}
