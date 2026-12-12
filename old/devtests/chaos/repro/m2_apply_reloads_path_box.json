@@ -1,4 +1,4 @@
-{"game": "m2", "seed": 2, "run": "D:\\Dev\\games\\rmce-old-test\\runs\\m2-2",
+{"game": "m2", "seed": 2, "run": "<test games>\\runs\\m2-2",
  "steps": [
   {"i": 1, "kind": "entry", "value": "-1", "then": "<Tab>", "w": {"path": ".!frame.!entry", "cls": "TEntry", "text": "PY_VAR1", "top": "RTW & M2TW Campaign Editor 0.35.6"}},
   {"i": 2, "kind": "menu", "label": "A mod from zero, step by step...", "w": {"path": ".!frame6.!menubutton2", "cls": "TMenubutton", "text": "Tools", "top": "RTW & M2TW Campaign Editor 0.35.6"}},

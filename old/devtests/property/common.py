@@ -24,9 +24,31 @@ log._path = None
 from campaign_editor import settings  # noqa: E402
 settings._data = None
 
+def games_folder(devtests):
+    """The folder with the test copies of the games: env RMCE_TEST_GAMES, else the line in devtests/games_path.txt
+    (this PC's own, not in git)."""
+    if os.environ.get("RMCE_TEST_GAMES"):
+        return os.environ["RMCE_TEST_GAMES"]
+    try:
+        with open(os.path.join(devtests, "games_path.txt"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        raise SystemExit("Set RMCE_TEST_GAMES or write the test games folder in devtests/games_path.txt") from None
+
+
+def _steam():
+    """The Steam folder (the real games): never written by a test."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+            return [winreg.QueryValueEx(k, "SteamPath")[0]]
+    except (ImportError, OSError):
+        return []
+
+REAL = games_folder(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REAL_SETTINGS = os.path.join(OLD, "CampaignEditor")
 FORBIDDEN = [os.path.normcase(os.path.abspath(p)) for p in (
-    r"D:\Dev\games", r"C:\Steam", REAL_SETTINGS)]
+    os.path.dirname(REAL), REAL_SETTINGS, *_steam())] + [p for p in (os.environ.get("RMCE_FORBIDDEN") or "").split(os.pathsep) if p]
 
 _WRITE_EVENTS = {"os.remove", "os.rename", "os.replace", "os.mkdir", "os.rmdir", "shutil.copyfile",
                  "shutil.copytree", "shutil.rmtree", "shutil.move", "os.truncate", "os.chmod", "os.utime"}
@@ -63,7 +85,6 @@ assert os.path.normcase(os.path.abspath(log.path())).startswith(os.path.normcase
 
 from campaign_editor.minimod import make as make_minimod, write as mm_write  # noqa: E402
 
-REAL = os.environ.get("RMCE_TEST_GAMES", r"D:\Dev\games\rmce-old-test")
 ROME = os.path.join(REAL, "Rome Total War Gold")
 M2 = os.path.join(REAL, "Medieval II Total War")
 

@@ -3,7 +3,7 @@
  "seed": 3,
  "fast": true,
  "unpack": "random",
- "run": "D:\\Dev\\games\\rmce-old-test\\runs\\rome-3-fast",
+ "run": "<test games>\\runs\\rome-3-fast",
  "steps": [
   {
    "w": {
@@ -33,7 +33,7 @@
     },
     {
      "k": "askopenfilename",
-     "a": "D:\\Dev\\games\\rmce-old-test\\runs\\rome-3-fast\\chaos_out\\pack.zip"
+     "a": "<test games>\\runs\\rome-3-fast\\chaos_out\\pack.zip"
     },
     {
      "k": "save-ext",

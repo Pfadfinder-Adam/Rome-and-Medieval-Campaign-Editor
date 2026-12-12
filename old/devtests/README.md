@@ -14,7 +14,7 @@ old\devtests\Run-all.bat
 ## What it needs
 
 - The repo's `.venv` with pytest, hypothesis, ruff, pillow, numpy, moderngl, zstandard.
-- Copies of the games in `RMCE_TEST_GAMES` (default `D:\Dev\games\rmce-old-test`): `Rome Total War Gold` (with REX), `Medieval II Total War` (unpacked, with M2EX), and `Medieval II packed` (still in .pack files). Use copies only, never the games' own folders: the tests write into copies of them.
+- Copies of the games in `RMCE_TEST_GAMES` (or that folder written in `devtests/games_path.txt`, this PC's own file, not in git): `Rome Total War Gold` (with REX), `Medieval II Total War` (unpacked, with M2EX), and `Medieval II packed` (still in .pack files). Use copies only, never the games' own folders: the tests write into copies of them.
 
 ## What it checks
 

@@ -6,8 +6,8 @@
     python run.py --replay <failure>.json [--only 3,17,40]   # repeat a run's recorded steps (or a subset)
     python run.py --shrink <failure>.json                    # shrink a failure to a minimal step list (ddmin)
 
-Run with cwd C:\\Dev\\repos\\RMCE-old\\old and the repo's .venv Python. Nothing is written into the product code
-or the base game copies: every run works on a fresh copy under D:\\Dev\\games\\rmce-old-test\\runs\\<game>-<seed>\\
+Run with cwd old/ and the repo's .venv Python. Nothing is written into the product code
+or the base game copies: every run works on a fresh copy under <test games>\\runs\\<game>-<seed>\\
 and keeps the editor's settings/logs in that run folder (log._home is set before anything else is imported).
 """
 import argparse
@@ -26,7 +26,18 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 OLD = os.path.normpath(os.path.join(HERE, "..", ".."))
-BASE = os.environ.get("RMCE_TEST_GAMES", r"D:\Dev\games\rmce-old-test")
+def games_folder(devtests):
+    """The folder with the test copies of the games: env RMCE_TEST_GAMES, else the line in devtests/games_path.txt
+    (this PC's own, not in git)."""
+    if os.environ.get("RMCE_TEST_GAMES"):
+        return os.environ["RMCE_TEST_GAMES"]
+    try:
+        with open(os.path.join(devtests, "games_path.txt"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        raise SystemExit("Set RMCE_TEST_GAMES or write the test games folder in devtests/games_path.txt") from None
+
+BASE = games_folder(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAMES = {"rome": os.path.join(BASE, "Rome Total War Gold"), "m2": os.path.join(BASE, "Medieval II Total War"),
          "m2packed": os.path.join(BASE, "Medieval II packed")}         # Steam's Medieval II, still in .pack files
 SKIP_EXT = {".pak", ".dat", ".wmv", ".m1v", ".wfc", ".bik", ".psd"}     # sound / movies: never read by the editor

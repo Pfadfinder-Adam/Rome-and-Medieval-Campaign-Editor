@@ -15,7 +15,7 @@ Medieval II. The exact resulting lines of the game files are checked, then Undo 
 
 ## Run
 
-From `C:\Dev\repos\RMCE-old\old`:
+From `old/`:
 
     ..\.venv\Scripts\python.exe -m pytest ..\devtests\scenario -q -p no:cacheprovider
 
@@ -23,9 +23,9 @@ Takes about 15-25 minutes (each test copies ~60 MB of game data). `-k <name>` ru
 
 ## What it needs / what it touches
 
-- Read only: `D:\Dev\games\rmce-old-test\Rome Total War Gold` and `...\Medieval II Total War` (unpacked). A game
+- Read only: `<test games>\Rome Total War Gold` and `...\Medieval II Total War` (unpacked). A game
   whose data is missing is skipped.
-- Writes only under `D:\Dev\games\rmce-old-test\runs\scen_<time>_<pid>\` (env `RMCE_SCENARIO_RUNS` changes it):
+- Writes only under `<test games>\runs\scen_<time>_<pid>\` (env `RMCE_SCENARIO_RUNS` changes it):
   once per session `pristine_<game>` (data/*.* files, text/, world/maps/base, world/maps/campaign/imperial_campaign,
   banners/, descr_building_battle/), then one copy per test. Every run folder gets EMPTY placeholder files named
   like the game exes (RomeTW.exe + REX.exe / medieval2.exe + M2EX.exe) - the editor tells the game by these names;

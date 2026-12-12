@@ -3,3 +3,5 @@ REPORT.md
 chaos/results/
 __pycache__/
 .hypothesis/
+
+games_path.txt

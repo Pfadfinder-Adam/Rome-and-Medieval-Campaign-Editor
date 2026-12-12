@@ -6,4 +6,15 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OLD = os.path.normpath(os.path.join(HERE, ".."))
-GAMES = os.environ.get("RMCE_TEST_GAMES", r"D:\Dev\games\rmce-old-test")
+def games_folder(devtests):
+    """The folder with the test copies of the games: env RMCE_TEST_GAMES, else the line in devtests/games_path.txt
+    (this PC's own, not in git)."""
+    if os.environ.get("RMCE_TEST_GAMES"):
+        return os.environ["RMCE_TEST_GAMES"]
+    try:
+        with open(os.path.join(devtests, "games_path.txt"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        raise SystemExit("Set RMCE_TEST_GAMES or write the test games folder in devtests/games_path.txt") from None
+
+GAMES = games_folder(os.path.dirname(os.path.abspath(__file__)))
