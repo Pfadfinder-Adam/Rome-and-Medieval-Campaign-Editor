@@ -385,5 +385,32 @@ class RecolourKeptPartPageGoneTest(unittest.TestCase):
         self.assertIs(got, P.return_value)
 
 
+class RunPumpedTest(unittest.TestCase):
+    def test_the_window_answers_while_long_work_runs(self):
+        """Recolour Preview / the report's Save zip on Medieval II: the window stood still for up to a minute
+        (the work ran in its thread). The work runs beside it now; the window's timers keep running."""
+        import time
+        import tkinter as tk
+        from campaign_editor.gui_util import run_pumped
+        try:
+            root = tk.Tk()
+        except tk.TclError as e:
+            self.skipTest("no window: %s" % e)
+        try:
+            ticks = []
+
+            def tick():
+                ticks.append(1)
+                root.after(20, tick)
+            root.after(20, tick)
+            self.assertEqual(run_pumped(root, lambda a, b: (time.sleep(0.6), a + b)[1], 2, 3), 5)
+            self.assertGreater(len(ticks), 5)                   # the window answered meanwhile
+            with self.assertRaises(ValueError):
+                run_pumped(root, lambda: int("x"))
+            self.assertEqual(run_pumped(object(), lambda: 7), 7)  # no window: run here
+        finally:
+            root.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

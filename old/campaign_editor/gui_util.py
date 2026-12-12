@@ -2273,3 +2273,40 @@ class ManyPick(ttk.Frame):
         for n, v in self.ticks.items():
             if v.get() != (n in now):
                 v.set(n in now)
+
+
+def run_pumped(widget, fn, *args):
+    """fn(*args) - work with no Tk in it - in a thread; meanwhile the window keeps drawing and answering (its input
+    held with 'tk busy': nothing can be clicked twice). Its result, or its error raised here. A window that is gone:
+    fn runs here (Recolour Preview and the report's Save zip on Medieval II left the window still for a minute)."""
+    import threading
+    import time
+    out = {}
+
+    def body():
+        try:
+            out["r"] = fn(*args)
+        except BaseException as e:          # raised here, in the window's thread
+            out["e"] = e
+    try:
+        top = widget.winfo_toplevel()
+        top.tk.call("tk", "busy", "hold", top)
+    except (tk.TclError, AttributeError):
+        return fn(*args)
+    th = threading.Thread(target=body, daemon=True)
+    th.start()
+    try:
+        while th.is_alive():
+            try:
+                top.update()
+            except tk.TclError:
+                pass
+            time.sleep(0.03)
+    finally:
+        try:
+            top.tk.call("tk", "busy", "forget", top)
+        except tk.TclError:
+            pass
+    if "e" in out:
+        raise out["e"]
+    return out.get("r")

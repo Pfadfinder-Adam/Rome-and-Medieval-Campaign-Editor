@@ -297,7 +297,8 @@ def open_report(app, message="", kind="bug", tab=None):
 
     def save_zip():
         remember()
-        _, _, _, _, data = gather()
+        from .gui_util import run_pumped       # packing a big mod's file list beside the window
+        _, _, _, _, data = run_pumped(w, pack, read_window())
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         out = filedialog.asksaveasfilename(parent=w, title="Save the report", defaultextension=".zip",
                                            initialdir=log.logs_dir() or "", initialfile="report_%s.zip" % stamp,
