@@ -501,8 +501,11 @@ class _Recolour(AutoKeep):
         if not items:
             raise ValueError("Tick at least one picture.")
         plan = Plan(self.mod, "recolour", "recolour_%s" % self.faction, {})
-        self.status.configure(text="recolouring %d picture(s)..." % len(items))
-        self.update_idletasks()
+        try:
+            self.status.configure(text="recolouring %d picture(s)..." % len(items))
+            self.update_idletasks()
+        except tk.TclError:     # a kept part of a page made again since (the mod loaded again): its words only
+            pass
         done = R.plan_recolour(plan, items, self.source, self.target, self._from_of())
         now = R.colour_pair(self.colours.get(self.faction, (None, None)))
         if self.v_set.get() and not self.pending and R.colour_pair(self.target) != now:

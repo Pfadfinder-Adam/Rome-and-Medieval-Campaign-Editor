@@ -364,5 +364,26 @@ class WorkChangedUnderUsTest(unittest.TestCase):
             app.destroy()
 
 
+class RecolourKeptPartPageGoneTest(unittest.TestCase):
+    def test_kept_recolour_part_builds_after_its_page_is_gone(self):
+        """Recolour pictures ticked (a kept part), the same mod loaded again (the page is made again, the part
+        stays), then Apply: an error box "invalid command name .!recolourpage..." - the part's plan wrote its
+        status words on the page that was gone. It is built now."""
+        import tkinter as tk
+        from types import SimpleNamespace
+        from campaign_editor import gui_recolour
+
+        def gone(**k):
+            raise tk.TclError('invalid command name ".!recolourpage.!frame.!label"')
+        page = SimpleNamespace(picked=lambda: [{"rel": "ui/x.tga"}], mod=None, faction="alpha", source=(), target=((1, 2, 3), None),
+                               colours={}, v_set=SimpleNamespace(get=lambda: False), pending=False,
+                               status=SimpleNamespace(configure=gone), update_idletasks=lambda: None,
+                               _from_of=lambda: "alpha")
+        with mock.patch.object(gui_recolour, "R") as R, mock.patch("campaign_editor.plan.Plan") as P:
+            R.plan_recolour.return_value = [({"rel": "ui/x.tga"}, 1.0)]
+            got = gui_recolour._Recolour._plan(page)
+        self.assertIs(got, P.return_value)
+
+
 if __name__ == "__main__":
     unittest.main()
