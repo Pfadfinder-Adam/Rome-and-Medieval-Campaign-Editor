@@ -432,5 +432,25 @@ class SameNameTwiceTest(unittest.TestCase):
         self.assertIn("already has a character named", str(e.exception))
 
 
+class SameMoveTwiceTest(unittest.TestCase):
+    def test_a_town_taken_twice_by_kept_parts_is_written_once(self):
+        """Kept parts: alpha gives B_R to the rebels, the rebels take A_R, the rebels take A_R again; Apply: the
+        third part, laid over the second one's write, put A_R's settlement block in a second time (a region with
+        two settlement blocks) - the diff cut the second one's insertion at another line."""
+        from campaign_editor import edit as E
+        from campaign_editor import minimod
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import keep, rebased
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        data = minimod.make(os.path.join(tmp, "m"))
+        parts = [keep(E.edit(ModData(data), "test", "alpha", {"give": {"B_R": "slave"}})),
+                 keep(E.edit(ModData(data), "test", "slave", {"take": ["A_R"]})),
+                 keep(E.edit(ModData(data), "test", "slave", {"take": ["A_R"]}))]
+        for p in parts:
+            rebased(p).apply()
+        with open(os.path.join(data, "world", "maps", "campaign", "test", "descr_strat.txt"), encoding="latin-1") as fh:
+            self.assertEqual(fh.read().count("region A_R"), 1)
+
 if __name__ == "__main__":
     unittest.main()

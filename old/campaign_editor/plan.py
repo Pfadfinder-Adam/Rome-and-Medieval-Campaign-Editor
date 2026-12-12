@@ -968,6 +968,22 @@ def merge_lines(base, ours, theirs):
             if not (a1 == a2 and any(b1 == b2 and b_new == a_new and b1 != a1 and
                                      all(not base[k].strip() for k in range(min(a1, b1), max(a1, b1)))
                                      for b1, b2, b_new in other))]
+    # the same block moved on both sides (one town taken twice by the same faction, two kept parts): both take it
+    # out of the same place and put it in, at places the diff may see apart - one move, at theirs' place
+    gone = {tuple(base[b1:b2]) for b1, b2, b_new in other if b2 > b1 and not b_new} & \
+        {tuple(base[a1:a2]) for a1, a2, a_new in mine if a2 > a1 and not a_new}
+    def solid(lines):
+        return tuple(x.strip() for x in lines if x.strip())
+
+    def turns(lines):
+        """lines and every rotation of them: the diff may cut one insertion next to equal lines at another line
+        ('}' of the block above taken as the new one's)"""
+        t = solid(lines)
+        return {t[i:] + t[:i] for i in range(len(t))} if t else set()
+    put = set().union(*(turns(b_new) for b1, b2, b_new in other if b1 == b2)) if other else set()
+    moved = {solid(g) for g in gone}
+    mine = [(a1, a2, a_new) for a1, a2, a_new in mine
+            if not (a1 == a2 and solid(a_new) in moved and solid(a_new) in put)]
     for a1, a2, a_new in mine:
         for b1, b2, b_new in other:
             touch = max(a1, b1) < min(a2, b2) or (a1 == b1 and (a1 == a2 or b1 == b2)) or \
