@@ -231,6 +231,16 @@ WAY_LABELS = ("on the map from the start", "later, by an event (a date and a reg
 WAY_KEYS = ("map", "event", "shadow", "revolt")
 
 
+class _PathVar(tk.StringVar):
+    """The data folder box: what the editor itself put in it is remembered (by_code), to tell it from words typed
+    there and not loaded yet."""
+    by_code = None
+
+    def set(self, value):
+        self.by_code = value
+        super().set(value)
+
+
 class FieldTable(ttk.Frame):
     """The armies, agents and fleets as a table (kind, name, units, tile, state),
     with the few Listbox calls the window uses. A row keeps its place in the
@@ -437,7 +447,7 @@ class App(tk.Tk):
         self.cb_mods.bind("<<ComboboxSelected>>", lambda e: self.mod_picked())
         self._mods = []
         ttk.Label(top, text="data folder").pack(side="left")
-        self.v_path = tk.StringVar()
+        self.v_path = _PathVar()
         e_path = ttk.Entry(top, textvariable=self.v_path, width=20)    # the whole path shows on hover
         e_path.pack(side="left", padx=6, fill="x", expand=True)
         ttk.Button(top, text="Browse...", command=self.browse).pack(side="left", padx=(0, theme.BUTTON_GAP))
@@ -4724,7 +4734,7 @@ class App(tk.Tk):
             if not self.may_drop(what, editors=not same):
                 self.v_path.set(self.mod.data)
                 return False
-        self.load()
+        self.load(from_box=True)
         return True
 
     def load_last(self):
@@ -4805,10 +4815,15 @@ class App(tk.Tk):
             self._shown_key = key
         return self._shown
 
-    def load(self):
+    def load(self, from_box=False):
         """Load the mod in the data folder box: the status line says so and the bar moves while it reads (a big
-        mod on a slow disk takes seconds - the window looked frozen)."""
-        self._bring_ready = None                        # built on the files as they were: built again on the new read
+        mod on a slow disk takes seconds - the window looked frozen).
+        Called after a write (from_box False), it reads the loaded mod again, not words typed in the box and not
+        loaded (a tester: '-1' typed there, then Map from zero > Write - 'no descr_sm_factions.txt in ...\\-1');
+        the Load button (from_box True) loads what the box holds."""
+        if not from_box and self.mod and self.v_path.get() != getattr(self.v_path, "by_code", None):
+            self.v_path.set(self.mod.data)
+        self._bring_ready = None                       # built on the files as they were: built again on the new read
         self.status.set("Loading %s ..." % (self.v_path.get().strip() or "the mod"))
         self.busy(True)
         try:

@@ -238,5 +238,41 @@ class LoadFolderWithoutCampaignTest(unittest.TestCase):
             app.destroy()
 
 
+class ReloadAfterWriteTest(unittest.TestCase):
+    def test_reload_reads_the_loaded_mod_not_words_typed_in_the_box(self):
+        """'-1' typed in the data folder box (Load not pressed), then Map from zero > Write: the editor read
+        '...\\-1' after the write ('no descr_sm_factions.txt') and showed the old towns. A reload after a write
+        reads the loaded mod; the Load button still loads what the box holds."""
+        from campaign_editor import log, minimod
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        saved = log._home, log._path
+        log._home, log._path = os.path.join(tmp, "home"), None
+        os.makedirs(log._home)
+        self.addCleanup(lambda: setattr(log, "_home", saved[0]) or setattr(log, "_path", saved[1]))
+        data = minimod.make(os.path.join(tmp, "a"))
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:
+            self.skipTest("no window: %s" % e)
+        errors = []
+        try:
+            with mock.patch("tkinter.messagebox.showinfo"), \
+                    mock.patch("tkinter.messagebox.showerror", lambda *a, **k: errors.append(a[1])), \
+                    mock.patch("campaign_editor.gui_util.ask_choice", lambda *a, **k: k.get("cancel", 0)):
+                app.v_path.set(data)
+                app.load()
+                app.globalsetvar(str(app.v_path), "-1")           # typed by a person: not through set()
+                app.load()                                         # what a write calls after it
+                self.assertEqual(errors, [])
+                self.assertEqual(os.path.normcase(app.mod.data), os.path.normcase(data))
+                app.globalsetvar(str(app.v_path), "-1")
+                app.load_clicked()                                 # the Load button: the box's words
+                self.assertEqual(len(errors), 1)
+        finally:
+            app.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
