@@ -2,7 +2,7 @@
 
 What each version brings, in short.
 
-## 0.35.6 - unreleased
+## 0.35.6 - 2026-12-12
 
 - About 110 fixes after an end-to-end check of every function, most of them for game crashes caused by what the editor wrote.
 - Check finds more problems that stop the game, with fewer false alarms.
