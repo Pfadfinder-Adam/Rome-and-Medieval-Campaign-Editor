@@ -837,6 +837,10 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
     left out (said). armies_at is updated."""
     out = []
     owner = owner or plan.new
+    from .strat import Strat as _Strat, faction_names
+    # the game wants each name once per faction (strat.faction_names): a second Zyraxes of dacia added on the Map
+    # was written beside the first
+    have = {' '.join(x.split()).lower() for x in faction_names(_Strat(f), owner) if x}
     for n, c in enumerate(chars, 1):
         kind = c.get("kind")
         if kind not in KINDS:
@@ -864,6 +868,11 @@ def extra_characters(plan, f, campaign, chars, pool, armies_at, owner=None):
         from .namelists import _same, strat_name
         names = first_names(names_from, rtw_kind)
         first, rest, name = strat_name(name, names)
+        whole = ' '.join(name.split()).lower()
+        if whole in have:
+            raise ValueError("%s: %s already has a character named %s - the game wants each name once in a "
+                             "faction; pick another name" % (kind, owner, name))
+        have.add(whole)
         if names_from and _same(first) not in map(_same, names):
             raise ValueError("%s: '%s' is not in the %s name list - the game crashes on names it has no string for"
                              % (kind, first, "women's" if rtw_kind in FEMALE_KINDS else "men's"))

@@ -412,5 +412,25 @@ class RunPumpedTest(unittest.TestCase):
             root.destroy()
 
 
+class SameNameTwiceTest(unittest.TestCase):
+    def test_a_name_the_faction_has_is_refused(self):
+        """Map: a new army of dacia named Zyraxes while dacia has a Zyraxes - written beside the first. The game
+        wants each name once in a faction (strat.faction_names); it is refused in words now."""
+        from campaign_editor import minimod, start
+        from campaign_editor.moddata import ModData
+        from campaign_editor.plan import Plan
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        data = minimod.make(os.path.join(tmp, "m"))
+        mod = ModData(os.path.dirname(data))
+        plan = Plan(mod, "alpha", "alpha")
+        f = plan.edit(mod.campaign_file("test", "descr_strat.txt"))
+        pool = plan.name_pool("alpha") or {}
+        new = {"kind": "army", "name": "Aaron Alphid", "age": 30, "units": ["alpha general"], "xy": (3, 0)}
+        with self.assertRaises(ValueError) as e:
+            start.extra_characters(plan, f, "test", [new], pool, set(), owner="alpha")
+        self.assertIn("already has a character named", str(e.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
