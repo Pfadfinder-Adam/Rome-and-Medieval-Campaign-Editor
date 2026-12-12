@@ -308,5 +308,24 @@ class DropThemTest(unittest.TestCase):
             app.destroy()
 
 
+class UnitPackOtherZipTest(unittest.TestCase):
+    def test_a_zip_that_is_not_a_unit_pack(self):
+        """Units > Import pack... with another .zip: the box showed Python's words ("There is no item named
+        'manifest.json' in the archive"). It says now in plain words that this is not a unit pack."""
+        import zipfile
+        from campaign_editor import packs
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, body in (("other.zip", None), ("bad.zip", b"{not json")):
+            path = os.path.join(tmp, name)
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("readme.txt", "x")
+                if body is not None:
+                    z.writestr("manifest.json", body)
+            with self.assertRaises(ValueError) as e:
+                packs.read_pack(path)
+            self.assertIn("not a unit pack", str(e.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

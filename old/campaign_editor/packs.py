@@ -1000,7 +1000,10 @@ def export_pack(mod, unit_types, path):
 def read_pack(path):
     """(manifest, {data path: bytes}) of a pack .zip."""
     with zipfile.ZipFile(path) as z:
-        manifest = json.loads(z.read("manifest.json").decode("utf-8"))
+        try:
+            manifest = json.loads(z.read("manifest.json").decode("utf-8"))
+        except (KeyError, ValueError):      # another .zip (Python's words were shown: 'no item named manifest.json')
+            raise ValueError("not a unit pack of this tool (or a newer one)") from None
         files = {n[6:]: z.read(n) for n in z.namelist() if n.startswith("files/") and not n.endswith("/")}
     if not isinstance(manifest, dict) or manifest.get("pack") != PACK_VERSION:
         raise ValueError("not a unit pack of this tool (or a newer one)")
