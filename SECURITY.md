@@ -57,7 +57,7 @@ contact you gave (optional), the editor's version, Windows' version, the game, t
 the logs you left ticked and the pictures you picked. Before that the logs lose your Windows user name (also in
 folder paths), the computer's name, e-mail addresses, Steam IDs, Windows SIDs, IP addresses, the player's name of
 REX's crash report and the words you add; **Show what is sent** shows every line. The report goes over HTTPS to a
-relay (`worker/report-relay.js`, a Cloudflare Worker) that files it in the author's **private** reports repo; the
+relay (a Cloudflare Worker, not part of this repository) that files it in the author's **private** reports repo; the
 GitHub token lives only in the relay's settings - never in the exe or this repo - and can touch nothing but that
 repo. The relay keeps no IP addresses.
 
