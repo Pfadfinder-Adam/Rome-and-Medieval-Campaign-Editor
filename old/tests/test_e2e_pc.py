@@ -1,6 +1,7 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 # License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
 """Faults found by the checks on a Windows PC with the real games (devtests): one test each."""
+import importlib.util
 import os
 import shutil
 import sys
@@ -168,6 +169,10 @@ class WonderBesideWatchtowerTest(unittest.TestCase):
         self.assertIn("stands there", FT.problem(mod, "c", tower, [tower], "watchtower", apart_from=[]))
 
 
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
+
+
+@unittest.skipUnless(HAVE_PIL, "needs Pillow")
 class MapPictureNameTest(unittest.TestCase):
     def test_save_picture_with_a_name_of_another_kind(self):
         """Maps > Save picture... with 'map.txt' typed: the fault window ('unknown file extension: .txt').
