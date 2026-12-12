@@ -189,5 +189,15 @@ class MapPictureNameTest(unittest.TestCase):
         self.assertTrue(got.endswith("map.png"))
 
 
+class LayoutBoardEarlyClickTest(unittest.TestCase):
+    def test_click_before_the_first_draw(self):
+        """Interface > Layout board opened again and clicked at once (before its first draw, made a moment later):
+        the fault window ('LayoutBoard' object has no attribute 'places'). A click there now finds nothing."""
+        from types import SimpleNamespace
+        from campaign_editor.gui_lookboard import LayoutBoard
+        board = SimpleNamespace(pages=[{"id": 1, "size": (10, 10), "pieces": []}])
+        self.assertEqual(LayoutBoard._hit(board, 2, 2), (None, None, 0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
