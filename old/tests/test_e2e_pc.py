@@ -327,5 +327,42 @@ class UnitPackOtherZipTest(unittest.TestCase):
             self.assertIn("not a unit pack", str(e.exception))
 
 
+class WorkChangedUnderUsTest(unittest.TestCase):
+    def test_work_set_to_a_faction_work_while_the_row_is_drawn(self):
+        """Fast clicks: Campaign rules / Units pressed while a tab change waited - drawing the work row ran it, it
+        set Edit faction, and the fault window said "'NoneType' object has no attribute 'pack'". The faction work
+        it set is shown now."""
+        from campaign_editor import log, minimod
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        saved = log._home, log._path
+        log._home, log._path = os.path.join(tmp, "home"), None
+        os.makedirs(log._home)
+        self.addCleanup(lambda: setattr(log, "_home", saved[0]) or setattr(log, "_path", saved[1]))
+        data = minimod.make(os.path.join(tmp, "a"))
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:
+            self.skipTest("no window: %s" % e)
+        try:
+            with mock.patch("tkinter.messagebox.showinfo"), mock.patch("tkinter.messagebox.showerror"), \
+                    mock.patch("campaign_editor.gui_util.ask_choice", lambda *a, **k: k.get("cancel", 0)):
+                app.v_path.set(data)
+                app.load()
+                show = app.work_row.show
+
+                def show_and_switch(*a, **k):
+                    show(*a, **k)
+                    app.v_work.set("edit")                 # what a waiting tab_opened does
+                app.v_work.set("units")
+                with mock.patch.object(app.work_row, "show", show_and_switch):
+                    app.work_changed()
+                self.assertEqual(app.v_work.get(), "edit")
+                self.assertTrue(app.nb.winfo_manager())         # the faction tabs are shown
+        finally:
+            app.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

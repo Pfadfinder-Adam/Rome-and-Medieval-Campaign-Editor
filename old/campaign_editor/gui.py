@@ -2048,6 +2048,12 @@ class App(tk.Tk):
             if k != w:
                 ed.pack_forget()
         ed = self.editor()
+        if ed is None:
+            # the work changed under us: drawing the work row ran a waiting tab_opened, which sets New / Edit
+            # faction (fast clicks: the fault window "'NoneType' object has no attribute 'pack'") - show that one
+            if self.v_work.get() != w:
+                self.work_changed()
+            return
         ed.pack(fill="both", expand=True, padx=6, pady=3, after=self.bottom_bar)
         if self.mod and ed.mod is not self.mod:
             self._rebind(ed)
