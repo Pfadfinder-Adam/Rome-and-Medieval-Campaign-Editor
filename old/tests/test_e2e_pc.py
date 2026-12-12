@@ -199,5 +199,44 @@ class LayoutBoardEarlyClickTest(unittest.TestCase):
         self.assertEqual(LayoutBoard._hit(board, 2, 2), (None, None, 0, 0))
 
 
+class LoadFolderWithoutCampaignTest(unittest.TestCase):
+    def test_folder_without_a_campaign_is_not_loaded(self):
+        """Browse... to a folder with descr_sm_factions.txt but no campaign (a unit pack's folder): it was loaded
+        half - the window kept the campaign before, and pages read None (error boxes, the fault window). It is
+        refused now and the mod loaded before stays."""
+        from campaign_editor import log, minimod
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        saved = log._home, log._path
+        log._home, log._path = os.path.join(tmp, "home"), None
+        os.makedirs(log._home)
+        self.addCleanup(lambda: setattr(log, "_home", saved[0]) or setattr(log, "_path", saved[1]))
+        good = minimod.make(os.path.join(tmp, "a"))
+        bad = minimod.make(os.path.join(tmp, "b"))
+        shutil.rmtree(os.path.join(bad, "world"))
+        try:
+            from campaign_editor import gui
+            app = gui.App()
+        except Exception as e:
+            self.skipTest("no window: %s" % e)
+        errors = []
+        try:
+            with mock.patch("tkinter.messagebox.showinfo"), \
+                    mock.patch("tkinter.messagebox.showerror", lambda *a, **k: errors.append(a[1])), \
+                    mock.patch("campaign_editor.gui_util.ask_choice", lambda *a, **k: k.get("cancel", 0)):
+                app.v_path.set(good)
+                app.load()
+                self.assertEqual(errors, [])
+                app.v_path.set(bad)
+                app.load()
+                app.update()
+            self.assertEqual(len(errors), 1)
+            self.assertIn("no campaign", errors[0])
+            self.assertEqual(os.path.normcase(app.mod.data), os.path.normcase(good))
+            self.assertEqual(app.v_campaign.get(), "test")
+        finally:
+            app.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

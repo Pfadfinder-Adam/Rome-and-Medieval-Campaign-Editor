@@ -4830,7 +4830,13 @@ class App(tk.Tk):
     def _load(self):
         before = self.mod.data if self.mod else None
         try:
-            self.mod = ModData(self.v_path.get())
+            mod = ModData(self.v_path.get())
+            if not mod.campaigns():
+                # a folder with descr_sm_factions.txt but no campaign (nor the game's under it): loaded, the window
+                # kept the campaign before and every page read 'None' - error boxes, the fault window
+                raise ValueError("%s has no campaign: no world/maps/campaign/<name>/descr_strat.txt in it or in "
+                                 "the game's data folder. The mod loaded before stays." % mod.data)
+            self.mod = mod
             self._units_for = self._edb_for = None
         except Exception as e:
             from . import gamefix
