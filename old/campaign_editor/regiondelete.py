@@ -443,7 +443,8 @@ def _delete(plan, campaign, gone, waste=()):
         _drop_block(dr, at)
         plan.note(dr, "region %s (%s) out" % (region, regions[region].get("settlement") or "no town"))
     from .regionedit import MUSIC
-    music = mod.find(MUSIC)                                     # a thin mod: the game's file, written as the mod's
+    # the copy the game reads for this campaign: its own before base's (R-20261219); a thin mod: the game's file,
+    music = mod.campaign_file(campaign, "descr_sounds_music_types.txt") or mod.find(MUSIC)   # written as the mod's
     out = [r for r in sorted(gone) if r not in waste]           # regions that leave every file
     done = set()
     for c in sharing(mod, campaign):
@@ -847,7 +848,7 @@ def make_wasteland(plan, campaign, name, colour, tiles=(), land=False):
                                                                                                     tuple(colour)))
     _names_known(plan, campaign, name)
     from .regionedit import music_join
-    music_join(plan, name)                               # Medieval II lists every region in a music type
+    music_join(plan, name, campaign=campaign)            # Medieval II lists every region in a music type
     tiles = sorted({tuple(t) for t in tiles})
     sf = plan.edit(mod.campaign_file(campaign, "descr_strat.txt"))
     have = R.read(sf)

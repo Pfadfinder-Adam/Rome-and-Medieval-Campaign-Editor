@@ -2247,7 +2247,7 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
     unit_map does not send anywhere: its line left out, said), texts and pictures with them."""
     import re as _re
     from .editors import building_blocks, renamed_chain_lines, fields
-    from .roster import recruit_of, factions_groups, with_factions
+    from .roster import RE_FACTIONS, _body, recruit_of, factions_groups, with_factions
     mod = plan.mod
     if manifest.get("game") and manifest["game"] != game_kind(mod):
         raise ValueError("these buildings are from %s, the mod is %s - buildings go between mods of one game" % (
@@ -2348,6 +2348,12 @@ def import_buildings(plan, manifest, files, factions, chain_names=None, level_na
                 else:
                     plan.warn(f, "%s: a line with several factions groups (REX) kept as it is - check it in the "
                                  "Buildings" % (head[0] if head else "?"))
+            elif factions_groups(text) and any(n not in known for g in factions_groups(text) for n in g):
+                # any other line's list (a capability, a bonus, an upgrade: 'law_bonus bonus 1 requires factions
+                # { jerusalem, }') naming a faction or culture of the other mod: the game stops as it loads - 'Expected
+                # faction or culture type' (R-20261216). Only names this mod knows stay; an empty list: the brought ones
+                it = iter(factions_groups(text))
+                text = RE_FACTIONS.sub(lambda m: _body([n for n in next(it) if n in known] or list(factions)), text)
             text = _re.sub(r"(building_present_min_level\s+([A-Za-z0-9_+\-]+)\s+)([A-Za-z0-9_+\-]+)", level_here,
                            text)
             text, out_ = fit_line(text, conds)

@@ -317,22 +317,31 @@ def build_start(plan, campaign, start):
     s = Strat(f)
     if s.faction(new):
         raise ValueError("descr_strat.txt already has a faction block for %s" % new)
-    tb = s.faction(t)
+    tb, hf = s.faction(t), f
     if not tb:
-        where = []
+        # the template plays in no block of this campaign (a culture none of whose factions plays here: New faction
+        # from zero picks such a frame - R-20261218, 'poland does not play'): its header lines come from the
+        # campaign it plays in, else a plain header; nothing else of the template's block is needed for a new start
         for camp in mod.campaigns():
             try:
-                if camp != campaign and Strat(mod.load(mod.campaign_file(camp, "descr_strat.txt"))).faction(t):
-                    where.append(camp)
+                of = mod.load(mod.campaign_file(camp, "descr_strat.txt"))
+                ob = Strat(of).faction(t) if camp != campaign else None
             except Exception:
-                pass
-        raise ValueError("%s does not play in the campaign %s (descr_strat.txt has no block for it), so it cannot be "
-                         "the template here - pick a faction of this campaign%s" % (
-                             t, campaign, ", or open the campaign it plays in (%s) at the top" % ", ".join(where)
-                             if where else ""))
+                ob = None
+            if ob:
+                tb, hf = ob, of
+                plan.note(f, "%s plays in no block of %s: its header lines are taken from the campaign %s"
+                          % (t, campaign, camp))
+                break
+        else:
+            if t not in [n for n, _ in mod.factions()]:
+                raise ValueError("%s does not play in the campaign %s (descr_strat.txt has no block for it), so it "
+                                 "cannot be the template here - pick a faction of this campaign" % (t, campaign))
+            tb = SimpleNamespace(start=0, end=0, header="faction\t%s, balanced smith" % t)
+            plan.note(f, "%s plays in no campaign: %s gets a plain header (AI balanced smith)" % (t, new))
     head_lines = []                                # the template's header lines but faction / denari (read now,
     for i in range(tb.start + 1, tb.end):         # before any line of the file moves)
-        tk = tokens(strip_comment(f.text(i)))
+        tk = tokens(strip_comment(hf.text(i)))
         if not tk:
             continue
         if tk[0] in ("settlement", "character", "character_record", "relative", "army", "navy", "fleet") or \
@@ -345,7 +354,7 @@ def build_start(plan, campaign, start):
                          "houses' for that)" % (t, " ".join(tk[1:]), new, " ".join(tk[1:]), " ".join(tk[1:])))
             continue
         if tk[0] != "denari" and tk[0] not in DEAD_WORDS:      # dead at the start: the new faction's own choice
-            head_lines.append(f.text(i).rstrip("\r"))
+            head_lines.append(hf.text(i).rstrip("\r"))
     if start.get("way", "map") != "map":
         return _later_start(plan, f, s, tb, start, head_lines)
     from .regionedit import plan_land
@@ -464,6 +473,16 @@ def build_start(plan, campaign, start):
     mode = start.get("army_mode") or "balanced"
     brought = getattr(plan, "bring_start", None)
     template_army = [brought["bodyguard"]] if brought and brought.get("bodyguard") else default_army(s, t)
+    if not template_army and hf is not f:           # the template plays in another campaign: its leader's army there
+        template_army = default_army(Strat(hf), t)
+    if not template_army and not s.faction(t):      # it plays nowhere: its bodyguard unit from the unit file
+        from .edit import bodyguard_unit
+        try:
+            bg = bodyguard_unit(mod, campaign, t)
+        except Exception:
+            bg = None
+        if bg:
+            template_army = ["unit\t\t%s\t\t\t\texp 0 armour 0 weapon_lvl 0" % bg]
     if not template_army and not start.get("army"):
         plan.warn(f, "the template leader has no army to copy - the leader starts with no units")
     pool = plan.name_pool(new) or plan.name_pool(t)
