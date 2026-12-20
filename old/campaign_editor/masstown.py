@@ -426,6 +426,8 @@ def apply(plan, campaign, opts):
     # every job of one town in ONE pass over its block, the towns from the file's end: a build and a remove in the
     # same town each cut the block by the span read before the first had made it longer, and the lines left over
     # stopped the game reading descr_strat.txt
+    from .check import guild_buildings
+    guilds = guild_buildings(plan.mod) if opts.get("build") else set()
     jobs = {}
     for r, x in (opts.get("build") or {}).items():
         jobs.setdefault(r, []).append((x, None))
@@ -437,9 +439,17 @@ def apply(plan, campaign, opts):
             raise ValueError("%s has no town in descr_strat.txt" % region)
         raw = f.raw[st.start:st.end]
         _, items = settlement_info([l.rstrip("\r") for l in raw])
+        going = {c for b, c in jobs[region] if c}
         for build, chain in jobs[region]:
             if build:
                 ch, lv = build
+                other = other_guild(items, ch, guilds, going)
+                if other:
+                    # R-20261213-158BCF: a second guild building stops Medieval II at the campaign start
+                    plan.warn(f, "%s: %s not built - the town has the guild building %s already; Medieval II allows "
+                                 "one guild building a town (the game stops at the campaign start: 'there is already "
+                                 "a guild building here!'). Take %s out first." % (region, ch, other, other))
+                    continue
                 if any(c == ch for c, _ in items):
                     items = [(c, lv if c == ch else l) for c, l in items]
                 else:
@@ -461,6 +471,14 @@ def apply(plan, campaign, opts):
     if opts.get("owners"):                          # last: the block moves with what was just written into it
         map_changes(plan, campaign, {"owners": dict(opts["owners"])})
     return plan
+
+
+def other_guild(items, chain, guilds, going=()):
+    """The guild building (a chain of export_descr_guilds.txt) a town has already when `chain` is a guild's too and
+    another than it; None otherwise. `going`: chains taken out of the town in the same Apply."""
+    if chain.lower() not in guilds:
+        return None
+    return next((c for c, _ in items if c != chain and c.lower() in guilds and c not in going), None)
 
 
 __all__ = ["towns", "building_fit", "town_fit", "random_garrison", "garrison_pool", "rebel_pool", "town_pool",

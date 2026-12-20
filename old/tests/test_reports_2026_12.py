@@ -122,6 +122,36 @@ class Reports202612Test(unittest.TestCase):
         self.assertIn("law_bonus bonus 1 requires factions { alpha, }", edb)
         self.assertIn("trade_base_income_bonus bonus 1 requires factions { alpha, }", edb)
 
+    def test_second_guild_building_is_not_built(self):
+        """R-20261213-158BCF: buildings given to many towns at once put a second guild building into a town that had
+        one - Medieval II stops at the campaign start: 'there is already a guild building here!'."""
+        from campaign_editor import masstown as MT
+        from campaign_editor.buildings import settlement_info
+        from campaign_editor.strat import Strat
+        from campaign_editor.textio import TextFile
+        write(os.path.join(self.data, "export_descr_guilds.txt"),
+              "Guild horse_guild\n    building equestrian\nGuild drill_guild\n    building practice_field\n")
+        p = ModData(self.root).campaign_file("test", "descr_strat.txt")
+        plan = Plan(ModData(self.root), "town", "B_R", {})
+        MT.apply(plan, "test", {"build": {"B_R": ("equestrian", "stables")}})
+        plan.apply()
+
+        def built():
+            text = TextFile.load(p).texts()
+            st = Strat(TextFile.load(p)).settlement_of("B_R")
+            return [c for c, _ in settlement_info(text[st.start:st.end])[1]]
+        plan = Plan(ModData(self.root), "town", "B_R", {})
+        MT.apply(plan, "test", {"build": {"B_R": ("practice_field", "practice_field")}})
+        self.assertTrue(any("guild building" in w for _, w in plan.warnings), plan.warnings)
+        plan.apply()
+        self.assertEqual(built(), ["equestrian"])
+        # taken out in the same Apply: the new guild building goes in
+        plan = Plan(ModData(self.root), "town", "B_R", {})
+        MT.apply(plan, "test", {"build": {"B_R": ("practice_field", "practice_field")},
+                                "remove": {"B_R": "equestrian"}})
+        plan.apply()
+        self.assertEqual(built(), ["practice_field"])
+
     def test_czech_game_reads_its_language_folder(self):
         """R-20261212: Medieval II on Steam in Czech reads a mod's tables from data/text/czech and data/text, never
         from data/text/english: a brought faction's name written there was never read, and the faction select
