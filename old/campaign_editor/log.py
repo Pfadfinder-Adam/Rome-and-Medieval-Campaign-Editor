@@ -28,6 +28,7 @@ LOG_NAME = SHORT + ".log"
 SETTINGS_NAME = SHORT + "_settings.json"
 SESSIONS = "sessions"
 GAME_LOG = "game_system.log.txt"                 # the game's own system.log.txt as a session keeps it
+KEPT = "game_logs_kept.txt"                      # in a session: which game logs it holds (path|size|time)
 KEEP_SESSIONS = 30
 SESSIONS_CAP = 40 * 1024 * 1024                  # the sessions folder at most (a game's log can grow to 60 MB)
 APPDATA_NAME = "RTW-M2TW-Campaign-Editor"
@@ -73,47 +74,91 @@ def _move(src, dst):
         pass
 
 
+def _same(a, b):
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _copy_old_settings(home):
+    """The settings an older version kept in the user's APPDATA copied to home, when home has none yet."""
+    dst = os.path.join(home, SETTINGS_NAME)
+    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    for d in (os.path.join(base, "RTW Faction Tool"), os.path.join(base, APPDATA_NAME)):
+        if _same(d, home):
+            continue
+        for old in (SETTINGS_NAME, OLD_SETTINGS, os.path.join(FOLDER, OLD_SETTINGS)):
+            src = os.path.join(d, old)
+            if not os.path.isfile(src) or os.path.exists(dst):
+                continue
+            try:
+                import shutil
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
+
+
+def _names(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+def _remove_empty(folder):
+    try:
+        os.rmdir(folder)
+    except OSError:
+        pass
+
+
+def _move_logs(d, home):
+    """The log and its .old an older version kept in d into home's logs folder, under their new names."""
+    for old, new in ((OLD_LOG, LOG_NAME), (OLD_LOG + ".old", LOG_NAME + ".old")):
+        _move(os.path.join(d, old), os.path.join(home, LOGS, new))
+
+
+def _move_old_folder(d, home):
+    """An older version's own folder d into home's places: the settings, the logs and the logs zips made by Save logs;
+    the folder goes once it is empty."""
+    old_logs = os.path.join(d, "logs")
+    _move(os.path.join(d, OLD_SETTINGS), os.path.join(home, SETTINGS_NAME))
+    _move_logs(old_logs, home)
+    for n in _names(old_logs):
+        _move(os.path.join(old_logs, n), os.path.join(home, LOGS, n))
+    _move_logs(d, home)
+    _remove_empty(old_logs)
+    _remove_empty(d)
+
+
 def _move_old(home, beside=None):
     """Older versions' files into the new places once: the folder RTW-M2TW-Campaign-Editor-files (its settings,
     its logs/ with faction_tool.log and the zips), faction_tool.log / faction_tool_settings.json beside the exe
     (beside: the exe's folder, home's own when not given), and the settings an older version kept in the user's
     APPDATA ('RTW Faction Tool', 'RTW-M2TW-Campaign-Editor') when the exe's folder was not writable - copied, so
     nothing set there is lost."""
-    logs = os.path.join(home, LOGS)
     beside = beside or home
-    base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    for d in (os.path.join(base, "RTW Faction Tool"), os.path.join(base, APPDATA_NAME)):
-        if os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.abspath(home)):
-            continue
-        for old in (SETTINGS_NAME, OLD_SETTINGS, os.path.join(FOLDER, OLD_SETTINGS)):
-            src, dst = os.path.join(d, old), os.path.join(home, SETTINGS_NAME)
-            if os.path.isfile(src) and not os.path.exists(dst):
-                try:
-                    import shutil
-                    shutil.copy2(src, dst)
-                except OSError:
-                    pass
-    for folder in (FOLDER,) + OLD_FOLDERS + ("",):
-        d = os.path.join(beside, folder) if folder else beside
-        if folder and not os.path.isdir(d):
-            continue
-        _move(os.path.join(d, OLD_SETTINGS), os.path.join(home, SETTINGS_NAME))
-        for sub in ("logs", ""):
-            ld = os.path.join(d, sub) if sub else d
-            for old, new in ((OLD_LOG, LOG_NAME), (OLD_LOG + ".old", LOG_NAME + ".old")):
-                _move(os.path.join(ld, old), os.path.join(logs, new))
-            if sub and os.path.isdir(ld) and folder:
-                try:
-                    for n in os.listdir(ld):                    # the logs zips made by Save logs
-                        _move(os.path.join(ld, n), os.path.join(logs, n))
-                except OSError:
-                    pass
-        if folder:
-            for sub in ("logs", ""):                            # the old folder goes once it is empty
-                try:
-                    os.rmdir(os.path.join(d, sub) if sub else d)
-                except OSError:
-                    pass
+    _copy_old_settings(home)
+    for folder in (FOLDER,) + OLD_FOLDERS:
+        d = os.path.join(beside, folder)
+        if os.path.isdir(d):
+            _move_old_folder(d, home)
+    _move(os.path.join(beside, OLD_SETTINGS), os.path.join(home, SETTINGS_NAME))
+    _move_logs(os.path.join(beside, "logs"), home)
+    _move_logs(beside, home)
+
+
+def _merge_into(src, dst):
+    """src moved to dst; a folder dst has already gets the pieces it does not have, nothing written over ->
+    whether src went. A piece dst has too keeps src there (OSError from removing it)."""
+    if not os.path.exists(dst):
+        os.replace(src, dst)
+        return True
+    if not os.path.isdir(src):
+        return False
+    for sub in os.listdir(src):
+        if not os.path.exists(os.path.join(dst, sub)):
+            os.replace(os.path.join(src, sub), os.path.join(dst, sub))
+    os.rmdir(src)
+    return True
 
 
 def move_into_own_folder():
@@ -126,18 +171,9 @@ def move_into_own_folder():
     os.makedirs(own, exist_ok=True)
     moved = []
     for n in beside_exe():
-        src, dst = os.path.join(d, n), os.path.join(own, n)
         try:
-            if not os.path.exists(dst):
-                os.replace(src, dst)
-            elif os.path.isdir(src):
-                for sub in os.listdir(src):
-                    if not os.path.exists(os.path.join(dst, sub)):
-                        os.replace(os.path.join(src, sub), os.path.join(dst, sub))
-                os.rmdir(src)
-            else:
-                continue
-            moved.append(n)
+            if _merge_into(os.path.join(d, n), os.path.join(own, n)):
+                moved.append(n)
         except OSError:
             continue
     _home, _path = None, None                    # found again: the own folder now
@@ -146,22 +182,28 @@ def move_into_own_folder():
     return moved
 
 
+def _take(d):
+    """d made the tool's place: its logs folder, older versions' files moved in, the log opened - OSError when we may
+    not write there."""
+    os.makedirs(os.path.join(d, LOGS), exist_ok=True)
+    # before the probe below makes an empty log; an older version's files lie beside the exe
+    _move_old(d, os.path.dirname(d) if os.path.basename(d) == OWN else d)
+    with open(os.path.join(d, LOGS, LOG_NAME), "a", encoding="utf-8"):
+        pass
+
+
 def home():
     """The tool's own place (the first one we may write to): the settings and the logs folder lie there."""
     global _home
-    if _home is None:
-        for d in _candidates():
-            try:
-                os.makedirs(os.path.join(d, LOGS), exist_ok=True)
-                # before the probe below makes an empty log; an older version's files lie beside the exe
-                _move_old(d, os.path.dirname(d) if os.path.basename(d) == OWN else d)
-                probe = os.path.join(d, LOGS, LOG_NAME)
-                with open(probe, "a", encoding="utf-8"):
-                    pass
-                _home = d
-                break
-            except OSError:
-                continue
+    if _home is not None:
+        return _home
+    for d in _candidates():
+        try:
+            _take(d)
+        except OSError:
+            continue
+        _home = d
+        break
     return _home
 
 
@@ -200,6 +242,32 @@ def session_start():
         _session_start = (0, datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
 
 
+def _keep_own_log(out, offset):
+    """This session's part of the tool's log into out (the log moved to .old meanwhile: all of it)."""
+    p = path()
+    if not p or not os.path.exists(p):
+        return
+    with open(p, "rb") as fh, open(os.path.join(out, LOG_NAME), "wb") as o:
+        fh.seek(offset if offset <= os.path.getsize(p) else 0)
+        o.write(fh.read())
+
+
+def _keep_game_logs(out, files, seen):
+    """The game's logs into out, named as the GAME's (a tester read its errors in the session folder as the editor's
+    own). Only what a report would send (its start, the middle's errors once each, its end - a tester: the logs grew
+    to 61 MB), and not again when the game's log has not changed since a session kept it."""
+    from . import report
+    for i, f in enumerate(files):
+        mark = "%s|%d|%d" % (os.path.abspath(f), os.path.getsize(f), int(os.path.getmtime(f)))
+        if mark in seen:
+            continue
+        name = GAME_LOG if i == 0 else "game_system.log.%d.txt" % i
+        with open(os.path.join(out, name), "w", encoding="utf-8", newline="") as o:
+            o.write(report._read_tail(f))
+        with open(os.path.join(out, KEPT), "a", encoding="utf-8") as o:
+            o.write(mark + "\n")
+
+
 def save_session(game=None, mod_dir=None):
     """On close: CampaignEditor_logs/sessions/<start time>/ gets this session's part of the log and copies of the
     game's newest system.log.txt (the mod's own first) - no button needed; the oldest sessions beyond
@@ -211,29 +279,12 @@ def save_session(game=None, mod_dir=None):
         if not logs or _session_start is None:
             return None
         offset, stamp = _session_start
-        out = os.path.join(logs, SESSIONS, stamp)
-        os.makedirs(out, exist_ok=True)
-        p = path()
-        if p and os.path.exists(p):
-            with open(p, "rb") as fh:
-                size = os.path.getsize(p)
-                fh.seek(offset if offset <= size else 0)            # the log moved to .old meanwhile: all of it
-                with open(os.path.join(out, LOG_NAME), "wb") as o:
-                    o.write(fh.read())
         root = os.path.join(logs, SESSIONS)
+        out = os.path.join(root, stamp)
+        os.makedirs(out, exist_ok=True)
+        _keep_own_log(out, offset)
         seen = _seen_game_logs(root)
-        for i, f in enumerate(report.game_logs(game, mod_dir, keep=2) if game else []):
-            # named as the GAME's: a tester read its errors in the session folder as the editor's own. Only what a
-            # report would send (its start, the middle's errors once each, its end - a tester: the logs grew to
-            # 61 MB), and not again when the game's log has not changed since a session kept it
-            mark = "%s|%d|%d" % (os.path.abspath(f), os.path.getsize(f), int(os.path.getmtime(f)))
-            if mark in seen:
-                continue
-            name = GAME_LOG if i == 0 else "game_system.log.%d.txt" % i
-            with open(os.path.join(out, name), "w", encoding="utf-8", newline="") as o:
-                o.write(report._read_tail(f))
-            with open(os.path.join(out, "game_logs_kept.txt"), "a", encoding="utf-8") as o:
-                o.write(mark + "\n")
+        _keep_game_logs(out, report.game_logs(game, mod_dir, keep=2) if game else [], seen)
         olds = sorted(n for n in os.listdir(root) if os.path.isdir(os.path.join(root, n)))
         for n in olds[:-KEEP_SESSIONS]:
             shutil.rmtree(os.path.join(root, n), ignore_errors=True)
@@ -248,10 +299,11 @@ def _seen_game_logs(root):
     out = set()
     try:
         for n in os.listdir(root):
-            p = os.path.join(root, n, "game_logs_kept.txt")
-            if os.path.isfile(p):
-                with open(p, encoding="utf-8", errors="replace") as fh:
-                    out |= {l.strip() for l in fh if l.strip()}
+            p = os.path.join(root, n, KEPT)
+            if not os.path.isfile(p):
+                continue
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                out |= {l.strip() for l in fh if l.strip()}
     except OSError:
         pass
     return out

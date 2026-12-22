@@ -85,6 +85,46 @@ IMPORTANT = re.compile(rb"\[(?:error|fatal|warning|critical)\]|\bERROR\b|\bWARNI
                        rb"\[CE_[A-Z_]+\]")
 
 
+def _lines(fh, left):
+    """The next `left` bytes of fh, line by line (a line of over 1 MB in pieces)."""
+    while left > 0:
+        line = fh.readline(min(left, 1 << 20))
+        if not line:
+            return
+        left -= len(line)
+        yield line
+
+
+def _says_more(line):
+    """Whether the line after an error is the game's own word on it ("Script Error in ... line 702" / "Population of
+    2600 is too high for a village"): no new entry, no line of the call stack."""
+    return bool(line.strip()) and not re.match(rb"^\d\d:\d\d:\d\d", line) and not line.lstrip().startswith(b"at ")
+
+
+def _middle_errors(lines, cap):
+    """{error or warning line: how many times} of lines, in the order they came, about cap bytes at most; the time at
+    a line's start does not count, and what the game says of it on the next line is kept with it."""
+    seen, kept = {}, 0
+    lines = iter(lines)
+    line = next(lines, None)
+    while line is not None:
+        after = next(lines, None)
+        if not IMPORTANT.search(line):
+            line = after
+            continue
+        key = re.sub(rb"^[\d:.]+\s*", b"", line.strip())[:300]
+        if after is not None and _says_more(after):
+            key += b"  |  " + after.strip()[:300]
+            after = next(lines, None)
+        if key in seen:
+            seen[key] += 1
+        elif kept < cap:
+            seen[key] = 1
+            kept += len(key) + 1
+        line = after
+    return seen
+
+
 def _read_tail(path, cap=TEXT_CAP):
     """A log as text, at most about cap bytes: all of it when small; else its start (HEAD_CAP - the game reading the
     mod's files at the start of the campaign is where a mod's mistakes show), the error and warning lines of the
@@ -99,45 +139,16 @@ def _read_tail(path, cap=TEXT_CAP):
         tail_size = max(cap - head_cap - middle_cap, cap // 4)
         tail_at = max(len(head), size - tail_size)
         fh.seek(len(head))
-        seen, order, kept = {}, [], 0
-        left = tail_at - len(head)
-        pending = None
-        while left > 0 or pending is not None:
-            if pending is not None:
-                line, pending = pending, None
-            else:
-                line = fh.readline(min(left, 1 << 20))
-                if not line:
-                    break
-                left -= len(line)
-            if IMPORTANT.search(line):
-                key = re.sub(rb"^[\d:.]+\s*", b"", line.strip())[:300]   # the same message at another time once
-                # the game writes what went wrong on the next line ("Script Error in ... line 702" / "Population of
-                # 2600 is too high for a village") - kept with it, else the middle's errors said nothing
-                if left > 0:
-                    nxt = fh.readline(min(left, 1 << 20))
-                    left -= len(nxt)
-                    if nxt.strip() and not re.match(rb"^\d\d:\d\d:\d\d", nxt) and not nxt.lstrip().startswith(b"at "):
-                        key = key + b"  |  " + nxt.strip()[:300]
-                    elif nxt:
-                        pending = nxt
-                if key in seen:
-                    seen[key] += 1
-                elif kept < middle_cap:
-                    seen[key] = 1
-                    order.append(key)
-                    kept += len(key) + 1
+        errors = _middle_errors(_lines(fh, tail_at - len(head)), middle_cap)
         fh.seek(tail_at)
         tail = fh.read()
-    tail = tail.split(b"\n", 1)[-1] if tail_at > len(head) else tail
-    middle = b"\n".join(k + (b"  (x%d)" % seen[k] if seen[k] > 1 else b"") for k in order)
-    cut = (tail_at - len(head)) // 1024
-    text = head.decode("utf-8", errors="replace")
-    text += "\n[... %d KB in the middle left out - its %d error / warning line(s) kept below, each once ...]\n" % (
-        cut, len(order))
-    text += middle.decode("utf-8", errors="replace")
-    text += "\n[... the newest part ...]\n" + tail.decode("utf-8", errors="replace")
-    return text
+    if tail_at > len(head):
+        tail = tail.split(b"\n", 1)[-1]
+    middle = b"\n".join(k + (b"  (x%d)" % n if n > 1 else b"") for k, n in errors.items())
+    said = "\n[... %d KB in the middle left out - its %d error / warning line(s) kept below, each once ...]\n" % (
+        (tail_at - len(head)) // 1024, len(errors))
+    return "".join((head.decode("utf-8", errors="replace"), said, middle.decode("utf-8", errors="replace"),
+                    "\n[... the newest part ...]\n", tail.decode("utf-8", errors="replace")))
 
 
 def game_logs(game, mod_dir=None, keep=3):
@@ -189,17 +200,58 @@ LOG_HOWTO = ("The game writes system.log.txt only while its log is on. REX and M
              "mod's) logs folder.")
 
 
+def _last_game():
+    """With no mod loaded: the game folder the exe lies in, else the one used last, or None."""
+    try:
+        from . import settings
+        return log.exe_game() or settings.get("game") or None
+    except Exception:
+        return None
+
+
+def _crash_report(game, log_times):
+    """[the newest crash report of <game>/reports (REX)], or [] when it is not of the game's last run: the log is
+    written to its end at the crash, so one far from every log's time is an old one of another day and mod (it went
+    with half the reports). With no log: at most two days old."""
+    reports = os.path.join(game, "reports")
+    if not os.path.isdir(reports):
+        return []
+    txts = [os.path.join(reports, n) for n in os.listdir(reports) if n.lower().endswith(".txt")]
+    txts = [f for f in txts if os.path.isfile(f)]
+    if not txts:
+        return []
+    latest = max(txts, key=os.path.getmtime)
+    when = os.path.getmtime(latest)
+    stale = abs(when - max(log_times)) > STALE_DUMP if log_times else time.time() - when > 2 * 86400
+    if stale:
+        return []
+    m = _NICK.match(os.path.basename(latest))
+    name = "report-%s-%s.txt" % (m.group(2), m.group(3)) if m else os.path.basename(latest)
+    return [(latest, "reports/" + name, "the newest crash report (REX)")]
+
+
+def _kept_session_log():
+    """[the game's log the last closed session kept], or []."""
+    sess = os.path.join(log.logs_dir() or "", log.SESSIONS)
+    try:
+        names = sorted(os.listdir(sess), reverse=True)
+    except OSError:
+        return []
+    for n in names:
+        for kept in (log.GAME_LOG, "system.log.txt"):       # (sessions before 0.30 kept it as system.log.txt)
+            f = os.path.join(sess, n, kept)
+            if os.path.isfile(f):
+                return [(f, "sessions/%s/system.log.txt" % n,
+                         "the game's log kept when the editor closed (%s)" % _age(f))]
+    return []
+
+
 def found(game=None, mod_dir=None):
     """[(path, name in the zip, what it is)] of the logs a report can carry: the tool's log (+ .old), the game's
     system.log.txt (game folder, mod folder, their logs/), the newest crash report of <game>/reports (REX) - its
-    name without the player's name."""
+    name without the player's name. The game's log not found where it lies now: the copy the last session kept."""
+    game = game or _last_game()
     out = []
-    if not game:
-        try:
-            from . import settings
-            game = log.exe_game() or settings.get("game") or None   # no mod loaded: the exe's game, the one used last
-        except Exception:
-            game = None
     p = log.path()
     for f, what in ((p, "the editor's log"), ((p or "") + ".old", "the editor's older log")):
         if p and os.path.isfile(f):
@@ -209,35 +261,9 @@ def found(game=None, mod_dir=None):
             rel = os.path.relpath(f, game).replace("\\", "/")
             out.append((f, rel if not rel.startswith("..") else "mod_system.log.txt",
                         "the game's log, written %s" % _age(f)))
-        reports = os.path.join(game, "reports")
-        if os.path.isdir(reports):
-            txts = [os.path.join(reports, n) for n in os.listdir(reports) if n.lower().endswith(".txt")]
-            txts = [f for f in txts if os.path.isfile(f)]
-            logs = [os.path.getmtime(f) for f, n, _ in out if n.endswith("system.log.txt")]
-            if txts:
-                latest = max(txts, key=os.path.getmtime)
-                # only the crash of the game's last run (the log is written to its end at the crash): an old one of
-                # another day and mod went with half the reports (a report carried one of Oct 3)
-                when = os.path.getmtime(latest)
-                if (abs(when - max(logs)) > STALE_DUMP) if logs else (time.time() - when > 2 * 86400):
-                    txts = []
-            if txts:
-                m = _NICK.match(os.path.basename(latest))
-                name = "report-%s-%s.txt" % (m.group(2), m.group(3)) if m else os.path.basename(latest)
-                out.append((latest, "reports/" + name, "the newest crash report (REX)"))
+        out += _crash_report(game, [os.path.getmtime(f) for f, n, _ in out if n.endswith("system.log.txt")])
     if not any(n.endswith("system.log.txt") for _, n, _ in out):
-        # the game's log not found where it lies now: the copy the last closed session kept
-        sess = os.path.join(log.logs_dir() or "", log.SESSIONS)
-        try:
-            for n in sorted(os.listdir(sess), reverse=True):
-                f = next((p for p in (os.path.join(sess, n, log.GAME_LOG), os.path.join(sess, n, "system.log.txt"))
-                          if os.path.isfile(p)), None)     # (sessions before 0.30 kept it as system.log.txt)
-                if f:
-                    out.append((f, "sessions/%s/system.log.txt" % n, "the game's log kept when the editor closed "
-                                "(%s)" % _age(f)))
-                    break
-        except OSError:
-            pass
+        out += _kept_session_log()
     return out
 
 
@@ -655,6 +681,19 @@ def remember_sent(rid, issue=0, kind="bug", title=""):
     settings.put("reports_sent", rows[:KEEP_SENT])
 
 
+def _own_logs():
+    """The texts of the editor's log and its older one."""
+    out = []
+    folder = log.logs_dir()
+    for name in (log.LOG_NAME, log.LOG_NAME + ".old"):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as fh:
+                out.append(fh.read())
+        except (OSError, TypeError):
+            pass
+    return out
+
+
 def sent_reports(log_texts=None):
     """Every report this editor sent: the settings list, plus numbers in the log ('Report sent: R-...') from versions
     before the list was kept. [{id, issue, kind, title, at}], newest first."""
@@ -662,20 +701,10 @@ def sent_reports(log_texts=None):
     rows = [dict(r) for r in (settings.get("reports_sent") or []) if isinstance(r, dict) and RE_ID.match(
         str(r.get("id", "")))]
     have = {r["id"] for r in rows}
-    if log_texts is None:
-        log_texts = []
-        d = log.logs_dir()
-        for name in (log.LOG_NAME, log.LOG_NAME + ".old"):
-            try:
-                with open(os.path.join(d, name), encoding="utf-8", errors="replace") as fh:
-                    log_texts.append(fh.read())
-            except (OSError, TypeError):
-                pass
-    for text in log_texts:
-        for m in RE_SENT.finditer(text):
-            if m.group(1) not in have:
-                have.add(m.group(1))
-                rows.append({"id": m.group(1), "issue": 0, "kind": "", "title": "", "at": m.group(1)[2:10]})
+    for rid in RE_SENT.findall("\n".join(_own_logs() if log_texts is None else log_texts)):
+        if rid not in have:
+            have.add(rid)
+            rows.append({"id": rid, "issue": 0, "kind": "", "title": "", "at": rid[2:10]})
     return rows[:KEEP_SENT]
 
 
