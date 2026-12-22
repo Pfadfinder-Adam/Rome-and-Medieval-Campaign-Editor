@@ -350,9 +350,9 @@ def contents(files, words):
     return out
 
 
-def about(mod=None, version=""):
+def about(mod=None, version="", words=()):
     """What the report says of the set-up (no names): the editor's version, Windows, the game, the engine, the
-    mod's folder name."""
+    mod's folder name - each of words cut out of it, as out of the logs."""
     info = {"editor": version, "system": platform.platform(terse=True)}
     if mod is not None:
         try:
@@ -362,7 +362,7 @@ def about(mod=None, version=""):
             info["mod"] = os.path.basename(os.path.dirname(os.path.abspath(mod.data)))
         except Exception:
             pass
-    return info
+    return {k: scrub(str(v), words) for k, v in info.items()}
 
 
 MOD_FILES = "mod_files.txt"
