@@ -10,7 +10,11 @@
 
 **Windows:** `RTW-M2TW-Campaign-Editor.exe` in **Assets** below. **Linux:** `RTW-M2TW-Campaign-Editor-linux.tar.gz` (unpack, then start `RTW-M2TW-Campaign-Editor`). **macOS:** the Windows exe with Wine.
 
-- About 130 fixes: no more game crashes from what the editor writes when bringing units or factions from another mod, making a new faction, building or removing buildings in a town, making the map three times bigger or copying a climate.
-- Check and Found on Load: fewer false alarms, and they now name more problems that stop the game.
-- Faster: the deep Check runs on several processor cores; opening Recolour, the map and a new faction is quicker; long jobs no longer freeze the window.
+- **Privacy fix.** When you sent a report, the mod's folder name went along as it is, even if it held a word you had put in "Hide also these words". Now such words are cut out of it too, as they already were in the logs and the message.
+- Bringing a faction no longer adds the same campaign-map figure twice (the game stopped at the start: "non-unique entry").
+- Bringing a building leaves out factions your mod does not have (the game stopped: "Expected faction or culture type").
+- Medieval II on Steam in another language: names and texts now go where the game reads them (it could crash on the faction choice screen).
+- A new faction can be made from one that plays in no campaign; a click in Units after a failed load gives no error.
+- Buildings for many towns: a town gets no second guild building (Medieval II stops on it).
+- New regions join the music list of the campaign's own file; Check names factions in the sound files that your mod does not have.
 - License: PolyForm Perimeter 1.0.1 (LICENSE in this repository).
