@@ -188,7 +188,9 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     for why in faction_name_key_problems(mod):
         bad(why)
     for why in sound_faction_problems(mod, campaign, names):
-        bad(why)
+        if not logged(why, "that faction's line does nothing; take it out or name a faction of the mod"):
+            bad("%s - the original game may stop as it loads the file ('Unknown faction' / 'Wrong faction type'); take "
+                "them out of the file or rename them to a faction of the mod" % why)
     for why in export_buildings_key_problems(mod, eng):
         bad(why)
     from .strat import undiscovered_playable
@@ -1550,10 +1552,10 @@ def _table_where(mod, name):
 
 def sound_faction_problems(mod, campaign, names):
     """A faction the sound files name that descr_sm_factions.txt does not have (a faction renamed, taken out, or
-    the files of another mod): the game stops as it loads them - 'Unknown faction 'timurids'' (descr_sounds_accents,
-    descr_sounds_music_types: the engine's sound_db) or 'Wrong faction type' (export_descr_sounds_prebattle's
-    'relationship <how> <faction>' lines: sample_banks) - R-20261212, R-20261216, R-20261219. The campaign's own
-    copy of the music file counts as well as base's."""
+    the files of another mod): M2EX logs it as it loads them and goes on - 'Unknown faction 'timurids''
+    (descr_sounds_accents, descr_sounds_music_types: the engine's sound_db) or 'Wrong faction type'
+    (export_descr_sounds_prebattle's 'relationship <how> <faction>' lines: sample_banks). The campaign's own copy of
+    the music file counts as well as base's."""
     known = set(names) | {c for _, c in mod.factions() if c}
     files = [mod.find("descr_sounds_accents.txt"), mod.find("world/maps/base/descr_sounds_music_types.txt"),
              mod.find("export_descr_sounds_prebattle.txt")]
@@ -1582,9 +1584,8 @@ def sound_faction_problems(mod, campaign, names):
                 if n not in known and n != "all" and (i + 1, n) not in gone:
                     gone.append((i + 1, n))
         if gone:
-            out.append("%s names %d faction(s) the mod does not have (%s) - the game stops as it loads it ('Unknown "
-                       "faction' / 'Wrong faction type'); take them out of the file or rename them to a faction of "
-                       "the mod" % (mod.rel(p), len(gone), ", ".join("%s line %d" % (n, ln) for ln, n in gone[:6])))
+            out.append("%s names %d faction(s) the mod does not have (%s)" % (
+                mod.rel(p), len(gone), ", ".join("%s line %d" % (n, ln) for ln, n in gone[:6])))
     return out
 
 

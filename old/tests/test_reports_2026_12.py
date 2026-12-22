@@ -68,10 +68,22 @@ class Reports202612Test(unittest.TestCase):
         self.assertIn("faction\tbeta, balanced smith", texts)
         self.assertIn("plays in no campaign", plan.report())
 
+    def test_the_units_list_with_no_mod_read(self):
+        """R-20261218: a click in the Units editor after a load that failed ended in "'NoneType' object has no
+        attribute 'load'" / 'factions'. With no mod read there is nothing to show."""
+        from types import SimpleNamespace
+        try:
+            from campaign_editor.gui_editors import RecordEditor
+        except ImportError as e:
+            self.skipTest("no tkinter: %s" % e)
+        ed = SimpleNamespace(mod=None, shown=[("unit", 0, 1)], lb=SimpleNamespace(curselection=lambda: (0,)))
+        self.assertIsNone(RecordEditor.show(ed))
+        self.assertEqual(RecordEditor._factions_of(ed), [])
+
     def test_sound_files_naming_a_faction_the_mod_lacks(self):
         """R-20261212 / R-20261216 / R-20261219: descr_sounds_accents.txt, export_descr_sounds_prebattle.txt or a
-        campaign's own descr_sounds_music_types.txt naming a faction the mod lacks (timurids, spain): the game
-        stops as it loads ('Unknown faction', 'Wrong faction type'). The check says it, line by line."""
+        campaign's own descr_sounds_music_types.txt naming a faction the mod lacks (timurids, spain): 'Unknown
+        faction', 'Wrong faction type' in the game's log. The check says it, line by line."""
         from campaign_editor.check import sound_faction_problems
         write(os.path.join(self.data, "descr_sounds_accents.txt"),
               "accent Alpha\n\tfactions alpha, timurids\n\tfactions slave eastern\n")
@@ -88,7 +100,7 @@ class Reports202612Test(unittest.TestCase):
 
     def test_new_region_goes_into_the_campaign_s_own_music_file(self):
         """R-20261219: a campaign with its own descr_sounds_music_types.txt: a new region went only into base's
-        copy - the campaign's stayed short and the game stopped ('wrong number of regions')."""
+        copy - the campaign's stayed short ('wrong number of regions' in the game's log)."""
         from campaign_editor.regionedit import music_join
         mod = ModData(self.root)
         camp = os.path.dirname(mod.campaign_file("test", "descr_strat.txt"))
