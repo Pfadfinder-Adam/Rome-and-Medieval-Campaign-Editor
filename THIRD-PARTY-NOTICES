@@ -17,7 +17,9 @@ editor's own license (LICENSE) does not change their terms.
 - glcontext - MIT License - https://github.com/moderngl/glcontext/blob/main/LICENSE
 - zstandard (python-zstandard, with Zstandard by Meta) - BSD 3-Clause License - https://github.com/indygreg/python-zstandard/blob/main/LICENSE
 - certifi - Mozilla Public License 2.0 - https://github.com/certifi/python-certifi/blob/master/LICENSE
-- Nuitka (the compiler's runtime parts inside the program) - Apache License 2.0 - https://github.com/Nuitka/Nuitka/blob/develop/LICENSE.txt
+- Nuitka 4.3.1 (the compiler's runtime parts inside the program) - GNU Affero General Public License v3 with the Nuitka
+  Runtime Library Exception 1.0 (the finished program may be under any license) -
+  https://github.com/Nuitka/Nuitka/blob/4.3.1/LICENSE-RUNTIME.txt
 
 Parts that come inside the libraries above:
 

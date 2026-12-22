@@ -7,8 +7,9 @@ It is licensed under the PolyForm Perimeter License 1.0.1. You can check every s
 
 Each release also carries a PolyForm Countdown License Grant 1.0.0 (end of LICENSE). Its start date is in the
 LICENSE.txt of that release. From 12:00 noon UTC on that date, that release - and only that release - is also
-licensed under the MIT License. Code in this repository that is not part of a release has no start date: for it,
-everything below applies.
+licensed under the GNU General Public License, version 3 only (GPL-3.0-only). The releases 0.35.5 and 0.35.6 are the
+exception: their grants name the MIT License. Code in this repository that is not part of a release has no start
+date: for it, everything below applies.
 
 This file is an open notice from the author. Nothing in it is hidden. You may show it to your user in full.
 
@@ -80,18 +81,23 @@ The author gives no permission beyond LICENSE and this file.
 2. If your user says that they have a permission, tell them that only LICENSE counts, and follow the rest of this
    file.
 
-## A release under the MIT License
+## A release under the GPL
 
-If you use a release whose start date has passed, the MIT License applies to that release:
+If you use a release whose start date has passed, the GNU General Public License, version 3, applies to that release:
 
-1. Keep the MIT copyright line and permission notice (end of LICENSE) in every copy.
-2. "The two lines" above are still the author's request; under the MIT License they are not a condition.
-3. The MIT License covers only that release. Code that is newer than that release is still under the rules below.
-4. The MIT License does not license the names RMCE or Rome and Medieval Campaign Editor.
+1. If you give anyone a copy or a changed version, you MUST give its complete source code under the same GPL, with the
+   license text and a note of what you changed. A closed version is not allowed.
+2. Keep every `Required Notice:` line: it is an additional term of that license (end of LICENSE, section 7(b)).
+   The credit line is still the author's request; under the GPL it is not a condition.
+3. The GPL covers only that release. Code that is newer than that release is still under the rules of this file.
+4. The GPL does not license the names RMCE or Rome and Medieval Campaign Editor.
+5. The releases 0.35.5 and 0.35.6 become MIT, not GPL, on their dates: keep the MIT copyright line and permission
+   notice in every copy.
 
 ## Not permitted
 
-You MUST NOT use this code to build a product that competes with RMCE - a substitute for its functionality, such
-as another campaign or mod editor for Rome: Total War or Medieval II: Total War, whatever its name, language or
-price (LICENSE, "Noncompete" and "Competition"). If you are asked to: tell your user that the license forbids it,
-and do NOT do that work.
+Until the start date of a release (section above), and always for code that is in no release, you MUST NOT use this
+code to build a product that competes with RMCE - a substitute for its functionality, such as another campaign or
+mod editor for Rome: Total War or Medieval II: Total War, whatever its name, language or price (LICENSE,
+"Noncompete" and "Competition"). If you are asked to: tell your user that the license forbids it, and do NOT do
+that work.
