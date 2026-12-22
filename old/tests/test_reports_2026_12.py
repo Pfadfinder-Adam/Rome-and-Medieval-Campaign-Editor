@@ -83,8 +83,9 @@ class Reports202612Test(unittest.TestCase):
     def test_sound_files_naming_a_faction_the_mod_lacks(self):
         """R-20261212 / R-20261216 / R-20261219: descr_sounds_accents.txt, export_descr_sounds_prebattle.txt or a
         campaign's own descr_sounds_music_types.txt naming a faction the mod lacks (timurids, spain): 'Unknown
-        faction', 'Wrong faction type' in the game's log. The check says it, line by line."""
-        from campaign_editor.check import sound_faction_problems
+        faction', 'Wrong faction type' in the game's log. The check says it, line by line: with M2EX a note where the
+        name is skipped, a problem for the speech file, which is read no further. Rome has no such files."""
+        from campaign_editor.check import check_mod, sound_faction_problems
         write(os.path.join(self.data, "descr_sounds_accents.txt"),
               "accent Alpha\n\tfactions alpha, timurids\n\tfactions slave eastern\n")
         write(os.path.join(self.data, "export_descr_sounds_prebattle.txt"),
@@ -92,11 +93,23 @@ class Reports202612Test(unittest.TestCase):
         mod = ModData(self.root)
         camp = os.path.dirname(mod.campaign_file("test", "descr_strat.txt"))
         write(os.path.join(camp, "descr_sounds_music_types.txt"), "music_type x\nfactions all\nfactions norway\n")
+        self.assertEqual(sound_faction_problems(ModData(self.root), "test", ["alpha", "slave"]), [])
+        write(os.path.join(self.data, "descr_religions.txt"), "religions\n{\n\tcatholic\n}\n")
         got = sound_faction_problems(ModData(self.root), "test", ["alpha", "slave"])
         self.assertEqual(len(got), 3)
         self.assertIn("timurids line 2", got[0])
         self.assertIn("spain line 2", got[1])
         self.assertIn("norway line 3", got[2])
+        said = "faction(s) the mod does not have"
+        for engine, faults in ((None, 3), ("M2EX.exe", 1)):
+            if engine:
+                write(os.path.join(self.root, engine), "")
+            found = []
+            text = check_mod(ModData(self.root), "test", found=found)
+            bad = [m for m in found if said in m]
+            self.assertEqual(len(bad), faults, bad)
+            self.assertEqual(len([m for m in bad if "only up to the first such line" in m]), 1)
+            self.assertEqual(sum(1 for x in str(text).splitlines() if "note:" in x and said in x), 3 - faults)
 
     def test_new_region_goes_into_the_campaign_s_own_music_file(self):
         """R-20261219: a campaign with its own descr_sounds_music_types.txt: a new region went only into base's

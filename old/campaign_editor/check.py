@@ -188,8 +188,12 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
     for why in faction_name_key_problems(mod):
         bad(why)
     for why in sound_faction_problems(mod, campaign, names):
-        if not logged(why, "that faction's line does nothing; take it out or name a faction of the mod"):
-            bad("%s - the original game may stop as it loads the file ('Unknown faction' / 'Wrong faction type'); take "
+        if PREBATTLE in why:
+            bad("%s - the game reads this file only up to the first such line ('Wrong faction type'): the speeches after "
+                "it and the sound files listed after it in descr_sounds.txt are missing in the game; take them out of "
+                "the file or rename them to a faction of the mod" % why)
+        elif not logged(why, "that name is skipped; take it out or name a faction of the mod", ("M2EX.exe",)):
+            bad("%s - the original game may stop as it loads the file ('Unknown faction'); take "
                 "them out of the file or rename them to a faction of the mod" % why)
     for why in export_buildings_key_problems(mod, eng):
         bad(why)
@@ -1550,15 +1554,22 @@ def _table_where(mod, name):
     return mod.rel(p) if p else "text/%s(.strings.bin)" % name
 
 
+PREBATTLE = "export_descr_sounds_prebattle.txt"
+
+
 def sound_faction_problems(mod, campaign, names):
     """A faction the sound files name that descr_sm_factions.txt does not have (a faction renamed, taken out, or
-    the files of another mod): M2EX logs it as it loads them and goes on - 'Unknown faction 'timurids''
-    (descr_sounds_accents, descr_sounds_music_types: the engine's sound_db) or 'Wrong faction type'
-    (export_descr_sounds_prebattle's 'relationship <how> <faction>' lines: sample_banks). The campaign's own copy of
-    the music file counts as well as base's."""
+    the files of another mod), Medieval II. M2EX logs 'Unknown faction 'timurids'' and skips the name
+    (descr_sounds_accents, descr_sounds_music_types: the engine's sound_db); at 'Wrong faction type'
+    (export_descr_sounds_prebattle's 'relationship <how> <faction>' lines: sample_banks) it reads neither the rest of
+    that file nor the sound files descr_sounds.txt includes after it. The campaign's own copy of the music file counts
+    as well as base's."""
+    from .limits import game_kind
+    if game_kind(mod) != "medieval2":
+        return []
     known = set(names) | {c for _, c in mod.factions() if c}
     files = [mod.find("descr_sounds_accents.txt"), mod.find("world/maps/base/descr_sounds_music_types.txt"),
-             mod.find("export_descr_sounds_prebattle.txt")]
+             mod.find(PREBATTLE)]
     try:
         own = mod.campaign_file(campaign, "descr_sounds_music_types.txt")
     except Exception:
