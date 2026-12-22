@@ -148,7 +148,7 @@ jobs:
           START=$(sed -n 's/^\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\) (ISO 8601-1:2019)$/\1/p' files/license/LICENSE)
           [ -n "$START" ] || { echo "the build run's LICENSE has no start date"; exit 1; }
           cp files/license/LICENSE LICENSE.txt
-          sed -i "s/^- License: .*/- License: PolyForm Perimeter 1.0.1; from $START this release is also under the MIT License (LICENSE.txt in Assets)./" RELEASE.md
+          sed -i "s/^- License: .*/- License: PolyForm Perimeter 1.0.1; from $START this release is also under the GNU GPL, version 3 (LICENSE.txt in Assets)./" RELEASE.md
           grep -q "^- License: .*$START" RELEASE.md
           set -- files/windows/RTW-M2TW-Campaign-Editor.exe files/linux/RTW-M2TW-Campaign-Editor-linux.tar.gz LICENSE.txt
           if gh release view "v$VERSION" -R "$REPO" > /dev/null 2>&1; then
