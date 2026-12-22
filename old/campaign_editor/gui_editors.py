@@ -614,8 +614,8 @@ class RecordEditor(ttk.Frame):
 
     def show(self):
         sel = self.lb.curselection()
-        if not sel or sel[0] >= len(self.shown):
-            return
+        if not sel or sel[0] >= len(self.shown) or self.mod is None:
+            return                          # no mod read (a load that failed): nothing to show (R-20261218)
         self.current = self.shown[sel[0]]
         name, a, b = self.current
         f = self._src()
@@ -1060,6 +1060,8 @@ class RecordEditor(ttk.Frame):
         """The faction folders a unit's card goes to: the factions its ownership names,
         and those of a culture it names."""
         from .units import owner_factions
+        if self.mod is None:                # no mod read (a load that failed, R-20261218): no faction folders
+            return []
         facs = owner_factions(self.mod, self.value("ownership").replace(",", " ").split())
         # the faction picked in Show first: its card, its texture, its colours in 3D (the user: 'I picked
         # France and the colours were England's' - same-looking units, each faction's own texture)

@@ -214,6 +214,33 @@ def _parts(campaign):
     return [x for x in campaign.replace("\\", "/").split("/") if x] or [campaign]
 
 
+_LANGS = {}
+
+
+def game_language(data_dir):
+    """Medieval II on Steam in another language than English: that language ('czech', 'german', ...) as Steam
+    keeps it in steamapps/appmanifest_4700.acf (the engine asks Steam: SteamApps()->GetCurrentGameLanguage), when
+    the game folder has data/text/<that language>; else None (English, Rome, no Steam folder)."""
+    key = os.path.normcase(os.path.abspath(data_dir))
+    if key in _LANGS:
+        return _LANGS[key]
+    got = None
+    try:
+        from .newmod import game_of, is_medieval2
+        game = game_of(data_dir)
+        if is_medieval2(game):
+            acf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(game))), "appmanifest_4700.acf")
+            with open(acf, encoding="utf-8", errors="replace") as fh:
+                m = re.search(r'"language"\s+"([A-Za-z_]+)"', fh.read())
+            lang = m.group(1).lower() if m else ""
+            if lang and lang != "english" and _ci(os.path.join(game, "data", "text"), lang):
+                got = lang
+    except (OSError, ValueError, ImportError):
+        got = None
+    _LANGS[key] = got
+    return got
+
+
 class ModData:
     under = None                 # the game's data under a mod (set in __init__; a ModData made otherwise has none)
 
@@ -334,13 +361,28 @@ class ModData:
     def text_dirs(self):
         """The string-table folders in the order the game reads them: data/text/english
         first (Medieval II keeps its tables only there; RTW Gold reads a table there before
-        data/text when both have it), then data/text - the mod's, then the game's under it."""
+        data/text when both have it), then data/text - the mod's, then the game's under it.
+        Medieval II in another language (Steam's language for the game, game_language): a mod's tables are read
+        from data/text/<language> over data/text, never from its data/text/english - the game's own from
+        data/text/<language> over data/text/english (the engine's string_table_manager: a brought faction's
+        name written into the mod's text/english was never read on a Czech game, and the faction-select screen
+        crashed on its tooltip - R-20261212)."""
+        lang = game_language(self.data)
         out = []
-        for root in self.roots():
+        for k, root in enumerate(self.roots()):
             text = _ci(root, "text")
             if not text or not os.path.isdir(text):
                 continue
             eng = _ci(text, "english")
+            if lang:
+                loc = _ci(text, lang)
+                if k == 0 and self.under:              # the mod over the game: its language folder, then data/text
+                    out += [d for d in (loc, text) if d and os.path.isdir(d)]
+                elif k == 0:                           # the game's own data loaded: its language, then english
+                    out += [d for d in (loc, eng, text) if d and os.path.isdir(d)]
+                else:
+                    out += [d for d in (loc, eng) if d and os.path.isdir(d)]
+                continue
             out += [d for d in (eng, text) if d and os.path.isdir(d)]
         return out
 

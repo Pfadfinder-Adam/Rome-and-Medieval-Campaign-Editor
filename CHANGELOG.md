@@ -2,6 +2,11 @@
 
 What each version brings, in short.
 
+## 0.35.7 - 2026-12-22
+
+- Privacy: in 0.35.6 and earlier a sent report named the mod's folder even when it held a word from "Hide also these words". Fixed.
+- Seven fixes from players' reports: bringing factions and buildings, new factions, guild buildings, game texts on a non-English Steam.
+
 ## 0.35.6 - 2026-12-12
 
 - About 130 fixes, most of them for game crashes caused by what the editor wrote.

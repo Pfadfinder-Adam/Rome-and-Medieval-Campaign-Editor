@@ -273,7 +273,7 @@ def open_report(app, message="", kind="bug", tab=None):
         listing = report.mod_files(app.mod, hide) if ui["files"] else None
         if listing:
             texts.append((report.MOD_FILES, listing))
-        info = dict(kind=ui["kind"], **report.about(app.mod, _version()))
+        info = dict(kind=ui["kind"], **report.about(app.mod, _version(), hide))
         data = report.build_zip(texts, ui["msg"], ui["contact"], info, pictures, hide, doctor=said)
         return texts, info, ui["msg"], hide, data
 

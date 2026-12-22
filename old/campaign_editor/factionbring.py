@@ -1077,7 +1077,7 @@ def bring_characters(plan, src, faction, new):
             continue
         here = SM.model_types(mod, plan.edit)
         for m in models:
-            if m in here or m not in sk:
+            if m in here or m in added or m not in sk:    # a figure named twice (R-20261216: spanish_general) once
                 continue
             lines, files = _strat_block(src, m, faction, new, game)
             while ms.raw and not ms.text(len(ms.raw) - 1).strip():

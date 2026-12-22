@@ -229,13 +229,16 @@ def religions_for(regions, given, donor):
 MUSIC = "world/maps/base/descr_sounds_music_types.txt"
 
 
-def music_join(plan, region, like=None):
+def music_join(plan, region, like=None, campaign=None):
     """Medieval II: descr_sounds_music_types.txt lists every region in one music type - a new one missing there and
     the game logs 'music_types: wrong number of regions (108 vs 110 in region_db'. The region goes on
     the regions line of like (the region most of its land came from), else on the first one; nothing when it is
     listed already or the game has no such file (Rome)."""
     from .textio import strip_comment
-    path = plan.mod.find(MUSIC)
+    # the file the game reads for this campaign: its own copy in the campaign's folder before base's (a region added
+    # only to base's left the campaign's copy short - 'wrong number of regions(10 vs 172', R-20261219)
+    path = (plan.mod.campaign_file(campaign, "descr_sounds_music_types.txt") if campaign else None) or \
+        plan.mod.find(MUSIC)
     if not path:
         return
     f = plan.edit(path)
@@ -303,7 +306,7 @@ def apply_regions(plan, campaign, painted, new_regions):
         c = colours[r["name"]]
         res = ", ".join(r.get("resources") or [])
         donor = donor_of(mod, campaign, painted, r)
-        music_join(plan, r["name"], donor)
+        music_join(plan, r["name"], donor, campaign)
         if not res:
             # no resources given: the donor's (no region in the game files has none; in HLR
             # they are the hidden resources that open local units)

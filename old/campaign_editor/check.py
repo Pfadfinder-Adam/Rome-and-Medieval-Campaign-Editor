@@ -187,6 +187,14 @@ def check_mod(mod, campaign, deep=False, progress=None, found=None):
         bad(why)
     for why in faction_name_key_problems(mod):
         bad(why)
+    for why in sound_faction_problems(mod, campaign, names):
+        if PREBATTLE in why:
+            bad("%s - the game reads this file only up to the first such line ('Wrong faction type'): the speeches after "
+                "it and the sound files listed after it in descr_sounds.txt are missing in the game; take them out of "
+                "the file or rename them to a faction of the mod" % why)
+        elif not logged(why, "that name is skipped; take it out or name a faction of the mod", ("M2EX.exe",)):
+            bad("%s - the original game may stop as it loads the file ('Unknown faction'); take "
+                "them out of the file or rename them to a faction of the mod" % why)
     for why in export_buildings_key_problems(mod, eng):
         bad(why)
     from .strat import undiscovered_playable
@@ -1544,6 +1552,52 @@ def _table_where(mod, name):
     """The string table the game reads for name, in words: the mod's path of the .txt, else the .strings.bin's."""
     p = mod.text_file(name)
     return mod.rel(p) if p else "text/%s(.strings.bin)" % name
+
+
+PREBATTLE = "export_descr_sounds_prebattle.txt"
+
+
+def sound_faction_problems(mod, campaign, names):
+    """A faction the sound files name that descr_sm_factions.txt does not have (a faction renamed, taken out, or
+    the files of another mod), Medieval II. M2EX logs 'Unknown faction 'timurids'' and skips the name
+    (descr_sounds_accents, descr_sounds_music_types: the engine's sound_db); at 'Wrong faction type'
+    (export_descr_sounds_prebattle's 'relationship <how> <faction>' lines: sample_banks) it reads neither the rest of
+    that file nor the sound files descr_sounds.txt includes after it. The campaign's own copy of the music file counts
+    as well as base's."""
+    from .limits import game_kind
+    if game_kind(mod) != "medieval2":
+        return []
+    known = set(names) | {c for _, c in mod.factions() if c}
+    files = [mod.find("descr_sounds_accents.txt"), mod.find("world/maps/base/descr_sounds_music_types.txt"),
+             mod.find(PREBATTLE)]
+    try:
+        own = mod.campaign_file(campaign, "descr_sounds_music_types.txt")
+    except Exception:
+        own = None
+    if own and own not in files:
+        files.append(own)
+    out = []
+    for p in [x for x in files if x]:
+        try:
+            f = mod.load(p)
+        except Exception:
+            continue
+        gone = []
+        for i in range(len(f.raw)):
+            w = strip_comment(f.text(i)).replace(",", " ").split()
+            if w[:1] == ["factions"]:
+                said = w[1:]
+            elif w[:1] == ["relationship"] and len(w) >= 3:
+                said = w[2:3]
+            else:
+                continue
+            for n in said:
+                if n not in known and n != "all" and (i + 1, n) not in gone:
+                    gone.append((i + 1, n))
+        if gone:
+            out.append("%s names %d faction(s) the mod does not have (%s)" % (
+                mod.rel(p), len(gone), ", ".join("%s line %d" % (n, ln) for ln, n in gone[:6])))
+    return out
 
 
 def faction_name_key_problems(mod):
