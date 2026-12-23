@@ -25,7 +25,7 @@ together.
 ## 🚀 Get started
 
 1. **Get** the editor from this repository's **Releases** (on the right of this page) - only from there, never a copy
-   from another site or a chat. By downloading or using the editor you agree to its [license](LICENSE).
+   from another site or a chat. The editor is free and open source ([GPL-3.0](LICENSE)).
 2. **Start it** and pick the game or the mod you build on.
 3. **Change something**, press **Preview**, then **Apply**. Didn't like it? **Undo** or **Restore**.
 
@@ -113,21 +113,19 @@ number of the newest release; both can be turned off in Settings. Details: [PRIV
 Copyright (C) 2026 Pfadfinder (Adam) - [Pfadfinder-Adam](https://github.com/Pfadfinder-Adam), the author of
 RMCE (Rome and Medieval Campaign Editor).
 
-All code in this repository, `old/` included, is licensed under the
-[PolyForm Perimeter License 1.0.1](https://polyformproject.org/licenses/perimeter/1.0.1). You may read, build, change
-and use it; you may not use it to make a competing product. Keep the Required Notice lines of [LICENSE](LICENSE) in
-every copy: credit to the author is required. A project built on RMCE's code or modelled on its behaviour credits it
-with this line:
+All code in this repository, `old/` included, is open source under the
+[GNU General Public License, version 3](https://www.gnu.org/licenses/gpl-3.0.html) (GPL-3.0-only). You may use, read,
+change, share and sell it. If you share your own version, give its complete source code under the same GPL and keep the
+Required Notice lines of [LICENSE](LICENSE). The names RMCE and Rome and Medieval Campaign Editor are not licensed:
+give your version its own name.
+
+If your project is built on RMCE's code or modelled on its behaviour, please credit it with this line:
 
 ```
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 ```
 
-Each release from 0.35.7 on is also licensed under the [GNU GPL, version 3](https://www.gnu.org/licenses/gpl-3.0.html)
-6 months after it is built ([PolyForm Countdown 1.0.0](https://polyformproject.org/licenses/countdown/1.0.0)). From
-that date you may also share and sell your own version of that release, if you give its source code under the same
-GPL. The exact date is in that release's LICENSE.txt (in Assets); newer releases keep their own date. Releases 0.35.5
-and 0.35.6 keep what they came with: [MIT](https://opensource.org/license/mit) after their date.
+This covers version 0.35.7 and every later one. Releases 0.35.5 and 0.35.6 keep the license they came with.
 
 An unofficial fan tool, not made, approved or supported by SEGA or Creative Assembly. Total War, Rome: Total War and
 Medieval II: Total War are trademarks of their owners; REX and M2EX belong to their authors.

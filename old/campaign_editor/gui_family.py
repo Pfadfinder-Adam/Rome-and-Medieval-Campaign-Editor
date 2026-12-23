@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The family on the Faction tab (Edit faction) and Characters (its own work, any faction):
 every character of a faction - on the map with their traits, ancillaries and portrait,
 and the family members off the map (character_record) - and the family tree drawn the

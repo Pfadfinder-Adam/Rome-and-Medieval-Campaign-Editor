@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The 3D view's heavy work on NumPy arrays (the user: 'move it to NumPy - 20-30 MB more is nothing'):
 posing a Medieval II mesh on its bones and drawing a model with its textures. meshview calls these when NumPy is
 there and keeps its own pure-Python ways when it is not (a Python without NumPy, the tests' second run).

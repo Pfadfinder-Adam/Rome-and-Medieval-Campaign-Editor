@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Victory: a faction's block in the campaign's descr_win_conditions.txt - what the player must do to win the
 long and the short campaign (the AI does not read it). The game crashes when a playable faction's block names a
 region or a faction that does not exist (check.win_condition_problems).

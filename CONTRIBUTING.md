@@ -19,8 +19,8 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
    with the next update of this repository. The pull request is then closed with a thank-you: this is not a
    rejection.
 4. Your nick goes into [CREDITS.md](CREDITS.md). Tell us in the pull request if you want another name, or none.
-5. By sending a pull request you allow the author of RMCE to use, change and publish your change under the license
-   of RMCE (LICENSE: PolyForm Perimeter, and the GPL from a release's start date), now and later.
+5. By sending a pull request you agree that your change is published under the license of RMCE (GPL-3.0-only with
+   the additional terms in [LICENSE](LICENSE)).
 
 ## The old editor in Python (`old/`)
 
@@ -29,9 +29,8 @@ here. Send your changes as pull requests to this repository, the same way as abo
 
 ## Forks
 
-A fork is your own sandbox: try things there, then send what you found back here as a pull request. The license does
-not allow releasing a fork as an editor of its own (it would compete with RMCE), until the release it is made from
-has reached its start date (LICENSE).
-If you want a version of your own (for example the Python editor with your changes), send it as a pull request: it
-comes out as a signed release on this repository's Releases page. Download RMCE only from that page, never from other
-places.
+You may change RMCE and share or sell your own version. The GPL asks three things of it: its complete source code is
+open under the same GPL, the `Required Notice:` lines stay, and it says that it was changed. Give it a name of its
+own: the names RMCE and Rome and Medieval Campaign Editor are not licensed (LICENSE).
+A fix or an idea that helps everyone is welcome back here as a pull request. The author's own releases are only on
+this repository's Releases page.

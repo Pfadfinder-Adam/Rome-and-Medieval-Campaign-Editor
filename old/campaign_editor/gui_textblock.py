@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """A notepad inside the editor (the user: 'the lines bind people - open the block as it is written in the
 file, as Notepad does'): line numbers in the file's own count, the key of each line, comments and braces in their
 colours, Undo / Redo (Ctrl+Z / Ctrl+Y), Find (Ctrl+F), a line with a mistake underlined red (its reason on hover),

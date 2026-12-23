@@ -6,7 +6,7 @@ What each version brings, in short.
 
 - Privacy: in 0.35.6 and earlier a sent report named the mod's folder even when it held a word from "Hide also these words". Fixed.
 - Seven fixes from players' reports: bringing factions and buildings, new factions, guild buildings, game texts on a non-English Steam.
-- License: from this version on, each release also becomes open source (GPL-3.0) 6 months after it is built.
+- License: open source under the GNU GPL, version 3 (GPL-3.0), from this version on.
 
 ## 0.35.6 - 2026-12-12
 

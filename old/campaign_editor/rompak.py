@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Rome's data/packs/*.pak, read (never written): the game keeps many pictures only there - unit textures
 (models_unit_textures.pak), ui pictures, sprites. A file the tool looks for that is not loose on disk is taken
 from the packs of the mod's or the game's data folder.

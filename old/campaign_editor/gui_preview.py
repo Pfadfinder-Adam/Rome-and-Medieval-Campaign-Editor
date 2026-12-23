@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """A look at a building chain or a unit as the game shows it - for the lists where one is picked (New building /
 New unit step by step, Bring from another mod): its pictures, the name and description players read (by culture
 for buildings), and what it does in plain words (effects.py), not the file's code. Works on any mod (the other

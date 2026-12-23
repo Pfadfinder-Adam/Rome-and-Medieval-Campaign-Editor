@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """A town's own window, straight from the Map (a double click on a town, or the right click's 'This town...'), both
 games, any owner (Maps too): its owner (hand it to another faction), city or castle (Medieval II), level,
 population, and - switched in the same window - its buildings (the Buildings tab's own editor: the pictures, a click

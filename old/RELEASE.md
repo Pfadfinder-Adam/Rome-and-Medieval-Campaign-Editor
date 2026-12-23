@@ -17,4 +17,4 @@
 - A new faction can be made from one that plays in no campaign; a click in Units after a failed load gives no error.
 - Buildings for many towns: a town gets no second guild building (Medieval II stops on it).
 - New regions join the music list of the campaign's own file; Check names factions in the sound files that your mod does not have.
-- License: PolyForm Perimeter 1.0.1 (LICENSE in this repository).
+- License: open source under the GNU GPL, version 3 (LICENSE.txt in Assets).

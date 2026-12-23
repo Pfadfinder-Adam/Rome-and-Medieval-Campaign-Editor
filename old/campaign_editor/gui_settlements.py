@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Settlements (a work of the top row): every region and its town of the campaign - the names in the files, the names players see,
 the owner, names by culture - and the places to change them: the names players see (quick, as on the Map), the names
 in the files (regionrename: everywhere the mod names them, Preview, a backup), names by the owner's culture (REX /

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Medieval II's battle banners made new from a white template, as Rome's are made from its blank routing banner
 (banners.py). M2TW has no white banner (every one of the 37 vanilla sheets carries heraldry: the rebels a white
 cross, the multiplayer ally0-5 / enemy0-6 sheets numerals), but every faction shares ONE sheet layout:

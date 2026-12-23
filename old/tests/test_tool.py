@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """End-to-end test on a tiny synthetic mod (no game files needed)."""
 
 import hashlib
@@ -13760,7 +13760,9 @@ building smith
 
         from campaign_editor import eula
         text = eula.read()
-        self.assertIn("PolyForm Perimeter", text)
+        self.assertIn("GNU GENERAL PUBLIC LICENSE", text)
+        self.assertNotIn("PolyForm", text)
+        self.assertNotIn("{start date}", text)
         self.assertIn("AI", text)
         self.assertIn("Python", eula.read("THIRD-PARTY-NOTICES"))
         self.assertEqual(eula.fingerprint("a\r\nb\n"), eula.fingerprint("a\nb"))

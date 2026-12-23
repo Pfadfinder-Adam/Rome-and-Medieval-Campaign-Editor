@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Answers to my reports: the second tab of the Report window. The author answers a report on GitHub (a comment, or
 closes it as fixed / not planned); the reporter cannot see the private reports repo, so the editor asks the relay for
 the answers to the reports it sent (report.answers) - on start every few hours (check_on_start) and with Check now.

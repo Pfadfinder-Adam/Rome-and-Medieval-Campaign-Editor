@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The Module builder's blocks the Scratch way: the kinds of blocks in coloured groups on the left (events yellow,
 control orange, conditions green, actions blue), the module on the right as blocks that fit into each other - the WHEN
 hat on top, FOR EACH and IF / ELSE as C-shaped blocks holding the actions. A block is dragged from the left into its

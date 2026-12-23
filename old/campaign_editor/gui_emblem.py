@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The window that fits a picture into the faction's emblem (emblem_edit.py): drag to move, the wheel to make it
 bigger or smaller, a turn, the shape it is cut to, the ground inside, the magic wand and the paint bucket. Its
 master picture goes on to the window that shows every emblem picture made from it, with the bare symbol (no

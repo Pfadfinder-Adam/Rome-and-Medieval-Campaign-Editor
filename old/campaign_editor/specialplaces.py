@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Special places on the campaign map (the user: a 3D model of one's own on any tile, its
 own window like a wonder's, a bonus for whoever holds it) - Rome with REX and Medieval II with M2EX, by the engine's
 script (the test mod's s_special proved it in the game).

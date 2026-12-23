@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Start the game with the loaded mod (the bottom bar's Start the game). The mod's own start script when it has one
 (New mod folder writes Start_<name>.bat into the mod folder; the engines keep theirs in the game folder: REX's
 'Barbarian Invasion.bat' = REX.exe -bi, M2EX's 'Teutonic.bat' = M2EX.exe --features.mod=mods/teutonic), else the

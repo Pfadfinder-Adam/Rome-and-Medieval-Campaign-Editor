@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """New faction > 'From another mod...': pick a mod of the same game and one of its factions - the New faction
 window is filled from it (names, colours, descriptions, a template of the same culture) and Apply brings what is
 the faction's own (factionbring.py: its units, names, figures on the map and in battle, flags, pictures).

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The text of a release page (release.yml): this version's part of CHANGELOG.md, laid out so nobody scrolls to the
 bottom to download - GitHub always puts the Assets list there:
   1. a download link to the exe of this release, and one to the Linux program (macOS: the exe with Wine);

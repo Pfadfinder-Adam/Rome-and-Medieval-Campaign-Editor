@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """PC check: Medieval II packed copy -> Load offers the unpack; on 'Unpack it' the game's own unpacker runs on the
 copy and the game loads. Never on the Steam folder. Usage: python unpack_offer.py <game folder copy> <log dir>"""
 import os

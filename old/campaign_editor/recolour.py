@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Recolour a faction's pictures: the parts painted in one faction's colours (its primary and secondary colour in
 descr_sm_factions.txt) get another faction's colours, the light and shade kept. Both games, every picture that
 carries the colours: unit cards and info pictures, battle textures of the units, campaign-map figures, symbols,

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The Roster tab (Edit faction), two tabs: 'Units and levels' - every unit and building level of the mod, whether
 the faction has it, and giving or taking it; 'By buildings' - the faction's buildings, their levels and the units
 each level recruits, added and taken away there (gui_rosterbuildings). The picks are kept by the window

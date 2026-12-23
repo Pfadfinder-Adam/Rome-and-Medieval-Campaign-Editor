@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The campaign's own script (campaign_script.txt, both games): its top-level pieces between `script` and
 `end_script` - a monitor (monitor_event / monitor_conditions ... end_monitor), a while / if block, or one line
 (declare_counter, a command) - with the comments right above each, so a modder can see them and take any out (one,

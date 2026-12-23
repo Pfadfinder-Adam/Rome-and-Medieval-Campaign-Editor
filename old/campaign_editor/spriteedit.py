@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Sprite sheets made editable (Wholesome Queen's campaign UI editor showed the wish; the user: 'yes,
 in order'): a sprite's picture or a whole page replaced, written into the mod's own copy of the page (the game's
 own folder is never touched). The page keeps its size and every other sprite's pixels; the sprite takes the box the

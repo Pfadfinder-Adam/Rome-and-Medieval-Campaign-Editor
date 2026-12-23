@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Hover a unit or a building in ANY list or table of the editor: its card shows beside the mouse - the picture
 the game shows and a line of what it is (the user: 'in any table, in any list, so we can see what it
 is'). One binding for every Treeview and Listbox (bind_class); a row is matched by the words in its cells, so no
