@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """A faction's leader's and heir's titles (a modder's wish, a report: 'rename the titles of the faction's leader
 and heir - Duke, King, Emperor, Grand Prince'), from the faction's own strings in the string tables:
 

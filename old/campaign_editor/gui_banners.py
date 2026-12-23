@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The window for the faction's battle banners, both games. Rome (banners.py): which of the game's blank white
 banners (Roman, barbarian, eastern); Medieval II (banners_m2.py): the white template taken from the mod's own banner
 sheets, every banner and pennant of the sheet a panel of its own. Then the cloth's pattern (plain, stripes - a

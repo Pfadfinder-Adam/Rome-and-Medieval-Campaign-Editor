@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The window 'Recolour the faction's pictures': every picture of a faction that carries its colours (unit cards,
 battle textures, symbols, banners, captain cards...) moved from the colours they carry now (the template's, for a
 cloned faction - guessed, can be changed) to the faction's own colours (descr_sm_factions.txt, can be changed).

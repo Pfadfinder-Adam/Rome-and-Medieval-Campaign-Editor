@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The games' menu layout files (.lnt): Rome data/menu/Rome.lnt (Barbarian Invasion bi/data/menu/Rome.lnt,
 Alexander alexander/data/menu/rome.lnt), Medieval II data/menu/mtw2.lnt - read and written byte-exact, only the
 lines meant change.

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Rebels... (the work bar beside Mercenaries; the map's right click: 'Rebels in <region>...', with Select on: 'Rebel
 type for the N selected region(s)...'): the rebel types of descr_rebel_factions.txt in one window, two tabs (report
 #252: 'a Rebels tab like the Mercenaries one').

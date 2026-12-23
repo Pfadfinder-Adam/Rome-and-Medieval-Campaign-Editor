@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The classic campaign HUD - the strategy map's bottom panel - put together as the game draws it, both games
 (Wholesome Queen's campaign UI editor showed the wish; the user: 'yes, do it'). The places are the
 engines' own (read in the M2EX / REX game's code - read only, the

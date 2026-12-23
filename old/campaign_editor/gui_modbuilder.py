@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The Module builder - a work of the main window (Module builder in the top row, Add-ons > New module (no code)...;
 the user: 'inside the main window, not a window of its own'): a new add-on put together
 from blocks - WHEN something happens, IF conditions hold, DO actions - each picked from lists in plain words, with the

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The author's stress test (Tools > Test mod - every feature): a new mod folder made beside the loaded mod (or game)
 with New mod folder, and every feature of the editor applied to it through the same code the buttons use - one
 write (with its backup) per step. After each step Check mod files runs again, so a step that leaves the mod with a

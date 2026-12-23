@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The Terrain editor (Maps' Terrain tab, beside its Map): paint what each tile of the campaign map is
 (map_ground_types.tga), what runs across it (map_features.tga: rivers, fords, sources,
 cliffs), its climate (map_climates.tga, the climates of descr_climates.txt) and how high the land is

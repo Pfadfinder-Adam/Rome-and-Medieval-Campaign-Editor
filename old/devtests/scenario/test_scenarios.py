@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Scenario tests: each user-facing function that writes is run through the code its button uses (the core
 function the window calls - mostly the same calls as Tools > Test mod, selftest.py), on a fresh copy of the real game
 data (Rome: Total War and Medieval II, see conftest.py / scen_env.py). Then the EXACT resulting lines of the game files

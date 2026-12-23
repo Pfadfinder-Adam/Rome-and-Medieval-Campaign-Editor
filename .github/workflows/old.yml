@@ -101,7 +101,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: license
-          path: old/LICENSE
+          path: |
+            old/NOTICE
+            old/LICENSE
 
   release:
     if: inputs.mode == 'release'
@@ -123,8 +125,8 @@ jobs:
           case "$RUN_ID" in ''|*[!0-9]*) echo "run_id: the number of a build run"; exit 1;; esac
           gh run download "$RUN_ID" -R "$REPO" -D files
           ls -l files/*/*
-          # the license of the build run, as LICENSE.txt
-          cp files/license/LICENSE LICENSE.txt
+          # the license of the build run with its additional terms, as LICENSE.txt
+          { cat files/license/NOTICE; echo; cat files/license/LICENSE; } > LICENSE.txt
           set -- files/windows/RTW-M2TW-Campaign-Editor.exe files/linux/RTW-M2TW-Campaign-Editor-linux.tar.gz LICENSE.txt
           if gh release view "v$VERSION" -R "$REPO" > /dev/null 2>&1; then
             # the release is there: its files and notes are replaced, its date and tag stay

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """New faction > From zero...: a new faction step by step, nothing of an existing faction seen (fromzero.py) - its
 culture (the faction its lines are made from is picked behind it), its names, colours away from every faction's,
 its emblem on every sign (a must), a name list mixed from the whole culture; then the form, for its towns and

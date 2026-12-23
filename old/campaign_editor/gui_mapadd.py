@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Armies, fleets and agents put on the Map for ANY faction (a tester: "adding on the map should not depend on the
 faction picked in another window"): the owner comes from where it is put - the faction holding that land (a fleet:
 the owner of the nearest land) - and the window lets another faction be picked. The faction being made or edited

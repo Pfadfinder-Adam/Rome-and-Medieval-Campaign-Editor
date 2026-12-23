@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The Roster's 'By buildings' tab (Edit faction): the faction's buildings as tiles, a building's levels as steps, the
 units a level recruits as cards - the Buildings work's 'By faction' view (gui_factionbuildings) with every piece
 given or taken away right there, as garrisons are picked: on the right every unit of the mod, a click adds it to

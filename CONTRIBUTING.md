@@ -20,7 +20,7 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
    rejection.
 4. Your nick goes into [CREDITS.md](CREDITS.md). Tell us in the pull request if you want another name, or none.
 5. By sending a pull request you agree that your change is published under the license of RMCE (GPL-3.0-only with
-   the additional terms in [LICENSE](LICENSE)).
+   the additional terms in [NOTICE](NOTICE)).
 
 ## The old editor in Python (`old/`)
 
@@ -31,6 +31,6 @@ here. Send your changes as pull requests to this repository, the same way as abo
 
 You may change RMCE and share or sell your own version. The GPL asks three things of it: its complete source code is
 open under the same GPL, the `Required Notice:` lines stay, and it says that it was changed. Give it a name of its
-own: the names RMCE and Rome and Medieval Campaign Editor are not licensed (LICENSE).
+own: the names RMCE and Rome and Medieval Campaign Editor are not licensed (NOTICE).
 A fix or an idea that helps everyone is welcome back here as a pull request. The author's own releases are only on
 this repository's Releases page.

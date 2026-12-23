@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Is this faction complete? First what the game itself stops on (stops(): the engine's own checks for a faction -
 descr_strat's lists and blocks, descr_character's general - REX / M2EX source), then every file of the mod
 that names (nearly) every faction, and whether it names this one - measured on the mod itself: a file where nearly

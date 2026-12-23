@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """What a line of export_descr_unit.txt / export_descr_buildings.txt is, for the right click on it (the notepad and
 the fields alike - the user: 'what the line means, its form - by commas, by spaces, what comes next -
 and what it may hold'): its key, what it does, its form (the values in order with their separators), a line like it,

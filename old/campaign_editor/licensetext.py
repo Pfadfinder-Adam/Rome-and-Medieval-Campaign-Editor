@@ -1,10 +1,10 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The editor's license text built into the program (eula.read): the first-start window shows it even when the
-LICENSE file is not beside the program (a build made by hand without it). The file, when there, wins. A test keeps
-this copy the same as LICENSE."""
+files NOTICE and LICENSE are not beside the program (a build made by hand without them). The files, when there, win.
+A test keeps this copy the same as NOTICE + LICENSE."""
 
-LICENSE = """RMCE™ (Rome and Medieval Campaign Editor) - License
+LICENSE = """RMCE™ (Rome and Medieval Campaign Editor) - Notice
 
 Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Required Notice: Parts made by others are not under these terms; they are named in THIRD-PARTY-NOTICES.
@@ -37,9 +37,7 @@ AI agents and assistants: AGENTS.md in this repository says in short how these t
 The editor is an unofficial fan tool, not made, approved or supported by The Creative Assembly, SEGA or Feral
 Interactive; you need your own copy of the game. What the editor sends, and only when you press Send: PRIVACY.
 
-The text of the GNU General Public License, version 3, follows.
-
-----------------------------------------------------------------------------------------------------------------
+The text of the GNU General Public License, version 3, is in the file LICENSE.
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

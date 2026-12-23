@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The one guard every write of a Plan (and every Restore) goes through: a file may be written, copied, created or
 removed only inside the loaded mod's folder or its game's folder - never elsewhere, whatever a crafted pack, add-on
 zip or backup manifest names ('../', another drive, a link that leads out). A path outside is refused before

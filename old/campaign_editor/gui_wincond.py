@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The Faction tab's Victory block: what the player must do to win the long and the short campaign
 (descr_win_conditions.txt, see wincond.py) - regions to hold, how many to take, factions to outlive, and in Rome
 the Senate's goals (become emperor / take Rome)."""

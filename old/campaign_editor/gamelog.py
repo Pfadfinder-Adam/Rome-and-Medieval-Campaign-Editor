@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The game's own log (system.log.txt) in plain words: what the game could not read or did not find, grouped, with
 the mod's line it names and what to do about it. Both games, with or without REX / M2EX (their log lines share a
 form: 'hh:mm:ss.ms [area] [error|warning] message', a Script Error's reason on the lines after it).

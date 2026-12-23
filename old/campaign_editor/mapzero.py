@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """A campaign map from zero (the user: 'a map from zero: one region, one town, a port, a resource; the
 faction France in Medieval II, the Gauls in Rome'): a small island in the sea, ONE region with its town, a port on
 its coast and one resource, owned by one faction (its own capital region's names, rebels and resources kept, so

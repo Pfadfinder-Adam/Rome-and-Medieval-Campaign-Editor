@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Tools > A mod from zero, step by step (the user: 'make a mod from zero easier - a map, then a faction,
 then more'): the steps in their order in one small window - your own mod folder, the map, the factions, their units
 and buildings, Check mod files, the game - each with what it is, how far it is now and the button that does it. The

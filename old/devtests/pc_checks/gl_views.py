@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """PC check: the 3D campaign map and the Model viewer open and draw with OpenGL, no error, nothing on the screen.
 The pictures they draw are caught as they are put in the window and saved to out/<game>_*.png.
 Usage: python gl_views.py <game folder copy> [model name ...]"""

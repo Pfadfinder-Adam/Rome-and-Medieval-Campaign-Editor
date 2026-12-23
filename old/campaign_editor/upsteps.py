@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The bigger map (x3) step by step: five steps, each written to the files with its own backup, each checked after
 it, the map shown in the editor between them - look, fix by hand with Maps and the Terrain tab, then the
 next step. One step builds on what the one before wrote (and on the modder's fixes since):

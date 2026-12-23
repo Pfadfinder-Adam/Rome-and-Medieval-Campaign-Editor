@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Campaign script... (the Events window's bottom bar): campaign_script.txt in its top-level pieces - monitors,
 while / if blocks, counters, commands - each with its code; any taken out (one, the picked ones, or all - a mod
 made bare for an engine, or its scripts started anew). Kept for Apply by itself (gui_util.AutoKeep) - the main

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Take a faction out of ONE campaign (the opposite of placing it there): the faction stays in the mod - descr_sm_factions,
 its units, pictures, names, other campaigns -, only this campaign no longer has it, as both games' own prologues
 leave most of the mod's factions out (Rome's sons_of_mars places 7 of 21, Medieval II's norman_prologue 5).

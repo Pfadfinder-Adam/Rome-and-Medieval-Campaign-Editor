@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Interface (a work of the main window, beside Module builder): the game's menu screens as the game lays them out - every page of
 the menu layout file (Rome / Barbarian Invasion / Alexander Rome.lnt, Medieval II mtw2.lnt; lnt.py) drawn on the
 1024 x 768 layout with its own pictures and words. A piece is picked with a click, moved by dragging, sized by its

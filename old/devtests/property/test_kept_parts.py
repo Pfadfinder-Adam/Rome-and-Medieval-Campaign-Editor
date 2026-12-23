@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Kept parts (the window's session list) that all touch towns and the armies in them, each built on the same files,
 then written by one Apply (rebased one after the other, as gui.App._write does). Small and fast (the minimod), so
 many orders are tried. Properties: every part written leaves a descr_strat that passes the checks of checks.py;

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Upkeep x N - an add-on of its own (the user: 'no huge armies - like Imperium Surrectum: double the
 upkeep; on ANY mod, put in and taken out'). Every unit's upkeep in export_descr_unit.txt (stat_cost's third number)
 multiplied; the game reads the numbers from that file, so it shows the real, higher upkeep everywhere. What each
