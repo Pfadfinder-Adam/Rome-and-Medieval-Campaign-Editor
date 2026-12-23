@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """PC check: New mod folder writes a start .bat that starts the right exe with the right mod; Start the game would
 run that .bat (launch.start_line). The game is NOT started. Usage: python start_bat.py <game folder copy>"""
 import os

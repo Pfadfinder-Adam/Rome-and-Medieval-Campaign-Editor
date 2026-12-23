@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Putting the editor into the game's folder: the place it is meant to lie (beside RomeTW.exe / medieval2.exe), where
 it finds the game and every mod by itself and keeps its settings and logs in one place (its own folder there,
 CampaignEditor/).

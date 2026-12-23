@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """What a building level does and needs, in plain words - the lines of export_descr_buildings.txt as a player would
 read them in the game's building panel (both games). Used where a building is picked to copy or to bring from
 another mod, so the modder sees the bonuses and not the code.

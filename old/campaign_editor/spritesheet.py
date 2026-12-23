@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The games' binary sprite sheets: Rome's ui/*.rsd (version 5) and Medieval II's ui/*.sd (version 6) - the lists
 that say where each interface picture (a faction's logo, a button) lies on its page (ui/<culture>/interface/*.tga).
 The plain exes read only these; REX / M2EX can read the .sd.xml text mirrors instead (symbols.sprite_mode).

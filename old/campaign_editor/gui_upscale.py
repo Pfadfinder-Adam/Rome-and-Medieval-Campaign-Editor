@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Bigger map (x3)... (the work bar): one window that leads through the five steps of upsteps - each written with a
 backup and checked, the map in the editor between them to look at and fix by hand - and puts the old map back with
 one button. The values (heights, smoothing...) are fields of their own; the list of changes is behind 'Show every

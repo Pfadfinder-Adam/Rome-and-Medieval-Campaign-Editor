@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Characters' panel: the picked person as the game's character panel shows him - the portrait in a
 frame, name, who he is, age, the attributes as pips, the traits by the names players see, the retinue as picture
 cards (charpanel reads it all from the files). It only shows; the form beside it edits."""

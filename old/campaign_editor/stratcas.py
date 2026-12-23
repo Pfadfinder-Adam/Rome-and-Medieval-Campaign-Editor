@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The campaign map's own .cas models (tile models: hills, mountains, rivers, cliffs, volcanoes; later towns and
 trees) read the way the engines read them - chunk by chunk (facts only; no code copied). meshview.read_cas reads the battle men by guessing their layout;
 these files are plainer and carry what the battle reader never needed: untextured parts with vertex colours (the

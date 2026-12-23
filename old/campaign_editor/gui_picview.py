@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """A picture looked at closely (the user: 'click a picture and it opens big in a window of its own, to look
 at it'): any picture the editor shows - TGA, DDS, Medieval II's .texture, PNG - in a window as big as the screen
 allows, the wheel zooms in and out round the mouse (small pictures pixel by pixel, sharp), the left or right button

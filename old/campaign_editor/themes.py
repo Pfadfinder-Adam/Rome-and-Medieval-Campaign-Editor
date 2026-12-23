@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The editor's themes as files, as Obsidian's (the user: 'save it all, load it all - Obsidian has a
 whole browser of themes, install any one'). A theme is the whole look in one file: Light or Dark under it, its own
 colours (theme.NAMES / theme.COLOURED keys -> '#rrggbb') and a font for every window - theme.json

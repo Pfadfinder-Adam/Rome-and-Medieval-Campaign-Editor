@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """What REX (Rome) and M2EX (Medieval II) offer a script: every console command, campaign-script command, condition
 and event, read from the documentation the engines write themselves (the console command dump_docudemon writes
 <game>/documentation/console_commands.txt and docudemon_commands / _conditions / _events.txt).

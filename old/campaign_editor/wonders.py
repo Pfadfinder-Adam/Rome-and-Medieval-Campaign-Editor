@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Rome's wonders (landmarks) as the game shows them: descr_sm_landmarks.txt gives each type its campaign-map model
 (item, a .cas in models_strat), its picture (image, ui/wonders) and its movie; text/landmarks.txt (the keys listed in
 descr_landmarks_lookup.txt) its title, short and long description and what it does; descr_strat.txt places it

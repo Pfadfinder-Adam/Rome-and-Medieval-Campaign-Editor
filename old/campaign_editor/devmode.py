@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Live-edit mode for working on the editor itself: started with --dev (python campaign_editor.py --dev), the
 window watches its own .py files. A file saved: it is checked first (a typing error stays in the status line, the
 window stays as it is), then the editor starts again by itself on the same mod, campaign, tab, faction and page.

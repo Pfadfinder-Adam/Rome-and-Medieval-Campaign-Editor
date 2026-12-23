@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The editor's last words when it goes without a word of its own: a fault below Python (Windows ends the program -
 OpenGL, a picture library, Tk) or a window that stopped answering. Neither reaches the log by itself, so a report
 said only 'it crashed' (the user: 'the new exe falls when I open Art or 3D models' - the log just

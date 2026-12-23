@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Rome's message 'a faction is destroyed' (descr_event_images.txt, faction_defeated): its picture is a 'switch' with
 one 'case' per faction - case N for the Nth faction of descr_sm_factions.txt (21 in Rome: case 0 the Julii's film ...
 case 20 the rebels'). A faction past the last case crashes the game the moment it is destroyed:

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """A character's own window from the Map (right click a general, a family man, the heir, the king, an agent >
 'Edit this character...', or a double click on an agent): Characters in a window of its own, as the town's
 garrison and buildings have theirs - the person picked; a change waits for Apply changes by itself (gui_util.AutoKeep -

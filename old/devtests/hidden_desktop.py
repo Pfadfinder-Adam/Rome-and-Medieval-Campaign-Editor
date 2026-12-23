@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Run a command on a Windows desktop of its own, never shown: its windows do not appear on the person's screen,
 never take the focus, and its mouse and keys are not the person's. Usage: python hidden_desktop.py <command...>
 (the exit code is the command's). Windows only; elsewhere the command runs as it is."""

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Interface > Campaign HUD: the strategy map's bottom panel as the game draws it (hudlayout - the engines' own places,
 both games), from the mod's own pictures and with the changes waiting on the Sprite sheets tab. Hover names a piece;
 its right click replaces its picture or sets its place and size (the Sprite sheets tab's own ways - one place for

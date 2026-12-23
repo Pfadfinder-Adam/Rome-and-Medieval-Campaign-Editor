@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The Map editor's special places (specialplaces.py): a right click on the map > 'Special place here...' or on a
 place's diamond > its window; a double click on the diamond opens it too. The window: its name, what it gives (two
 lines), its text, its model (any of the campaign map's, or one's own .cas) and size, a picture, money a turn for its

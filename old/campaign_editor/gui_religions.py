@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The Religions work (Medieval II; Barbarian Invasion's beliefs): the game's religions and every region's shares in one place - the same state the
 Map's right-click Religions... / New religion... dialogs keep (App.region_religions, App.new_religions), written by the bottom
 Apply with the rest of the campaign work. Rome has no religions: the page says so."""

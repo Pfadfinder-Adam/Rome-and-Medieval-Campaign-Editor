@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The Models tab (the user: 'a separate Models button - the figures out of Art, everything sorted'):
 the faction's figures on the campaign map - which model shows each character type (a strat model of
 descr_model_strat.txt), seen in 3D - and below each the figure's texture as a slim picture card (Replace..., Save a

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The whole PC check of the editor, one step after another; the result in REPORT.md. 0.35.6 (and every release
 after it) is done only when every step is green. Nothing waits for a person: every question is answered by script
 and every window is off the screen. Usage (Run-all.bat): python run_all.py [--quick]"""

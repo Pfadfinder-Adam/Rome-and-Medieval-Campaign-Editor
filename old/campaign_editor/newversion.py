@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: PolyForm Perimeter 1.0.1 - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Is a newer release of the editor out? One GET of GitHub's public 'latest release' page of the editor's repository
 (nothing is sent, nothing else is asked), in a thread, on every start and again every CHECK_EVERY seconds while the
 editor stays open (it looked at most once in 6 hours, on start only: a release made after the morning's start was not

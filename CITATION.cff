@@ -6,7 +6,7 @@ authors:
   - alias: "Pfadfinder (Adam)"
 repository-code: "https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor"
 url: "https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder"
-license-url: "https://polyformproject.org/licenses/perimeter/1.0.1"
+license: GPL-3.0-only
 keywords:
   - "Rome: Total War"
   - "Medieval II: Total War"
