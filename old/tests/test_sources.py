@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Authors and sources of a mod (sources.py): the list kept in the mod folder and its text file."""
 
 import os

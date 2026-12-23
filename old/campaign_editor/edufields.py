@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """What every value of a unit's line in export_descr_unit.txt means, both games, in plain words - from the notes
 the games write at the top of that file (Rome's and Medieval II's), the few they leave out marked so. The Unit
 editor's 'Every line of the block' window shows it on the '?' beside each line, for the value typed there now."""

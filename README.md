@@ -116,7 +116,7 @@ RMCE (Rome and Medieval Campaign Editor).
 All code in this repository, `old/` included, is open source under the
 [GNU General Public License, version 3](https://www.gnu.org/licenses/gpl-3.0.html) (GPL-3.0-only). You may use, read,
 change, share and sell it. If you share your own version, give its complete source code under the same GPL and keep the
-Required Notice lines of [LICENSE](LICENSE). The names RMCE and Rome and Medieval Campaign Editor are not licensed:
+Required Notice lines of [NOTICE](NOTICE). The names RMCE and Rome and Medieval Campaign Editor are not licensed:
 give your version its own name.
 
 If your project is built on RMCE's code or modelled on its behaviour, please credit it with this line:

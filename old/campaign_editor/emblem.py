@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The faction's emblem: one picture the game shows in many places and sizes - the campaign-menu buttons (24 / 48,
 each normal, mouse over, selected, greyed out), the loading-screen logo (128), the faction-screen symbol (M2TW 80),
 the in-game panels' symbol (M2TW ui/faction_symbols), the faction logo and small logo (Rome, on sprite sheets).

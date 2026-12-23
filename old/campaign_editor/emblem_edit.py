@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Fitting a picture into the faction's emblem by hand (a tester: 'the emblem needs an editor of its own, to fit the
 picture into a circle like all the other icons'): the picture's place and size, a shape it is cut to (the old
 emblem's own outline - most are a disc - a circle, a square, or none), a ground inside the shape (clear, the

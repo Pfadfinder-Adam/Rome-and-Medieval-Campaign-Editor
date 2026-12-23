@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Units' 3D view of a battle model (meshview.py draws it) - Medieval II's .mesh and Rome's .cas: turn it
 with the mouse, zoom with the wheel, see it in each faction's texture, one man after another (Medieval II mixes the
 model's heads, arms, legs ...), and in any of its skeleton's animations from the game's packs (animations.py):

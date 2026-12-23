@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Builds the editor's one-file exe with Nuitka: the Python code is compiled to C and then to machine code, so the exe
 holds no .py or .pyc files to unpack and decompile (PyInstaller, used before, packed the bytecode as it is). Docstrings
 are left out too (--python-flag=no_docstrings; the editor never reads them). The files the editor reads lie at the
@@ -24,7 +24,7 @@ def main():
     # the source's module list goes inside the exe: the self-check names every module the exe lacks
     with open("modules.txt", "w", encoding="utf-8") as fh:
         fh.write("\n".join(sorted(m.name for m in pkgutil.iter_modules(campaign_editor.__path__))))
-    data = [("modules.txt", "modules.txt"), ("CREDITS.md", "CREDITS.md"), ("LICENSE", "LICENSE"),
+    data = [("modules.txt", "modules.txt"), ("CREDITS.md", "CREDITS.md"), ("LICENSE", "LICENSE"), ("NOTICE", "NOTICE"),
             ("THIRD-PARTY-NOTICES", "THIRD-PARTY-NOTICES")]
     data += [(p, "reference/" + os.path.basename(p)) for p in sorted(glob.glob("docs/reference/*.json.gz"))]
     data += [(p, "assets/" + os.path.basename(p)) for p in sorted(glob.glob("assets/*.png"))]

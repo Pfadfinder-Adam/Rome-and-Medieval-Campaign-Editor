@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Traits and retinue: the traits and ancillaries themselves (traitsedit), both games - a list to pick from, each
 level's name and description as players see them, its threshold and effects; an ancillary's name, text,
 picture, the cultures it is barred from and its effects. A new one is made as a copy of the picked one (written

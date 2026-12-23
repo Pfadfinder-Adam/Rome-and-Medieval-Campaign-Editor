@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Fixes of Check the mod, the unit readers, Found on Load, the log reader, the family tree, the license window, the
 Game Interface's own pictures, the tiny mod and the garrison editor - each on a tiny mod in a temp folder."""
 
@@ -279,8 +279,10 @@ class FixesTest(unittest.TestCase):
         from unittest import mock
         from campaign_editor import eula
         from campaign_editor.licensetext import LICENSE
-        with open(eula.path(), encoding="utf-8") as fh:
-            on_disk = fh.read()
+        on_disk = ""
+        for name in ("NOTICE", "LICENSE"):
+            with open(eula.path(name), encoding="utf-8") as fh:
+                on_disk += ("\n" if on_disk else "") + fh.read()
         self.assertEqual(eula.fingerprint(LICENSE), eula.fingerprint(on_disk))     # the built-in copy is the file
         with mock.patch.object(eula, "path", lambda name="LICENSE": os.path.join(self.root, "gone", name)):
             self.assertEqual(eula.read(), LICENSE)                       # asked, not skipped

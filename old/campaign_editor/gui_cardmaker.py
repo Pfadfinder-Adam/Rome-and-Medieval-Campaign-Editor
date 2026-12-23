@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Make a card... / Make a picture... of View in 3D (a unit's battle model): the view as it stands - turned, zoomed, in
 the animation's frame picked - framed as the game's own (cardmaker.py), on the ground picked (see-through as the
 game's cards, a colour, or a picture of one's own - kept for next time), seen at its size and bigger, then given to

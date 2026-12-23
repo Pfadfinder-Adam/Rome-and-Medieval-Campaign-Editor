@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Events... (top row): the campaign's events (descr_events.txt) - their date, place, the title and
 text players see; new ones, removed ones; Show on the map. Below them, the factions that appear later in the
 campaign (emergence.py: by an event, a faction's shadow, split off in a revolt) - shown and changed. A change

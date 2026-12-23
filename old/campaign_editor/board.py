@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The board's maths: an endless sheet seen through a window, as on Obsidian Canvas (the user: 'like in
 Canvas - move it, look around, zoom in; a screenshot laid on it lands on the grid'). World points are the sheet's own
 (a HUD on it is one world unit per screen pixel); the window shows them at a zoom from an offset. No tkinter here, so

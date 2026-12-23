@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """A file opened in the modder's own text editor at a line (the user: 'and Notepad++ too'; the design of
 the window): Notepad++ where it is installed (it opens at the line: -n<line>), else the program the modder picked once
 (settings 'text_editor'), else Windows' Notepad (no line). Nothing is changed by opening; what the modder saves there

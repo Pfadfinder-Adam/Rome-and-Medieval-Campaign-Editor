@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Scripts in the game... (Add-ons): every script the engine runs from script/modules - REX for Rome, M2EX for
 Medieval II - listed with what it is; one picked shows its words and its settings, and can be turned off / on, deleted
 or have its settings written (scriptmods: each through a Plan - the whole list of changes asked first, a backup,

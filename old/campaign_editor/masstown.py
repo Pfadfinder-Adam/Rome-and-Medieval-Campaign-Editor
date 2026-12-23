@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Buildings and garrisons for many towns at once (both games): every town of the campaign with its owner, level,
 city / castle (Medieval II), buildings and garrison; a building level added to (or a chain taken out of) the
 towns picked, each town checked the way the game would see it; garrisons drawn at random from the units each

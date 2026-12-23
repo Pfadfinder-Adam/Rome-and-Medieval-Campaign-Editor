@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Where the editor runs from: the source files, or the one-file exe - built by Nuitka (the editor compiled to machine
 code) or, before that, by PyInstaller. One place answers for both builds: is it an exe, which exe file it
 is (to copy it into the game's folder, to keep the settings beside it), and the folder the exe unpacks its own files to

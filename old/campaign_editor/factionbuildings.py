@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """A faction's buildings as the game shows them: every chain it may build, its levels in order (cost, turns, the
 town they need) and, under each level, the units the faction recruits there - from export_descr_buildings.txt and
 export_descr_unit.txt, both games (Rome's 'recruit' lines, Medieval II's 'recruit_pool' lines). What the Buildings

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Run-length TGAs whose last run reaches past the picture's end (EB II's ground, sky and character pictures): Pillow
 refuses them ('buffer overrun'), the game reads them - and so does the editor now (tga.pil_image), so Maps > 3D draws
 them instead of a plain colour / a white model."""

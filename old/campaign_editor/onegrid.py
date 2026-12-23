@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """One Recruitment Grid - a Medieval II add-on that changes the mod's own file (the user: on the Add-ons
 page, not in Campaign rules): descr_campaign_db.xml <recruitment_sort_simple> set to true, so a town's recruitment
 panel is one grid read row by row, as in Rome, instead of the game's blocks by kind (infantry, missiles, cavalry...).

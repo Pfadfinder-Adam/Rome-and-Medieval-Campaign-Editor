@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The menu pieces the game draws itself (no picture of their own: empty_push_button, empty_toggle_button, sliders,
 text boxes, drop-downs, lists, borders) drawn the game's way, from its own parts in data/menu ('MENU PIECES
 THE ENGINE DRAWS ITSELF', read in RomeTW.exe; Medieval II runs the same code).

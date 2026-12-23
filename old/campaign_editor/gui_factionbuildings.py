@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The Buildings work's 'By faction' tab: a faction's buildings as the game shows them. On the left the chains it may
 build, as tiles with the game's pictures, grouped by type; in the middle the picked chain's window - its levels as
 steps from left to right (picture, cost, turns, the town they need) and, under the picked level, the units the

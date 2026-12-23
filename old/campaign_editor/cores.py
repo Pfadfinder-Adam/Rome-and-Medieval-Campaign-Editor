@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Independent pieces of long work (the deep Check's rehearsal, one faction each) spread over the computer's cores,
 each in a process of its own; the results come back in the pieces' order, exactly as one after another would give
 them. Where no process can be started (a locked-down computer, a broken pool), the pieces run one after another here,

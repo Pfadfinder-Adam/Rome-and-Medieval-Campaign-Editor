@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """What the game's character panel shows, read from the files (both games): the attributes the traits and the
 retinue give (drawn as pips 0 - 10), the traits by the level names players see (export_VnVs), the retinue with its
 pictures (ui/ancillaries) and names (export_ancillaries). Characters draws it beside the person's form.

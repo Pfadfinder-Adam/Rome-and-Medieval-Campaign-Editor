@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Settings: everything the tool keeps between starts, in one window (CampaignEditor_settings.json in its own folder)
  - the look, the language, the game folder and the mod opened last, the map's look, what a report says about
 you, the set-up fixes you said no to, and the tool's own folders. Each change is kept at once."""

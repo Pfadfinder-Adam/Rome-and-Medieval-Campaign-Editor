@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """A faction's culture (the user: 'the faction screen lacks a culture pick - which culture the faction
 belongs to, and everything follows from it'). New / Edit faction pick it; ONE line of descr_sm_factions.txt (`culture
 <name>`, and REX's descr_sm_factions.json "culture") is written - the game takes the rest from it by itself: the

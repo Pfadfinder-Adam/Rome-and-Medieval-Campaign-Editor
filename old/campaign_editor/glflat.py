@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """Coast & heights drawn by the graphics card (the user: 'step 2 - the heights map on the card, as the 3D
 map'): the map's picture lies on the card as one texture, moving and zooming only change where the card shows it;
 the shore line goes as one buffer of lines; whatever the window draws over the map (the brush's outline, the grid,

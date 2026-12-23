@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
+# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
 """The faction's battle banners (Rome: models/textures/standard_<faction>[_ally].tga.dds - a 256 x 256 texture
 holding two banners, the stars of the unit's experience and the pole below them) made new from the game's own blank
 white banner (standard_routing - Roman, _barbarian, _eastern: the cloth a routing unit carries): the cloth dyed in
