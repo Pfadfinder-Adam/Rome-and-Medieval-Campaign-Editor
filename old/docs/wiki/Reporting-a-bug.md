@@ -1,5 +1,8 @@
 # Reporting a bug
 
+> A new version is being written. Until it is out, reports about 0.35.7 and older are not answered. This page says how
+> the window works.
+
 When the game crashes, the tool shows an error, or something looks wrong, please send:
 
 1. **The logs**: in the tool, **Report a bug / Suggest** (the bar at the bottom, beside Tools). Write a few
@@ -10,7 +13,7 @@ When the game crashes, the tool shows an error, or something looks wrong, please
    the top of the window and on the report's first line, why the game stopped - the line the engine writes after
    a crash (a picture or model it could not find, a Script Error with its file and line), or that the game was
    closed in the usual way. On Windows the window also takes a picture of the editor's own window as it was
-   (nothing else of the screen) - **Leave the window's picture out** if you do not want it. The author's answer comes back to the editor (see *Answers to my reports* below). When the tool itself shows an error, it offers
+   (nothing else of the screen) - **Leave the window's picture out** if you do not want it. An answer of the author comes back to the editor (see *Answers to my reports* below). When the tool itself shows an error, it offers
    the same window. A long game log is cut to fit: its start (where the game reads the mod's files and says what it
    does not like), every error and warning line of the middle, and its end - a game log of several MB goes as
    about 100 KB. A big screenshot goes made smaller (a JPEG, at most 2560 pixels wide), so a few fit the 4 MB a
@@ -33,19 +36,17 @@ When the game crashes, the tool shows an error, or something looks wrong, please
 3. Which game and mod (Rome / REX / BI / Medieval II / M2EX, the mod's name) and the editor's version (in the
    window's title).
 
-Send them as a [GitHub issue](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/issues) or on
-Discord. With the logs the cause is usually found and fixed the same day: they name the file, the line and the
-game's own error.
+The logs name the file, the line and the game's own error: with them the cause of a crash is found much faster.
 
 Video: [how to send a bug report and a suggestion](https://youtu.be/7MbYR9ywNsI).
 
-Every report - bug or idea - arrives as its own numbered entry with its logs and is read (the search box on the Units & armies tab came from one of them):
+Every report - bug or idea - arrives as its own numbered entry with its logs:
 
 ![Reports and ideas sent from the editor](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/reports.png)
 
 ## Answers to my reports
 
-The author answers every report - a question ("which picture?"), "fixed in the next build", or why not. You see the
+The author can answer a report - a question ("which picture?"), or how it ended. You see the
 answer in the editor itself: the report window's second tab, **Answers to my reports**. It lists the reports you sent
 from this editor, each with its state (open / closed - fixed / closed - not planned) and the talk so far. The editor
 looks for new answers when it starts (at most every 3 hours), **Check now** looks at once, and the **Report a bug /

@@ -57,14 +57,14 @@ added to a building level reaches every level above). Check mod files lists anyt
    buttons, loading screen, logos, the flag on the campaign map and its 3D symbol, the battle banners, the
    flag on its towns, the captains' cards (the same window as the Art tab's **Faction emblem**).
 5. **Starting settlements**: **Towns on the map...** (under Capital) opens Maps - click the towns, **Done**
-   brings you back (nothing lost); **Capital on the map...** picks the capital with one click. A double click (or **Rename...**) changes the names players see of a region and its town. A new region painted on the [[Campaign map]] can be a starting town too.
+   brings you back (nothing lost); **Capital on the map...** picks the capital with one click. A double click (or **Rename...**) changes the names players see of a region and its town. A new region painted on the [Campaign map](Campaign-map.md) can be a starting town too.
 6. **Leader** (and the heir if you like): a first name and surname **from the faction's name list** - the
    game crashes on a name that has no text, so the tool only accepts listed names. The new faction copies the
    template's list, or has one of its own: **Name list...** (below).
    **Leader's title** / **heir's** (under the names): what the game calls them - empty at first, and left empty
    the template's (King, Prince) stay; write others if you like (Duke, Grand Prince...).
 7. **Victory** (under the leader): what the player must do to win - starts as the template's.
-   The other tabs if you want: garrisons, buildings, diplomacy (alliances and wars at the start), [[Faction art]].
+   The other tabs if you want: garrisons, buildings, diplomacy (alliances and wars at the start), [Faction art](Faction-art.md).
 8. **Preview changes**, then **Create faction**.
 9. Start a **new** campaign - old saves do not know the faction.
 
@@ -83,7 +83,7 @@ added to a building level reaches every level above). Check mod files lists anyt
   (`map_macedon.tga` -> `map_epirus.tga`, `ui/units/macedon/` -> `ui/units/epirus/`). Banner textures and
   the loading-screen logo, which the files name by path, are copied too (`standard_macedonia.tga` ->
   `standard_epirus.tga`) and the new faction's lines point at the copies. Pictures several factions share
-  (the rebels' and the routing banner) stay shared until you replace one in [[Faction art]].
+  (the rebels' and the routing banner) stay shared until you replace one in [Faction art](Faction-art.md).
 
 ## How the towns are handed over
 

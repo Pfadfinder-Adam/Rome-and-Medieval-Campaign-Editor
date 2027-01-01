@@ -7,8 +7,10 @@ It is open for development: you may keep improving it here. Send your changes as
 (see CONTRIBUTING.md in the root).
 
 To run it: Python 3 with tkinter, Pillow, numpy, moderngl and zstandard installed, then `python campaign_editor.py` in this
-folder. Tests: `python -m unittest discover tests`.
+folder. Tests: `python -m unittest discover -s tests`.
+
+The guide to this version: [docs/wiki/Home.md](docs/wiki/Home.md).
 
 The license in the root of this repository (PolyForm Noncommercial 1.0.0 with additional terms)
-covers this folder too. Read AGENTS.md in the
-root before you copy or port code from here.
+covers this folder too, except the scripts in `assets/addons` (MIT License, see the LICENSE file there).
+Read AGENTS.md in the root before you copy or port code from here.

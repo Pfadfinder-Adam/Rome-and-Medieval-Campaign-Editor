@@ -183,9 +183,8 @@ same **Apply changes** that creates it (brush touch-ups come after it is created
 
 ![Recolour: England's red and yellow to green and gold](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/recolour.png)
 
-- **From the colours of**: the colours the pictures carry now. For a faction cloned from a template it finds the
-  template by itself (its cards are copies of the template's); otherwise the faction's own. Click a colour to pick
-  another.
+- **now**: the colours the pictures carry now, found for each picture by itself (a copy of a template's picture or a
+  unit brought from another mod keeps its own). Click a colour only if it is wrong.
 - **to**: the faction's own primary and secondary colour from `descr_sm_factions.txt` (the Edit / New faction tab sets them),
   or any picked here.
 - A part counts as the faction's colour when it is coloured and its hue is near the old colour. Where the same

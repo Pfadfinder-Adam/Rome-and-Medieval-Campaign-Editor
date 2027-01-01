@@ -1,12 +1,15 @@
 # RTW & M2TW Campaign Editor
 
+> This guide describes the old editor, 0.35.7 (Python). A new version is being written. The old one gets no more fixes
+> from the author, and reports about it are not answered.
+
 A campaign editor for **Rome: Total War** (with Barbarian Invasion and Alexander, plain or modded, on REX or
 the original exe) and **Medieval II: Total War** (with Kingdoms, on M2EX or the original exe). It edits the
 game's or a mod's own data files, shows every change before writing it, keeps a backup and can undo it byte
 for byte.
 
 **Download:** the latest `RTW-M2TW-Campaign-Editor.exe` from
-[Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) (only from there - see [[Installing]]) ·
+[Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) (only from there - see [Installing](Installing.md)) ·
 **▶ Video:** [what the editor does, in a few minutes](https://www.youtube.com/watch?v=m1sCPg-Lzsw) ·
 **💬 Discord:** [questions, ideas, news](https://discord.gg/uqA9MEn4Z)
 
@@ -54,7 +57,7 @@ texture (vanilla-style uniforms), so a new faction's troops wear its own colour 
 Medieval II keeps its data packed: the editor offers to unpack it once, with the game's own unpacker. The engines
 REX / M2EX beside the game lift every limit: with them the editor knows no limits at all (no refusal, no warning -
 their setting lines are rewritten to fit); the original exes' limits apply only without them. Not every feature
-has been confirmed in the game yet - reports welcome.
+has been confirmed in the game yet: make a backup first.
 
 ## Made to be easy
 
@@ -73,31 +76,29 @@ and the formats for you:
 - **Set-up problems fixed with a yes.** Things that stop the game from starting are found when you load it
   and fixed only when you agree.
 
-Something confusing or hard to find? That counts as a bug too - tell us ([[Reporting a bug]]).
-
 **Made a mod with it?** Please say so where you share the mod and link to the editor - one line is enough:
 `Made with RMCE (Rome and Medieval Campaign Editor): https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor`
 Thank you!
 
 ## Start here
 
-1. [[Installing]] - where to put the exe, what it makes next to it.
-2. [[First steps]] - load a mod, pick a campaign, a separate mod folder.
-3. [[New faction]] - a new faction cloned from a template.
-4. [[Edit a faction]] - change a faction that is already in the game.
+1. [Installing](Installing.md) - where to put the exe, what it makes next to it.
+2. [First steps](First-steps.md) - load a mod, pick a campaign, a separate mod folder.
+3. [New faction](New-faction.md) - a new faction cloned from a template.
+4. [Edit a faction](Edit-a-faction.md) - change a faction that is already in the game.
 
 ## Guides
 
-- [[Campaign map]] - the map, towns and ports, characters, new armies, new regions.
-- [[Terrain editor]] - ground, rivers, fords and cliffs.
-- [[Bigger map x3]] - the campaign map made 3 x bigger, step by step.
-- [[Faction art]] - every picture of a faction, banners, the campaign-select map.
-- [[Characters and portraits]] - family tree, traits, portraits and the portrait library.
-- [[Units and buildings]] - the unit and building editors, battle models in 3D, unit voices, the roster, unit packs.
-- [[Move units and buildings between mods]] - bring units and building chains from another mod.
-- [[Campaign rules and Add-ons]] - every campaign setting in plain words; Sack Settlement and other add-ons; the Module builder for your own.
-- [[Backups and Restore]] - how nothing gets lost.
-- [[Reporting a bug]] - what to send when something goes wrong.
+- [Campaign map](Campaign-map.md) - the map, towns and ports, characters, new armies, new regions.
+- [Terrain editor](Terrain-editor.md) - ground, rivers, fords and cliffs.
+- [Bigger map x3](Bigger-map-x3.md) - the campaign map made 3 x bigger, step by step.
+- [Faction art](Faction-art.md) - every picture of a faction, banners, the campaign-select map.
+- [Characters and portraits](Characters-and-portraits.md) - family tree, traits, portraits and the portrait library.
+- [Units and buildings](Units-and-buildings.md) - the unit and building editors, battle models in 3D, unit voices, the roster, unit packs.
+- [Move units and buildings between mods](Move-units-and-buildings-between-mods.md) - bring units and building chains from another mod.
+- [Campaign rules and Add-ons](Campaign-rules-and-Add-ons.md) - every campaign setting in plain words; Sack Settlement and other add-ons; the Module builder for your own.
+- [Backups and Restore](Backups-and-Restore.md) - how nothing gets lost.
+- [Reporting a bug](Reporting-a-bug.md) - what to send when something goes wrong.
 
 ## Why a clone?
 
@@ -110,12 +111,12 @@ needs are copied under its own name (Epirus cloned from Macedon gets `standard_e
 ## What is where
 
 - [CHANGELOG](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/CHANGELOG.md) - what
-  changed in each version and what was tested in the game.
-- [[Every feature]] - everything the editor does, area by area.
-- [[Reference]] - how each window and button works, in full.
-- [[What it changes]] - the game files a new faction writes, and the command line.
-- [[FAQ and known limits]] - common questions and what does not work yet.
-- [[Screenshots and videos]] - what the editor looks like.
+  each version brings, in short.
+- [Every feature](Every-feature.md) - everything the editor does, area by area.
+- [Reference](Reference.md) - how each window and button works, in full.
+- [What it changes](What-it-changes.md) - the game files a new faction writes, and the command line.
+- [FAQ and known limits](FAQ-and-known-limits.md) - common questions and what does not work yet.
+- [Screenshots and videos](Screenshots-and-videos.md) - what the editor looks like.
 
 The editor is free. If it saves you time, a coffee on [Ko-fi](https://ko-fi.com/pfadfinder) or [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam)
 keeps new features coming.

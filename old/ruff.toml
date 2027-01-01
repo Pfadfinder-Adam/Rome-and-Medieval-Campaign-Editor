@@ -1,7 +1,7 @@
 # Ruff (docs.astral.sh/ruff) - the code check CI runs before the tests: only rules that point at real mistakes
 # (a name never defined or never used, a syntax error, a call the language does not have, a file left open - on
 # Windows an open file blocks the next write - and the likely bugs of flake8-bugbear), never style.
-# Run it locally: `pip install ruff`, then `ruff check` in the repository's folder.
+# Run it locally: `pip install ruff`, then `ruff check` in the folder `old`.
 target-version = "py38"
 
 [lint]

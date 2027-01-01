@@ -15,7 +15,7 @@ Every change waits until you press **Preview changes** (shows every file and lin
 
 ## Your own look and language
 
-**Tools > Edit the editor's look...** turns the windows into a layout you can change: a click picks a button, tick or
+**Tools > Layout board... > Edit in the windows instead** turns the windows into a layout you can change: a click picks a button, tick or
 label (a yellow frame); drag it with the left button before or after any other piece, in any bar of any window (in a
 bar of another part of the window a copy of it stands there - it does the same and greys out with it); its right
 click renames it, gives it a hover text, a width or its own colours, font and emoji, hides it or takes it back. The small bar beside it holds **Undo**,
@@ -23,7 +23,7 @@ click renames it, gives it a hover text, a width or its own colours, font and em
 one). The look is kept for every start in `CampaignEditor_look.json`; a piece whose words a new version of the editor
 changes simply goes back to its place.
 
-**Tools > Layout board...** does the same on one big canvas, with every page already laid out: each work of the
+The **Layout board** itself does the same on one big canvas, with every page already laid out: each work of the
 main window, the tabs of Maps and Factions and the Tools windows side by side (the editor opens each one in turn the
 first time and keeps their pictures; **Refresh all pages** takes them again, after you load a mod for example). The
 wheel zooms, the middle button moves the board. Drag a button, tick or label with the left button: it stays exactly

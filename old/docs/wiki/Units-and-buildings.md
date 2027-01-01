@@ -54,7 +54,7 @@ ammunition..., stat_cost's turns, price, upkeep..., every word of attributes - f
   men in every army and garrison, the mercenary pools, the rebels' lists and its cards (a backup first; Restore
   puts it back).
 - **Bring from another mod...** copies units or building chains from another mod of the same game, step by
-  step, with everything they need - see [[Move units and buildings between mods]].
+  step, with everything they need - see [Move units and buildings between mods](Move-units-and-buildings-between-mods.md).
 - **Where it can be built...** (a building) / **Where it is recruited...** (a unit): a window of its own - the
   regions whose land lets each level be built (from the goods and region tags its requirement asks for; NOWHERE in
   red), and every building level that recruits the unit, its pool in plain words, its requirement and a button that
@@ -168,7 +168,7 @@ Order** (Rome with REX, Medieval II with M2EX - Rules and scripts > Add-ons).
 ## Many towns at once
 
 A building level for many towns of any owner, or random garrisons under an upkeep limit: the Map's **Select**, a box, then a right
-click (or **Many towns at once...** on Edit faction's Buildings tab) - see [Campaign map: Select](Campaign-map#select-a-box-round-many-things-at-once).
+click (or **Many towns at once...** on Edit faction's Buildings tab) - see [Campaign map: Select](Campaign-map.md#select-a-box-round-many-things-at-once).
 
 **One temple per town**: the games take one temple chain (a name starting with `temple_`) per town - two in
 `descr_strat.txt` stop the game ("Settlement specified with multiple temple buildings"). The Buildings tab swaps the

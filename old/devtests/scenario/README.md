@@ -17,7 +17,7 @@ Medieval II. The exact resulting lines of the game files are checked, then Undo 
 
 From `old/`:
 
-    ..\.venv\Scripts\python.exe -m pytest ..\devtests\scenario -q -p no:cacheprovider
+    ..\.venv\Scripts\python.exe -m pytest devtests\scenario -q -p no:cacheprovider
 
 Takes about 15-25 minutes (each test copies ~60 MB of game data). `-k <name>` runs a part.
 

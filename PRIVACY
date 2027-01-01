@@ -1,7 +1,7 @@
 RMCE™ (Rome and Medieval Campaign Editor) - Privacy notice
 
-(The plain-language notice Article 13 of the GDPR asks for. Version 2026-10-31. It goes with the license (LICENSE), is
-shown in Tools > License and is linked from README and SECURITY.)
+(The plain-language notice Article 13 of the GDPR asks for. Version 2027-01-01. It goes with the license (LICENSE) and
+is linked from README and SECURITY.)
 
 WHO IS RESPONSIBLE
 Pfadfinder (Adam), the author of the editor, GitHub Pfadfinder-Adam. Contact: an issue on
@@ -17,16 +17,14 @@ WHAT LEAVES YOUR COMPUTER, WHEN, TO WHOM AND WHY
    Inc. (api.github.com) - it sees your IP address as any website does; nothing about you is sent with it. Why: to
    tell you a new version exists. Legal basis: legitimate interest (Art. 6(1)(f)). Off: Tools > Settings > New
    versions.
-2. The setup file of a new version. When: only after you press Update and agree. To whom: GitHub (the Releases
-   page). Why: to update. Legal basis: you ask for it (Art. 6(1)(b)). Off: do not press Update.
-3. A report. When: only when you press Send in Report a bug / Suggest (or Send the answer). What: your words, the
+2. A report. When: only when you press Send in Report a bug / Suggest (or Send the answer). What: your words, the
    contact you chose to give, the editor's version, your operating system's version, the game, the engine, the mod
    folder's name, the logs you left ticked and the pictures you picked - Show what is sent lists every line. To whom:
    the author's report service (a Cloudflare Worker), which files it in the author's PRIVATE repository on GitHub.
    Why: to answer you and fix the error. Legal basis: you ask for it and the author's legitimate interest in a
    working editor (Art. 6(1)(b) and (f)); a contact, a nick or a reply you add: your consent (Art. 6(1)(a)), which
    you may withdraw by asking to delete the report. Off: do not press Send; untick what you do not want to send.
-4. The random numbers of YOUR reports. When: on start (at most every 3 hours) and on Check now. To whom: the report
+3. The random numbers of YOUR reports. When: on start (at most every 3 hours) and on Check now. To whom: the report
    service. Why: to show you the author's answers. Legal basis: Art. 6(1)(b). Off: Tools > Settings > Reports.
 
 Before a report is sent the editor cuts out of the logs: your Windows user name (also inside paths), the computer's
@@ -40,11 +38,11 @@ decision of 10 July 2023), which covers the transfer to the USA (Art. 45 GDPR). 
 addresses and no copy of a report.
 
 HOW LONG
-A report is kept only while it is open. Within 24 hours after it is closed - fixed, answered or declined - your
+A report is kept only while it is open. 24 to 48 hours after it is closed - fixed, answered or declined - your
 words, your contact, the logs, the pictures and your replies are deleted, the issue and its files alike, and nothing
 of it stays in any history. Only a short note by the author remains: what the problem was and how it was closed,
-with the report's number, with nothing of yours in it, so the editor can still tell you how it ended. A report that
-waits for your answer is closed after 3 days without one and then deleted the same way. A nick you signed a report
+with the report's number, with nothing of yours in it, so the editor can still tell you how it ended.
+A report that waits too long for your answer may be closed and is then deleted the same way. A nick you signed a report
 with stays in CREDITS and the CHANGELOG until you ask otherwise. Permission records of contributors
 (nick, date, their words) are kept for as long as their contribution is in the editor.
 
@@ -59,7 +57,7 @@ The editor is not aimed at children under 16; a report from a child should be se
 
 NOTHING ELSE
 No account, no advertising, no analytics, no tracking, no cookies, no identifier of you, no data sold or shared
-beyond the above. The Probe (Tools > Probe) writes only to your own disk and leaves it only inside a report you send.
+beyond the above.
 The editor reads and writes only the game or mod folder you load and its own files beside the exe (SECURITY.md).
 
-Changes to this notice are announced in the CHANGELOG and shown by the editor together with the license.
+Changes to this notice are announced in the CHANGELOG.
