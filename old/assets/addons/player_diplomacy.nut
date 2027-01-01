@@ -1,3 +1,5 @@
+// Copyright (c) 2026-2027 Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+// SPDX-License-Identifier: MIT - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/old/assets/addons/LICENSE
 // ============================================================================
 // Player Diplomacy - AI factions stop attacking the player when it makes no
 // sense, for any mod on REX. Only the AI's attitude to the HUMAN player is

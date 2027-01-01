@@ -173,7 +173,7 @@ The same window is on Edit faction's Buildings tab (**Many towns at once...**). 
 left - filter them by owner, level, city / castle (Medieval II) or name, **Add all shown** - the chosen ones on the
 right, with **What happens** in each:
 
-![Garrisons for many towns](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/many_towns.png)
+![Garrisons for many towns](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/many_towns.png)
 
 - **A building**: pick the chain and level. A town that has the chain gets it raised (never lowered, unless you pick
   *set it to this level*). Left out, with the reason: a town too small for the level (`settlement_min`), a castle's

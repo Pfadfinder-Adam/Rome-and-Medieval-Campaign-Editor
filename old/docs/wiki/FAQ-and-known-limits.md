@@ -10,8 +10,8 @@
   limits at all.
 - **Should I make my own mod folder?** Yes - **New mod folder...** first: the game or the mod you build on stays
   clean. The editor asks once before it writes into a mod it did not make.
-- **Windows warns about the exe.** It is not signed yet (see [Code signing policy](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor#code-signing-policy)). Download it only from
-  [Releases](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/releases); Windows SmartScreen may ask once - *More info > Run anyway*. An antivirus (Avast...)
+- **Windows warns about the exe.** It is not signed yet. Download it only from
+  [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases); Windows SmartScreen may ask once - *More info > Run anyway*. An antivirus (Avast...)
   may hold a new version back for a while: one-exe Python programs are often flagged at first - let it finish or mark
   the exe safe.
 - **How do I go back?** **Undo this write** right after a write, or **Tools > Restore a backup** - every byte back.

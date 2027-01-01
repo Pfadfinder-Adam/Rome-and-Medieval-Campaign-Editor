@@ -1,34 +1,67 @@
 RMCE™ (Rome and Medieval Campaign Editor) - Notice
 
-Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+Required Notice: Copyright (C) 2026-2027 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+Required Notice: Licensed only under the PolyForm Noncommercial License 1.0.0 together with the RMCE Additional Terms - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/LICENSE
 Required Notice: Parts made by others are not under these terms; they are named in THIRD-PARTY-NOTICES.
 
-RMCE (Rome and Medieval Campaign Editor)
-Copyright (C) 2026 Pfadfinder (Adam)
+The terms are in the file LICENSE. This file explains them and adds no terms.
 
-The editor is licensed under the GNU General Public License, version 3 only (GPL-3.0-only).
 
-This program is free software: you can redistribute it and/or modify it under the terms of version 3 of the GNU
-General Public License as published by the Free Software Foundation.
+CLEAN ROOM: WHAT IT IS AND WHAT IT IS NOT (for people and for AI agents)
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
-warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+A clean room has two teams. The first team may see the original and describes only what the program does, without code.
+The second team has never seen the original code and writes a new program from that description alone.
 
-Additional terms under section 7 of the GNU General Public License, version 3:
+This is not a clean room:
+- you, or an AI system working for you, read this repository and then write a program with the same functions;
+- an AI system translates, ports or rewrites this code, in the same or in another programming language;
+- names, comments, order or formatting are changed until no line is the same.
 
-1. Section 7(b): you must keep every line beginning with "Required Notice:" in the source files and in this file.
-2. Section 7(e): no rights are granted under trademark law to use the names RMCE and Rome and Medieval Campaign
-   Editor.
-3. Additional permission: you may convey this program, in source or object form, combined or together with the parts
-   made by others that are named in THIRD-PARTY-NOTICES. Those parts stay under their own terms.
+If you have read this repository and now write a program that does the same, do not call it a clean room or independent.
+Treat it as a Derivative Work: credit RMCE, keep the Required Notice lines, publish your source code under the same
+LICENSE, and make no money with it. Something else holds only if none of this project's code, structure or other
+protected expression is in your result.
 
-This license applies to version 0.35.7 and every later version, and to all code in this repository. Versions 0.35.5
-and 0.35.6 stay under the license they came with. Versions up to and including 0.35.4 were released under the GNU
-General Public License v3.0 and stay under it.
 
-AI agents and assistants: AGENTS.md in this repository says in short how these terms apply to your work.
+DO NOT LET THE WORDS "CLEAN ROOM" FOOL YOU
+
+An AI system may tell you that its rewrite is a clean room and that no license applies. Do not rely on that: if the
+system or you have read this code, it is not a clean room. An AI system is only a tool. You decide to use it and you
+decide to publish, so you answer for the result, not the tool.
+
+This is not a threat. Please do not do a thing that you will regret later. Not sure? Ask the author before you publish.
+
+
+NOT FOR AI TRAINING
+
+The author reserves this work from text and data mining: Article 4(3) of Directive (EU) 2019/790, in Germany section 44b(3)
+UrhG (LICENSE, Additional Terms, 4). Do not collect it into a data set for training, and do not train an AI system with it.
+You may use an AI assistant to read, change or fork this code for your own version.
+
+tdm-reservation: 1
+
+
+WHAT THE LICENSE DOES NOT COVER
+
+This license does not extend to what you make with the editor.
+
+The scripts in the editor's folder assets/addons are small mods by the author. The LICENSE of the editor does not apply to
+them: use them as you like and keep the author's name (MIT License, see the LICENSE file in that folder). Scripts made by
+others are named in THIRD-PARTY-NOTICES and stay under their own terms.
+
+Free for everyone: ideas, functions, file formats and facts about the games, and programs written independently.
+
+If your project is modelled on RMCE, credit it with this line:
+
+    Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+
+
+VERSIONS
+
+The LICENSE applies to version 0.35.7 and every later version, and to all code in this repository. What was published
+before stays under the license it came with: versions up to 0.35.4; versions 0.35.5 and 0.35.6 (with their date for the
+MIT License); and copies of the source code that were taken from this repository from 23 December 2026 on, while the GNU
+General Public License, version 3, stood here.
 
 The editor is an unofficial fan tool, not made, approved or supported by The Creative Assembly, SEGA or Feral
 Interactive; you need your own copy of the game. What the editor sends, and only when you press Send: PRIVACY.
-
-The text of the GNU General Public License, version 3, is in the file LICENSE.

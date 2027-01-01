@@ -14,13 +14,15 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
 ## Pull requests
 
 1. Keep one change per pull request, and say in a few words what it does and why.
-2. Run the tests before you send it: `cd rust` and `cargo test --workspace`.
+2. Run the tests before you send it: in the folder `old`, `python -m unittest discover -s tests`.
 3. The author reads every pull request. A change that is taken is added to the project by the author and comes out
    with the next update of this repository. The pull request is then closed with a thank-you: this is not a
    rejection.
 4. Your nick goes into [CREDITS.md](CREDITS.md). Tell us in the pull request if you want another name, or none.
-5. By sending a pull request you agree that your change is published under the license of RMCE (GPL-3.0-only with
-   the additional terms in [NOTICE](NOTICE)).
+5. By sending a pull request you confirm that the change is your own work or that you may pass it on, and you agree that
+   it is published under the license of RMCE ([LICENSE](LICENSE)). You also allow the author of RMCE to publish it, as
+   part of RMCE, under other license terms, now or later. You keep your copyright. Do not send code that is under the
+   GPL or another license that does not fit: say where code comes from if it is not yours.
 
 ## The old editor in Python (`old/`)
 
@@ -29,8 +31,7 @@ here. Send your changes as pull requests to this repository, the same way as abo
 
 ## Forks
 
-You may change RMCE and share or sell your own version. The GPL asks three things of it: its complete source code is
-open under the same GPL, the `Required Notice:` lines stay, and it says that it was changed. Give it a name of its
-own: the names RMCE and Rome and Medieval Campaign Editor are not licensed (NOTICE).
-A fix or an idea that helps everyone is welcome back here as a pull request. The author's own releases are only on
-this repository's Releases page.
+You may change RMCE and share your own version for noncommercial purposes. Its complete source code must be open under
+the same license, the `Required Notice:` lines stay, and it says that it is based on RMCE and was changed. Give it a
+name of its own. A fix or an idea that helps everyone is welcome back here as a pull request. The author's own releases
+are only on this repository's Releases page.

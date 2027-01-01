@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
+# License: PolyForm Noncommercial 1.0.0 with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Builds the editor's one-file exe with Nuitka: the Python code is compiled to C and then to machine code, so the exe
 holds no .py or .pyc files to unpack and decompile (PyInstaller, used before, packed the bytecode as it is). Docstrings
 are left out too (--python-flag=no_docstrings; the editor never reads them). The files the editor reads lie at the
@@ -45,7 +45,7 @@ def main():
                 "--company-name=Pfadfinder", "--product-name=RMCE (Rome and Medieval Campaign Editor)",
                 "--file-description=RMCE (Rome and Medieval Campaign Editor)",
                 "--product-version=%s" % version(), "--file-version=%s" % version(),
-                "--copyright=Copyright (C) 2026 Pfadfinder (Adam). GPL-3.0-only."]
+                "--copyright=Copyright (C) 2026 Pfadfinder (Adam). Free for noncommercial use, see LICENSE."]
     cmd.append("campaign_editor.py")
     print(" ".join(cmd), flush=True)
     return subprocess.call(cmd)

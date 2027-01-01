@@ -1,3 +1,5 @@
+// Copyright (c) 2026-2027 Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+// SPDX-License-Identifier: MIT - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/old/assets/addons/LICENSE
 // ============================================================================
 // Raze Settlement - a 4th option on the capture scroll, for any mod on M2EX
 // (Medieval II: Total War). The Medieval II brother of Sack Settlement (REX):
