@@ -31,7 +31,7 @@ yes moves them, nothing lost). An older version's `RTW-M2TW-Campaign-Editor-file
 
 ## Going back to an older version
 
-Something wrong with a new version? The last versions stay on the
+Something wrong with a new version? 0.35.5 and 0.35.6 are on the
 [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) page: download the one you
 want and put its exe in place of the new one. Nothing else needs to change:
 
@@ -44,11 +44,9 @@ want and put its exe in place of the new one. Nothing else needs to change:
 - **add-ons and Module builder modules** a newer version made stay in the game; this version shows what it can
   read of them.
 
-Then send a report (**Report a bug**) saying what went wrong with the new one, so it can be fixed.
-
 ## The browser or Windows warns about the exe
 
-The exe is not signed yet (a free certificate from the SignPath Foundation has been applied for), so the
+The exe is not signed yet, so the
 browser and Windows SmartScreen may warn about it:
 
 - the browser: **Keep**;

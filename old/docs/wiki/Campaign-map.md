@@ -125,7 +125,7 @@ them. On the map: red = goes, yellow = takes land; pick a row (or click a red re
 neighbours that could take its land green - click one to give it the land. The same refusals as above (a faction's
 last towns counted together). One write, one backup: **Undo this write** puts all of them back.
 
-**Merge regions** (the switch on the map's bar - for a map with more regions than you want): only the regions'
+**Map tools > Merge regions** (on the map's bar - for a map with more regions than you want): only the regions'
 borders and the town names are drawn meanwhile. Click the region that **stays** (yellow), then its neighbour that
 **goes** (red) - a click on a third region makes that one the red, a click on a picked one drops it, **Clear** starts
 again - and **Merge them** under the map: the red region's town and region go from every file as above and all its
@@ -215,7 +215,7 @@ Preview / Apply, backed up like every change.
 
 ## New regions
 
-Tick **Regions**: every region in its own colour.
+Tick **Edit regions**: every region in its own colour.
 
 1. **New region...**: names, builder, rebels, region tags (hidden resources - picked from the mod's own under the arrow beside the box, a click adds or takes one out, or typed), triumph, farming, owner,
    settlement level. The tool picks an unused colour.
@@ -329,11 +329,11 @@ removes it). Towns the mod's own campaign script renames are shown grey and are 
 
 **Map tools > Bigger map (x3)...** (on the map's bar, beside the zoom) turns every tile into a 3 x 3 block (both games), in five
 steps you look over one by one; towns, armies, resources, the coast, heights, rivers, the map's pictures and the
-campaign's scripts follow. The window, its steps and values, and what each file becomes: [[Bigger map x3]].
+campaign's scripts follow. The window, its steps and values, and what each file becomes: [Bigger map x3](Bigger-map-x3.md).
 
 **Map tools > Map from zero...** puts a small new map in the campaign's place - an island, a region with its town,
 a port and a resource, a faction and the rebels, or as many regions and factions as you ask - to grow yourself
-(a backup first; Restore puts the old map back). More in [[Reference]].
+(a backup first; Restore puts the old map back). More in [Reference](Reference.md).
 
 The map's real size is shown under the map, bottom left.
 

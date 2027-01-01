@@ -5,7 +5,7 @@
 ![Campaign rules](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/campaign_rules.png)
 
 > **Experimental** (a red line at the top of the window): try it at your own risk - a backup is made first and Restore
-> undoes it. If you tried it, please send a report (Report a bug / Suggest).
+> undoes it.
 
 Every value of the campaign's settings files, by group, each with a plain explanation:
 
@@ -80,7 +80,7 @@ in** removes them all with one press.
 ![Module builder](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/module_builder.png)
 
 > **Experimental** (a red line at the top of the window): try it at your own risk - a backup is made first and Restore
-> undoes it. If you tried it, please send a report (Report a bug / Suggest).
+> undoes it.
 
 **Look: Blocks (like Scratch)** (the first look) shows the module as blocks that fit into each other: on the left the
 kinds of blocks in coloured groups - events (yellow, WHEN), control (orange: FOR EACH, IF ... ELSE), conditions
@@ -323,7 +323,7 @@ picture (stretched, kept in shape or filling its box) or the whole page's, and s
 box on the page and, on an `.sd.xml` sheet, the size the game shows it at); **Back to the page as it is in the files**
 undoes it. **Apply changes** writes the mod's own copy of the page, its click mask and the sheet's twin follow.
 
-The idea and the first map of the file's format come from Wholesome Queen's *RTW Sprite & HUD Studio*.
+The idea and the first map of the file's format come from Warrior Queen's *RTW Sprite & HUD Studio*.
 
 ### Campaign HUD
 

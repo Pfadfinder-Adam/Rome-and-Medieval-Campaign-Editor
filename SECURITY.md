@@ -2,25 +2,25 @@
 
 ## Supported Versions
 
-The editor is being rewritten. Until the new version is out, 0.35.6 and older versions get no fixes for ordinary bugs.
+The editor is being rewritten. Until the new version is out, 0.35.7 and older versions get no fixes for ordinary bugs.
 A security problem you may still report at any time (below).
 
 ## Where to get it
 
 **Only download the editor from this repository's [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) page** (or a link the author posted or approved). Never take the exe - or a "fixed" / "patched" copy of it - from another site, a file-sharing link or someone in a chat, and don't pass it on that way: a copy from elsewhere can be changed to harm your PC. Share the link to the Releases page instead.
 
-The same goes for unit packs, plugins and mods: take them from their authors' own pages, and let the
+The same goes for unit packs, add-ons and mods: take them from their authors' own pages, and let the
 editor's Preview show what a pack would write before you apply it.
 
 ## What the tool does on your PC
 
 Rome and Medieval Campaign Editor only reads and writes the game or mod folder you load, plus its own files
 in its folder next to the exe, `CampaignEditor` (`CampaignEditor_settings.json`, `CampaignEditor_logs` with the log and the saved sessions,
-`CampaignEditor_plugins` with plugins you added; `CampaignEditor_look.json`, `CampaignEditor_lang` and
+`CampaignEditor_addons` with add-ons you added; `CampaignEditor_look.json`, `CampaignEditor_lang` and
 `CampaignEditor_interface` once you change the window's look, add a language or keep your own interface pictures) and files you pick in a save
 dialog. Started outside the game's folder, it offers (with a question) to copy itself into the game folder you pick,
 with its settings, and to make a desktop shortcut (Windows) - nothing of that without a yes. The code enforces it: every write to the game goes through one guard that refuses a path outside the mod's
-or the game's folder (a `../`, another drive, a link that leads out - whatever a pack, plugin zip or backup names),
+or the game's folder (a `../`, another drive, a link that leads out - whatever a pack, add-on zip or backup names),
 before anything is written, and logs it. Every write is shown first and backed up (`CampaignEditor_backups`), and
 Restore undoes it (a backup that names files outside is refused too). It needs no internet connection; it sends
 something only when you press **Send** in **Report a bug / Suggest** (below), and - once it has sent a report -
@@ -42,13 +42,15 @@ release build).
   report is credited in the CHANGELOG, unless you ask not to be named.
 - If it is declined, you get the reason.
 
-For ordinary bugs and crashes, press **Report a bug / Suggest** in the tool, or open an issue and attach the logs
-(**Tools -> Save logs (zip)**) and a video or screenshot.
+For ordinary bugs and crashes, press **Report a bug / Suggest** in the tool. Until the new version is out, reports
+about 0.35.7 and older are not answered.
 
 ## What a report sends
 
+The full privacy notice: [PRIVACY](PRIVACY).
+
 **Report a bug / Suggest** sends only what its window lists, and only after you press Send: the words you wrote, the
-contact you gave (optional), the editor's version, Windows' version, the game, the engine and the mod folder's name,
+contact you gave (optional), the editor's version, your system's version, the game, the engine and the mod folder's name,
 the logs you left ticked and the pictures you picked. Before that the logs lose your Windows user name (also in
 folder paths), the computer's name, e-mail addresses, Steam IDs, Windows SIDs, IP addresses, the player's name of
 REX's crash report and the words you add; **Show what is sent** shows every line. The report goes over HTTPS to a

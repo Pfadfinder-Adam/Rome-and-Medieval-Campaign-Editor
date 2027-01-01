@@ -26,7 +26,7 @@ The rebels are never playable and have no capital, leader or heir.
   change; Rome: the whole leader's / heir's label (`expanded_bi.txt`). A mod whose texts are only in a
   `.strings.bin` is told so in Preview.
 - **Name list...**: the faction's men's names, surnames and women's names, typed in three steps (see
-  [[New faction]]). Names its characters and family already carry stay in the list (Preview says which) - the
+  [New faction](New-faction.md)). Names its characters and family already carry stay in the list (Preview says which) - the
   game crashes on a name that is in no list.
 
 ## Units & armies
@@ -54,7 +54,7 @@ bailey, a village city none). Only the kind's own buildings are offered afterwar
 
 ## Other tabs
 
-- **Map**: drag the faction's characters, see [[Campaign map]].
+- **Map**: drag the faction's characters, see [Campaign map](Campaign-map.md).
 - **Diplomacy**: per faction the **Status at the start** (neutral, **alliance** or **war** on the first turn, both
   games) and the AI feeling both ways (Rome: a number, lower is better, `600 (enemies)`; Medieval II: -1.0 to 1.0).
   A status pulls the feelings along; hover a column's **?**.
@@ -64,11 +64,11 @@ bailey, a village city none). Only the kind's own buildings are offered afterwar
   faction without them, or naming a region that does not exist, can crash the game. The list of regions or
   factions takes many at once: drag over the rows, Shift-click a run, **Tick all shown** (with Find), **tick a whole
   group** (every region a faction holds), or **On the map...** - click towns there, their regions turn yellow.
-- **Art**: see [[Faction art]].
-- **Models**: who is shown by which figure on the campaign map, their textures, 3D - see [[Faction art]].
+- **Art**: see [Faction art](Faction-art.md).
+- **Models**: who is shown by which figure on the campaign map, their textures, 3D - see [Faction art](Faction-art.md).
 - **Roster**: give or take units and building levels; **By buildings**: a building's levels and their units -
-  click a unit to add it to a level and every level above - see [[Units and buildings]].
-- **Family**: characters, traits, the family tree - see [[Characters and portraits]].
+  click a unit to add it to a level and every level above - see [Units and buildings](Units-and-buildings.md).
+- **Family**: characters, traits, the family tree - see [Characters and portraits](Characters-and-portraits.md).
 
 **Preview changes**, then **Apply changes**. One Apply writes every tab at once, with a backup. Picking
 another faction with changes not written asks: apply them, drop them, or stay. **New faction** and **Edit faction**

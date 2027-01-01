@@ -4,8 +4,8 @@ Every bit of help counts. Thank you for making RMCE (Rome and Medieval Campaign 
 
 ## Ways to help
 
-- **Report a bug**: press **Report** in the editor (the window *Report a Bug / Suggest*). It sends the logs in one click, and the answer
-  comes back in the editor. Please do not open an issue for a bug: the report reaches the author faster.
+- **Report a bug**: press **Report a bug / Suggest** in the editor. It sends the logs in one click. Please do not open an
+  issue for a bug. A new version is being written: until it is out, reports about 0.35.7 and older are not answered.
 - **Suggest an idea**: the same window, or the Discord server.
 - **Check a translation**: the Russian, Spanish, German and Turkish texts are machine drafts. If you speak one of
   these languages, tell us what reads wrong.

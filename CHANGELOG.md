@@ -2,11 +2,12 @@
 
 What each version brings, in short.
 
-## 0.35.7 - 2026-12-22
+## 0.35.7 - 2026-12-22 (source code only, no download)
 
 - Privacy: in 0.35.6 and earlier a sent report named the mod's folder even when it held a word from "Hide also these words". Fixed.
 - Seven fixes from players' reports: bringing factions and buildings, new factions, guild buildings, game texts on a non-English Steam.
 - License: PolyForm Noncommercial 1.0.0 with additional terms, from this version on.
+- The privacy notice corrected: a closed report is deleted after 24 to 48 hours.
 
 ## 0.35.6 - 2026-12-12
 

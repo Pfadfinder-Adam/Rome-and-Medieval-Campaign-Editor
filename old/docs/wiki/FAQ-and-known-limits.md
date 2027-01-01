@@ -3,8 +3,8 @@
 ## FAQ
 
 - **Does it work with my mod?** Very likely: it reads the mod's own files and assumes nothing about them (tested on
-  the plain games and on testers' mods such as HLR and Kirsi's Bigger Map). Load it, press **Check mod files** - if
-  something is off, **Report a bug / Suggest** sends the logs.
+  the plain games and on testers' mods such as HLR and Kirsi's Bigger Map). Load it, press **Check mod files** - it
+  says what the game would stumble on.
 - **Do I need REX / M2EX?** No, but they are best: without them the original exes' limits apply (21 factions in Rome,
   200 regions...) and some things need them (wastelands, add-ons, your own modules). With them the editor knows no
   limits at all.
@@ -15,7 +15,7 @@
   may hold a new version back for a while: one-exe Python programs are often flagged at first - let it finish or mark
   the exe safe.
 - **How do I go back?** **Undo this write** right after a write, or **Tools > Restore a backup** - every byte back.
-- **Is it tested?** Tested on the plain games - Rome: Total War (with REX), Barbarian Invasion, Medieval II: Total War (with M2EX) - and on testers' mods (Barbarian Empires REX Ultimate Edition / HLR, Kirsi's Bigger Map and others). It reads a mod's own files and assumes nothing about their contents, so other mods of these games should work too. Reports are welcome.
+- **Is it tested?** Tested on the plain games - Rome: Total War (with REX), Barbarian Invasion, Medieval II: Total War (with M2EX) - and on testers' mods (Barbarian Empires REX Ultimate Edition / HLR, Kirsi's Bigger Map and others). It reads a mod's own files and assumes nothing about their contents, so other mods of these games should work too.
 
 ## Which games and exes
 
@@ -36,8 +36,8 @@ with the game's own unpacker.
 - **Strings.** Copied strings keep the template's text apart from the names ("the wicked Seleucids..."). Edit them in `data/text` if you care.
 - **Character names.** A leader, heir or family member takes names from the faction's name list (the game crashes on a name without a string); a faction's own names go in with **Name list...**.
 - **Army size.** An army, garrison or fleet holds 20 units with the original exes, 40 with REX / M2EX. Medieval II (with M2EX) keeps them with Options > Game Settings > Army Size = 40 units; Rome (with REX) kept 20 in a game test so far. **Check mod files** says which stacks are over 20.
-- **In the game.** Not every feature has been confirmed in the game yet - reports welcome.
+- **In the game.** Not every feature has been confirmed in the game yet: make a backup first.
 - **A mod that holds only the files it changes** (REX `-mod:` and Medieval II `mods/<name>` leave the rest to the game's `data`) loads as the game reads it: every file the mod lacks comes from the game's `data`. A change to such a file goes into the mod as its own copy - the game's files are never written - and Restore takes the copy away. Medieval II: the game's own `data` must be unpacked first (load it once - the editor offers to unpack it). The engines' own `descr_ex.txt` / `descr_caps_ex.txt` are read from the mod alone, as REX / M2EX read them.
-- **Medieval II: Kingdoms campaigns** (Americas, Britannia, Crusades, Teutonic) are checked only on made-up copies so far - reports from them welcome.
+- **Medieval II: Kingdoms campaigns** (Americas, Britannia, Crusades, Teutonic) are checked only on made-up copies so far.
 - **The bigger map (x3)** is new ground for the game's AI (pathfinding, slower turns) - try it in the game before a long campaign.
 - **Other campaigns.** One campaign is edited per run. Run again for another campaign; the faction files see the faction already exists and refuse, so add those campaigns by hand for now.
