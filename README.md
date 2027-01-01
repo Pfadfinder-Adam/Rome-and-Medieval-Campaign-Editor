@@ -1,131 +1,112 @@
-> [!CAUTION]
-> **Version 0.35.7 is not supported right now.**
->
-> The whole program is being rewritten. Until the new version is out, 0.35.7 gets no further fixes and its bug reports are
-> not answered. You can still use it at your own risk: make a backup of your mod first.
-
 # <img src="assets/icon_256.png" width="64" alt="" align="top"> RMCE™ (Rome and Medieval Campaign Editor)
 
-**A campaign editor and mod tool for Rome: Total War (RTW, with REX) and Medieval II: Total War (M2TW, Medieval 2,
-with M2EX).** Factions, the map, towns, armies, characters, units, buildings, diplomacy, texts and pictures - all in one
-window, no digging through files. Every change is shown before it is written, and a backup lets you go back. Free.
+**Make your own campaign for Rome: Total War and Medieval II: Total War in one window.** Change factions, the map, towns,
+armies, characters, units and buildings without digging through text files. The editor shows every change before it
+writes it, and a backup brings the old files back. It is free.
 
-It edits the files modders know - `descr_strat.txt`, `descr_sm_factions.txt`, `export_descr_unit.txt` (EDU),
-`export_descr_buildings.txt` (EDB), `descr_regions.txt`, `map_regions.tga`, `campaign_script.txt` - and keeps them tied
-together.
+It works with the files that modders know, such as `descr_strat.txt`, `export_descr_unit.txt`, `export_descr_buildings.txt`,
+`descr_regions.txt` and `campaign_script.txt`, and keeps them in step with each other.
 
 [![Guide](https://img.shields.io/badge/Guide-Wiki-2b6cb0?style=for-the-badge)](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki)
-[![Open reports](https://rtw-m2tw-campaign-editor-reports.rmce.workers.dev/badge?kind=open)](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki/Reporting-a-bug)
-[![Reports fixed](https://rtw-m2tw-campaign-editor-reports.rmce.workers.dev/badge?kind=fixed)](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki/Reporting-a-bug)
 [![Discord](https://img.shields.io/badge/Discord-join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/uqA9MEn4Z)
-[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/pfadfinder)
 
-[![RMCE - video overview](https://img.youtube.com/vi/m1sCPg-Lzsw/hqdefault.jpg)](https://www.youtube.com/watch?v=m1sCPg-Lzsw)
+> [!NOTE]
+> **A new version is being written.** Until it is out, 0.35.6 stays the latest release. It gets no more fixes, and reports
+> about it are not answered. You can still use it: make a backup of your mod first.
 
-## 🚀 Get started
-
-1. **Get** the editor from this repository's **Releases** (on the right of this page) - only from there, never a copy
-   from another site or a chat. The editor is free and open source ([GPL-3.0](LICENSE)).
-2. **Start it** and pick the game or the mod you build on.
-3. **Change something**, press **Preview**, then **Apply**. Didn't like it? **Undo** or **Restore**.
-
-Windows may warn about the exe because it is not signed yet: *More info > Run anyway*.
-
-## 🧩 Works with
-
-| Game | Original exe | With the engine |
-|---|---|---|
-| **Rome: Total War** (Gold / Steam), **Barbarian Invasion**, **Alexander** | works, the game's own limits apply | **REX** |
-| **Medieval II: Total War** and Kingdoms | works, the game's own limits apply | **M2EX** |
-
-Any mod of these games loads - a big one like HLR or a small one that only changes a few files.
-
-## 🧰 What you can do
+## What you can do
 
 | Area | What you do there |
 |---|---|
-| **Factions** | make a new one or duplicate one; names, colours, money, towns, leader and heir, garrisons, diplomacy, victory |
-| **Campaign map** | move towns, armies and fleets; paint regions, terrain, climates, rivers and heights; make the map 3 x bigger; see it in 3D |
-| **Units and buildings** | every line as a field; models in 3D; bring them from another mod |
-| **Characters** | traits, retinue, ages, names, the family tree, portraits |
-| **Pictures** | every picture of a faction replaced or recoloured, emblem and banners made |
-| **Rules and scripts** | every campaign setting with its meaning; ready Plugins; your own scripts made of blocks |
-| **Safety** | your own mod folder, preview, backups with Restore, Undo / Redo, Check mod files |
+| **Factions** | make a new one or change one: names, colours, money, towns, leader and heir, diplomacy, victory conditions |
+| **Campaign map** | move towns, armies and fleets; paint regions, terrain, climates, rivers and heights; make the map 3 times bigger; see it in 3D |
+| **Units and buildings** | change them or make new ones, see the models in 3D, bring them from another mod |
+| **Characters** | traits, retinue, ages, names, portraits, the family tree |
+| **Pictures** | recolour or replace a faction's pictures, make its emblem and banners |
+| **Rules and scripts** | campaign settings in plain words, ready add-ons, your own scripts built from blocks |
+| **Safety** | a mod folder of your own, a preview, backups, Undo and Redo, a check of the mod's files |
 
-## 🛠 Source code
+## Videos
 
-This repository holds the editor's full source code.
-
-| Folder | What is in it |
+| Topic | Video |
 |---|---|
-| `rust/` | the editor's core: reading, checking and writing the games' files |
-| `window/` | the editor's window |
-| `assets/` | icons, sounds, themes, UI languages, built-in Plugins |
-| `tests/` | test data and expected results |
-| `docs/` | the guide (wiki) and pictures |
-| `old/` | the old editor in Python (0.35.7): you may keep developing it here |
+| **First steps** | *soon* |
+| **Map editing** | *soon* |
+| **Factions** | *soon* |
+| **Units and buildings** | *soon* |
+| **Characters** | *soon* |
+| **Pictures** | *soon* |
+| **Rules and scripts** | *soon* |
 
-Every bit of help counts: a bug report, an idea, a translation check, a fix. Don't be shy - let's make RMCE better
-together. Want to help with a fix or a feature? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
-Using RMCE's code or its way of working in your own project? Read [AGENTS.md](AGENTS.md): it says which lines to keep.
+## Get started
 
-## ⚠️ Something went wrong?
+1. **Download** the editor from [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases),
+   for Windows or Linux. Take it only from there, never a copy from another site or a chat.
+2. **Put it into the game's folder**, start it and load the game or your mod.
+3. **Change something**, press **Preview changes**, then **Apply changes**. Not what you wanted? Press **Undo this write**.
 
-Press **Report** in the editor (the window *Report a Bug / Suggest*). It sends the logs in one click - no account, your names cut out
-first - and the answer comes back right in the editor. Please add a screenshot or a short video.
+Windows may warn about the program because it is not signed yet: *More info > Run anyway*. On a Mac it runs with Wine.
+The [guide](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki) leads you through the first steps.
 
-## 🔗 Links
+## Works with
 
-| | |
+| Game | Engine without the game's limits |
 |---|---|
-| 📖 [Guide](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/wiki) | installing, first steps, FAQ, reporting a bug |
-| 📝 [Changelog](CHANGELOG.md) | what changed in each version |
-| 🙏 [Credits](CREDITS.md) | the testers and everyone who helped |
-| 💬 [Discord](https://discord.gg/uqA9MEn4Z) | questions, ideas, news |
-| ▶ [YouTube](https://www.youtube.com/channel/UC8j5rv6mTmtvRR8u7NmaCvQ) | videos, each checked in the game |
-| 🔒 [Security](SECURITY.md) | report a security problem privately |
-| ☕ [Ko-fi](https://ko-fi.com/pfadfinder) · [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam) | support the work |
+| **Rome: Total War**, **Barbarian Invasion**, **Alexander** | **REX** |
+| **Medieval II: Total War** and its Kingdoms campaigns | **M2EX** |
 
-## ☕ Why support it
+It also works with the original games; then their own limits apply. Mods of these games load too, from a big one to one
+that changes only a few files.
 
-I'm building a tool that finally lets us improve the games of our childhood ourselves - without digging through files
-every time, without the fear of breaking something, and without everything falling apart because we forgot one step.
-The editor is free and stays free. It is built with the help of AI, which costs money every month; if the tool saves
-you time, a coffee on [Ko-fi](https://ko-fi.com/pfadfinder) or [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam)
-keeps new features coming. Thank you!
+## Questions, bugs and ideas
 
-## 🤝 Made a mod with it?
+Ask on [Discord](https://discord.gg/uqA9MEn4Z). The editor also has a button, **Report a bug / Suggest**: it sends the logs
+with your words, cuts your names out of them first and needs no account.
 
-Please mention the editor in your mod's description and add a link to this page, so other modders can find it too:
+## Source code and help
+
+The folder [`old/`](old/README.md) holds the source code of the current editor, written in Python. You may read it, change
+it and send improvements: [CONTRIBUTING.md](CONTRIBUTING.md) says how. You do not need to write code to help: a report,
+an idea or a better translation counts as much. Everyone who helped is named in [CREDITS.md](CREDITS.md).
+
+Want to use the code in your own project? Read [NOTICE](NOTICE) first. Instructions for AI systems are in
+[AGENTS.md](AGENTS.md).
+
+## Made a mod with it?
+
+Please mention the editor in your mod's description, so that other modders find it too:
 
 ```
 Made with RMCE (Rome and Medieval Campaign Editor): https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor
 ```
 
+## Support the work
+
+The editor is free and stays free. It is built with the help of AI, which costs money every month. If it saves you time, a
+coffee on [Ko-fi](https://ko-fi.com/pfadfinder) or [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam) helps.
+Thank you!
+
 ## Privacy
 
-The editor sends nothing over the network unless you press **Send** in *Report a Bug / Suggest* (then only what that
-window shows). It asks for the author's answers to your reports (by report number only) and asks GitHub for the
-number of the newest release; both can be turned off in Settings. Details: [PRIVACY](PRIVACY), [SECURITY.md](SECURITY.md).
+The editor sends nothing about you unless you press **Send** in the report window. It asks GitHub for the number of the
+newest release and looks for answers to your reports; you can switch both off in Settings. Details: [PRIVACY](PRIVACY) and
+[SECURITY.md](SECURITY.md).
 
 ## License
 
-Copyright (C) 2026 Pfadfinder (Adam) - [Pfadfinder-Adam](https://github.com/Pfadfinder-Adam), the author of
+Copyright (C) 2026-2027 Pfadfinder (Adam) - [Pfadfinder-Adam](https://github.com/Pfadfinder-Adam), the author of
 RMCE (Rome and Medieval Campaign Editor).
 
-All code in this repository, `old/` included, is open source under the
-[GNU General Public License, version 3](https://www.gnu.org/licenses/gpl-3.0.html) (GPL-3.0-only). You may use, read,
-change, share and sell it. If you share your own version, give its complete source code under the same GPL and keep the
-Required Notice lines of [NOTICE](NOTICE). The names RMCE and Rome and Medieval Campaign Editor are not licensed:
-give your version its own name.
+RMCE is licensed under the [PolyForm Noncommercial License 1.0.0 with Additional Terms](LICENSE). In short:
 
-If your project is built on RMCE's code or modelled on its behaviour, please credit it with this line:
+- You may use, read, change and share it for any noncommercial purpose.
+- If you share a changed version, or a work built on its code, publish its complete source code under the same terms.
+- A port or rewrite of its code in another programming language counts as a work built on it, also when an AI made it.
+- Keep the Required Notice lines, say what you changed, and give your version its own name.
+- Do not use it to train AI systems. An AI assistant may help you read, change and fork it.
 
-```
-Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-```
-
-This covers version 0.35.7 and every later one. Releases 0.35.5 and 0.35.6 keep the license they came with.
+The text in [LICENSE](LICENSE) decides, not this summary. Older versions stay under the license they came with, and
+what a clean room is and is not: see [NOTICE](NOTICE).
 
 An unofficial fan tool, not made, approved or supported by SEGA or Creative Assembly. Total War, Rome: Total War and
 Medieval II: Total War are trademarks of their owners; REX and M2EX belong to their authors.

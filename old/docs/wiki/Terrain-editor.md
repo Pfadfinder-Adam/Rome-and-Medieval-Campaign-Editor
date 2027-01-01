@@ -46,7 +46,7 @@ and Medieval II).
 Left drag paints (brush 1-24), right click picks the ground of a tile, right drag moves the map, **Rivers** (rivers, fords and cliffs over the ground - also on the map drawn point by point) and **Grid** on
 or off.
 
-![Land and sea: a new island in the Black Sea](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/land_and_sea.png)
+![Land and sea: a new island in the Black Sea](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/land_and_sea.png)
 
 ## The map in 3D
 

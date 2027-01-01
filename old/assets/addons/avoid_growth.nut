@@ -1,3 +1,5 @@
+// Copyright (c) 2026-2027 Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+// SPDX-License-Identifier: MIT - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/old/assets/addons/LICENSE
 // ============================================================================
 // Avoid Growth - a tick on your settlement's scroll that stops the town growing
 // past the size it has now. For any mod on REX (Rome: Total War) or M2EX

@@ -2,13 +2,8 @@
 
 ## Supported Versions
 
-Only the latest release gets fixes. Please update to it before reporting a problem:
-[Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases).
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.35.x (latest) | :white_check_mark: |
-| < 0.35   | :x:                |
+The editor is being rewritten. Until the new version is out, 0.35.6 and older versions get no fixes for ordinary bugs.
+A security problem you may still report at any time (below).
 
 ## Where to get it
 
@@ -30,7 +25,7 @@ before anything is written, and logs it. Every write is shown first and backed u
 Restore undoes it (a backup that names files outside is refused too). It needs no internet connection; it sends
 something only when you press **Send** in **Report a bug / Suggest** (below), and - once it has sent a report -
 asks the same relay for the author's answers to those reports (below), and it asks GitHub for the number of the newest release (below). The Windows exe and the Linux program are built by GitHub Actions
-from the editor's source (kept private since version 0.35.4) and published only on this repository's Releases page.
+from the source code in this repository and published only on this repository's Releases page.
 
 The exe is not code-signed yet, so browsers and Windows SmartScreen may warn about it
 ("Keep" / "More info -> Run anyway").
@@ -43,7 +38,7 @@ release build).
 
 - Report it privately: **Security** tab of this repository -> **Report a vulnerability**.
 - You will get an answer within **7 days**.
-- If it is confirmed, a fixed release follows as soon as possible (usually within a few days) and the
+- If it is confirmed, it is fixed in the next release and the
   report is credited in the CHANGELOG, unless you ask not to be named.
 - If it is declined, you get the reason.
 

@@ -1,9 +1,9 @@
 # Installing
 
-> ⚠️ **Only download the editor from this repository's [Releases](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/releases) page** (or a link the author posted or approved). Never take the exe - or a "fixed" / "patched" copy of it - from another site, a file-sharing link or someone in a chat, and don't pass it on that way: a copy from elsewhere can be changed to harm your PC. Share the link to the Releases page instead.
+> ⚠️ **Only download the editor from this repository's [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) page** (or a link the author posted or approved). Never take the exe - or a "fixed" / "patched" copy of it - from another site, a file-sharing link or someone in a chat, and don't pass it on that way: a copy from elsewhere can be changed to harm your PC. Share the link to the Releases page instead.
 
 1. Download `RTW-M2TW-Campaign-Editor.exe` from
-   [Releases](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/releases). No install needed.
+   [Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases). No install needed.
 2. Put it into the **game's folder** - beside `RomeTW.exe` / `medieval2.exe` (where REX or M2EX goes too).
 3. Start it from there, or make a shortcut to it (on the desktop or anywhere).
 
@@ -31,8 +31,8 @@ yes moves them, nothing lost). An older version's `RTW-M2TW-Campaign-Editor-file
 
 ## Going back to an older version
 
-Something wrong with a new version? Every version stays on the
-[Releases](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/releases) page: download the one you
+Something wrong with a new version? The last versions stay on the
+[Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) page: download the one you
 want and put its exe in place of the new one. Nothing else needs to change:
 
 - **your mods** stay as they are - the exe is not part of them;
@@ -59,7 +59,7 @@ browser and Windows SmartScreen may warn about it:
   from Releases; you can let the antivirus finish its check, or mark the exe as safe in it.
 
 The tool sends nothing over the network unless you press **Send** in *Report a bug / Suggest*; it only asks GitHub
-for the newest version's number and, once you sent a report, asks for the answers to it ([SECURITY](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/blob/main/SECURITY.md)).
+for the newest version's number and, once you sent a report, asks for the answers to it ([SECURITY](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/SECURITY.md)).
 It reads and writes only the game or mod folder you load and its own `CampaignEditor` folder beside the exe.
 
 ## Linux and macOS
@@ -70,5 +70,4 @@ start `RTW-M2TW-Campaign-Editor` (put it in the game's folder, as on Windows).
 **macOS**: run the Windows exe with [Wine](https://www.winehq.org/) (or CrossOver) - the same way the games
 themselves usually run on a Mac.
 
-Versions up to 0.35.4 could also be run from their source with Python (`python campaign_editor.py`); the source of
-later versions is not published.
+The source code is in the folder `old` of the repository; its README says how to run it with Python.

@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
+# License: PolyForm Noncommercial 1.0.0 with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """The credits: CREDITS.md - the page on GitHub (beside the CHANGELOG) and, inside the exe, the
 Tools > Credits... window. One file for both: whoever is thanked on the page is thanked in the editor."""
 
@@ -8,7 +8,7 @@ import re
 
 from . import bundle
 
-PAGE = "https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/blob/main/CREDITS.md"
+PAGE = "https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/CREDITS.md"
 RE_LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 RE_MARK = re.compile(r"\*\*|__|(?<![\w*])[*_](?=\S)|(?<=\S)[*_](?![\w*])|`")
 

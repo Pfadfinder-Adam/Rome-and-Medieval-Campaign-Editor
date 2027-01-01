@@ -54,9 +54,9 @@ What it converts:
 - `descr_terrain.txt` gets the new size; `map.rwm` is deleted so the game rebuilds it.
 - Preview of each step's files, a backup with each step, Restore byte-exact.
 
-<img src="https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/bigger_map_coast.png" width="700" alt="The coast of Italy made 3 x bigger: before (squares), after (smooth)">
+<img src="https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/bigger_map_coast.png" width="700" alt="The coast of Italy made 3 x bigger: before (squares), after (smooth)">
 
-<img src="https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/bigger_map_natural.png" width="700" alt="Regions of Italy and Greece 3 x bigger: in squares (left), the natural way (right)">
+<img src="https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/bigger_map_natural.png" width="700" alt="Regions of Italy and Greece 3 x bigger: in squares (left), the natural way (right)">
 
 Scripts follow too: every campaign-map place in the campaign's scripts (spawned armies and characters, `reposition_character`, `move`, the camera, `reveal_tile`, forts and resources made by `console_command`, 'near a tile' and 'in a rectangle' conditions) goes to its block; battle positions in the same scripts stay. Lua / Squirrel scripts that place things by tile (not the engines' own interface scripts) move too; lines the editor cannot read for sure are listed to check by hand. The Map's **Scripts** layer shows every tile the scripts name as a scroll: drag it to move the place, double click it to edit the lines round it.
 

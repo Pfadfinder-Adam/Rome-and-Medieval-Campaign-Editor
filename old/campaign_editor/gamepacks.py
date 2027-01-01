@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
+# License: PolyForm Noncommercial 1.0.0 with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """Files the games and mods keep packed in data/packs - read the way the engines read them (facts only, no code copied):
 
 - Medieval II's and REX's / M2EX's '.pack' version 3: a header ('PACK', version 0x00030000, files, name table bytes,
@@ -29,106 +29,66 @@ _index = {}                                       # pack path -> (mtime, {name: 
 
 
 def lzo1x_decompress(src, size):
-    """LZO1X data (as minilzo's lzo1x_decompress_safe reads it) -> size bytes."""
-    out = bytearray()
-    ip = 0
+    """One LZO1X chunk -> its `size` bytes; ValueError for a broken one. Written from the description of the stream in
+    the Linux documentation (Documentation/staging/lzo.rst, version 0 of the stream), not from an unpacker's code.
+    The chunk is a row of steps: repeat some bytes already written, then take some new ones."""
+    out, at = bytearray(), 0
 
-    def copy_match(dist, length):
-        start = len(out) - dist
-        if start < 0:
-            raise ValueError("LZO: a match before the start")
-        if dist >= length:
-            out.extend(out[start:start + length])
-        else:
-            for k in range(length):
-                out.append(out[start + k])
+    def byte():
+        nonlocal at
+        if at >= len(src):
+            raise ValueError("LZO: the data is cut")
+        at += 1
+        return src[at - 1]
 
-    state = "loop"
-    t = 0
-    if src[0] > 17:
-        t = src[0] - 17
-        ip = 1
-        out.extend(src[ip:ip + t])
-        ip += t
-        state = "first" if t >= 4 else "match_read"
-    while True:
-        if state == "loop":
-            t = src[ip]
-            ip += 1
-            if t >= 16:
-                state = "match"
-                continue
-            if t == 0:
-                while src[ip] == 0:
-                    t += 255
-                    ip += 1
-                t += 15 + src[ip]
-                ip += 1
-            out.extend(src[ip:ip + t + 3])
-            ip += t + 3
-            state = "first"
-            continue
-        if state == "first":                      # a literal run just ended: a short far match may follow
-            t = src[ip]
-            ip += 1
-            if t >= 16:
-                state = "match"
-                continue
-            dist = 1 + 0x0800 + (t >> 2) + (src[ip] << 2)
-            ip += 1
-            copy_match(dist, 3)
-            state = "done"
-            continue
-        if state == "match_read":
-            t = src[ip]
-            ip += 1
-            state = "match"
-            continue
-        if state == "match":
-            if t >= 64:
-                dist = 1 + ((t >> 2) & 7) + (src[ip] << 3)
-                ip += 1
-                copy_match(dist, (t >> 5) + 1)
-            elif t >= 32:
-                t &= 31
-                if t == 0:
-                    while src[ip] == 0:
-                        t += 255
-                        ip += 1
-                    t += 31 + src[ip]
-                    ip += 1
-                dist = 1 + (src[ip] >> 2) + (src[ip + 1] << 6)
-                ip += 2
-                copy_match(dist, t + 2)
-            elif t >= 16:
-                far = (t & 8) << 11
-                t &= 7
-                if t == 0:
-                    while src[ip] == 0:
-                        t += 255
-                        ip += 1
-                    t += 7 + src[ip]
-                    ip += 1
-                dist = far + (src[ip] >> 2) + (src[ip + 1] << 6)
-                ip += 2
-                if dist == 0:                     # the end mark
-                    break
-                copy_match(dist + 0x4000, t + 2)
-            else:
-                dist = 1 + (t >> 2) + (src[ip] << 2)
-                ip += 1
-                copy_match(dist, 2)
-            state = "done"
-            continue
-        if state == "done":                       # the last two bits of the match: 0-3 literals before the next
-            t = src[ip - 2] & 3
-            if t == 0:
-                state = "loop"
-                continue
-            out.extend(src[ip:ip + t])
-            ip += t
-            state = "match_read"
-            continue
+    def number(code, bits):
+        """The low `bits` of the code; zero there: 255 for each zero byte that follows, then the first other byte."""
+        most = (1 << bits) - 1
+        if code & most:
+            return code & most
+        n = most
+        while (b := byte()) == 0:
+            n += 255
+        return n + b
+
+    def step(fresh):
+        """(bytes to repeat, from how far back, new bytes) or None at the end mark; `fresh`: the new bytes of the step
+        before - the codes 0 to 15 mean something else after none, after one to three and after more."""
+        code = byte()
+        if code < 16 and fresh == 0:
+            return 0, 0, 3 + number(code, 4)
+        if code < 16:
+            back = (byte() << 2) + (code >> 2) + 1
+            return (2, back, code & 3) if fresh < 4 else (3, back + 2048, code & 3)
+        if code < 64:
+            n = 2 + number(code, 3 if code < 32 else 5)
+            far = byte() + (byte() << 8)
+            if code >= 32:
+                return n, (far >> 2) + 1, far & 3
+            more = ((code & 8) << 11) + (far >> 2)
+            return (n, 16384 + more, far & 3) if more else None
+        back = (byte() << 3) + ((code >> 2) & 7) + 1
+        return (3 + ((code >> 5) & 1) if code < 128 else 5 + ((code >> 5) & 3)), back, code & 3
+
+    if src and src[0] > 17:                       # a first byte above 17: new bytes only
+        now = 0, 0, byte() - 17
+    else:
+        now = step(0)
+    while now:
+        n, back, fresh = now
+        if len(out) + n + fresh > size:
+            raise ValueError("LZO: more than %d bytes" % size)
+        if n:
+            start = len(out) - back
+            if start < 0:
+                raise ValueError("LZO: a repeat from before the start")
+            piece = out[start:start + n]          # shorter than n: it runs into the bytes it writes, they come again
+            out += (piece * (n // len(piece) + 1))[:n]
+        if at + fresh > len(src):
+            raise ValueError("LZO: the data is cut")
+        out += src[at:at + fresh]
+        at += fresh
+        now = step(fresh)
     if len(out) != size:
         raise ValueError("LZO: %d bytes made, %d expected" % (len(out), size))
     return bytes(out)

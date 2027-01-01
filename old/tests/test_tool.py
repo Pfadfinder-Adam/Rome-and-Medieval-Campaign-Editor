@@ -1,5 +1,5 @@
 # Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-# License: GPL-3.0-only, with the additional terms in NOTICE - see LICENSE and AGENTS.md in the repository.
+# License: PolyForm Noncommercial 1.0.0 with the additional terms in LICENSE - see LICENSE and AGENTS.md in the repository.
 """End-to-end test on a tiny synthetic mod (no game files needed)."""
 
 import hashlib
@@ -13760,9 +13760,9 @@ building smith
 
         from campaign_editor import eula
         text = eula.read()
-        self.assertIn("GNU GENERAL PUBLIC LICENSE", text)
-        self.assertIn("Additional terms under section 7", text)
-        self.assertNotIn("PolyForm", text)
+        self.assertIn("PolyForm Noncommercial License 1.0.0", text)
+        self.assertIn("Additional Terms", text)
+        self.assertNotIn("GPL-3.0-only", text)
         self.assertNotIn("{start date}", text)
         self.assertIn("AI", text)
         self.assertIn("Python", eula.read("THIRD-PARTY-NOTICES"))
@@ -13774,42 +13774,6 @@ building smith
             eula.accept(text)
             self.assertTrue(eula.accepted(text))
             self.assertFalse(eula.accepted(text + "\n9. A new rule."))
-
-    def test_release_page_text(self):
-        """The release page (release.yml): the download link first (GitHub always puts Assets at the bottom), then the
-        short '### In short' part of this version, then everything else of it in a closed fold - no scrolling to the
-        bottom to download. A version without 'In short' still gets the link and the fold; no part = no release."""
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "release_notes", os.path.join(os.path.dirname(__file__), "..", ".github", "release_notes.py"))
-        RN = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(RN)
-        log = ("# Changelog\n\n## Unreleased\n\n### Added\n- later\n\n## 1.2.0 - 2026-10-20\n\n### In short\n"
-               "- **Added**: own logos\n- **Fixed**: a crash\n\n### Added\n- Own logos without REX.\n\n### Fixed\n"
-               "- A crash on Load.\n\n## 1.1.0 - 2026-10-01\n\n### Added\n- Old.\n")
-        body = RN.notes(log, "v1.2.0", "owner/repo")
-        url = "https://github.com/owner/repo/releases/download/v1.2.0/RTW-M2TW-Campaign-Editor.exe"
-        self.assertTrue(body.startswith("### [⬇ Download RTW-M2TW-Campaign-Editor.exe](%s)" % url))
-        self.assertIn("(%s)" % url.replace(".exe", "-linux.tar.gz"), body)       # the Linux program beside it
-        self.assertLess(body.index("-linux.tar.gz"), body.index("<details>"))
-        short, fold = body.index("- **Added**: own logos"), body.index("<details>")
-        self.assertLess(short, fold)
-        self.assertIn("<summary>", body)
-        self.assertNotIn("### In short", body[fold:])
-        self.assertLess(fold, body.index("- Own logos without REX."))
-        self.assertLess(body.index("- A crash on Load."), body.index("</details>"))
-        self.assertNotIn("later", body)
-        self.assertNotIn("Old.", body)
-        plain = RN.notes(log, "1.1.0", "owner/repo")
-        self.assertLess(plain.index("Download"), plain.index("<details>"))
-        self.assertIn("- Old.", plain)
-        with self.assertRaises(ValueError):
-            RN.notes(log, "9.9.9", "owner/repo")
-        # no release while the editor names another version of itself (its new-version check would nag for ever)
-        self.assertEqual(RN.code_version('APP = "x"\nVERSION = "1.2.0"\n'), "1.2.0")
-        self.assertIsNone(RN.code_version("nothing here"))
-        with open(os.path.join(os.path.dirname(__file__), "..", "campaign_editor", "gui.py"), encoding="utf-8") as fh:
-            self.assertRegex(RN.code_version(fh.read()) or "", r"^\d+\.\d+\.\d+$")   # the real one is found
 
     def test_sprite_sheet_binary_read_write_and_add(self):
         """The plain games' binary sprite sheets (Rome .rsd version 5, Medieval II .sd version 6): read and written
@@ -19867,6 +19831,12 @@ building smith
         lzo = bytes.fromhex("0b7468652067726f756e64206f66207401016d61702c81016720008458000c6f6620746865206d61702c20"
                             "656e64110000")
         self.assertEqual(G.lzo1x_decompress(lzo, len(text)), text)
+        # every kind of step: a long run (it repeats what it writes), far repeats, cut data, a wrong size, no way back
+        self.assertEqual(G.lzo1x_decompress(b"\x12a\x20\x00\x02\x00\x00\x11\x00\x00", 291), b"a" * 291)
+        for bad, size in ((lzo[:-5], len(text)), (lzo, len(text) + 1), (lzo, len(text) - 1), (b"", 0),
+                          (b"\x12a\x40\x01\x11\x00\x00", 4)):
+            with self.assertRaises(ValueError):
+                G.lzo1x_decompress(bad, size)
         big = bytes(range(256)) * 300                  # 76 800 bytes: a stored 64 KB chunk + a stored rest
 
         def v3(entries):

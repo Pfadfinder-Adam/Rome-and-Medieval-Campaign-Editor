@@ -6,7 +6,7 @@ game's or a mod's own data files, shows every change before writing it, keeps a 
 for byte.
 
 **Download:** the latest `RTW-M2TW-Campaign-Editor.exe` from
-[Releases](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/releases) (only from there - see [[Installing]]) ·
+[Releases](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/releases) (only from there - see [[Installing]]) ·
 **▶ Video:** [what the editor does, in a few minutes](https://www.youtube.com/watch?v=m1sCPg-Lzsw) ·
 **💬 Discord:** [questions, ideas, news](https://discord.gg/uqA9MEn4Z)
 
@@ -28,9 +28,9 @@ All on my YouTube channel **[Pfadfinder](https://www.youtube.com/channel/UC8j5rv
 
 | | |
 |---|---|
-| ![Edit a faction](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/edit_faction.png) | ![The campaign map](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/map.png) |
+| ![Edit a faction](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/edit_faction.png) | ![The campaign map](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/map.png) |
 | **Edit a faction** | **The campaign map** |
-| ![Terrain editor](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/terrain_editor.png) | ![Units](https://raw.githubusercontent.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/main/docs/images/unit_editor.png) |
+| ![Terrain editor](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/terrain_editor.png) | ![Units](https://raw.githubusercontent.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/main/old/docs/images/unit_editor.png) |
 | **Terrain editor** | **Units: model and voice** |
 
 ## What this tool is for
@@ -76,8 +76,8 @@ and the formats for you:
 Something confusing or hard to find? That counts as a bug too - tell us ([[Reporting a bug]]).
 
 **Made a mod with it?** Please say so where you share the mod and link to the editor - one line is enough:
-`Made with the RTW & M2TW Campaign Editor: https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor`
-(a request, not a condition - thank you!).
+`Made with RMCE (Rome and Medieval Campaign Editor): https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor`
+Thank you!
 
 ## Start here
 
@@ -109,7 +109,7 @@ needs are copied under its own name (Epirus cloned from Macedon gets `standard_e
 
 ## What is where
 
-- [CHANGELOG](https://github.com/Pfadfinder-Adam/RTW-M2TW-Campaign-Editor/blob/main/CHANGELOG.md) - what
+- [CHANGELOG](https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/CHANGELOG.md) - what
   changed in each version and what was tested in the game.
 - [[Every feature]] - everything the editor does, area by area.
 - [[Reference]] - how each window and button works, in full.
