@@ -83,8 +83,9 @@ Made with RMCE (Rome and Medieval Campaign Editor): https://github.com/Pfadfinde
 ## Support the work
 
 The editor is free and stays free. It is built with the help of AI, which costs money every month. If it saves you time, a
-coffee on [Ko-fi](https://ko-fi.com/pfadfinder) or [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam) helps.
-Thank you!
+coffee on Ko-fi or [GitHub Sponsors](https://github.com/sponsors/Pfadfinder-Adam) helps. Thank you!
+
+[![Buy me a coffee on Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/pfadfinder)
 
 ## Privacy
 
