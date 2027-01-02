@@ -119,3 +119,15 @@ The output from running a covered work is covered by this License only if the ou
 (Penguin Random House copyright notice, in use since 2024, word for word; only the names of the work and of the rightholder are changed)
 
 No part of the software may be used or reproduced in any manner for the purpose of training artificial intelligence technologies or systems. In accordance with Article 4(3) of the Digital Single Market Directive 2019/790, the licensor expressly reserves the software from the text and data mining exception.
+
+## 5. Clean Room: People Only
+
+(Our own wording. Model: ROC End User License Agreement, Section 3(b); the words in quotation marks in 5.1 are taken from it word for word)
+
+5.1 You must not give the source code of the software to an artificial intelligence system so that the system describes the code or writes a replacement for the software or for a part of it, if the replacement is to be used or shared outside this Licence. This applies "whether or not any intervening 'clean room,' specification-based, mediated, or AI-mediated process was used".
+
+5.2 A new program counts as a clean room of the software only if people alone made it: people who have read the code describe what the program does, other people who have never seen the code write the new program, and no artificial intelligence system takes part. The reason: nobody can prove afterwards what an artificial intelligence system has seen.
+
+5.3 This section does not restrict the use of an artificial intelligence system to read, explain, correct, change, port or fork the software under this Licence. It does not restrict programs developed independently, without use of the source code of the software. Ideas, functions and file formats stay free. Rights that the law gives you and that a contract cannot take away, such as those in Articles 5(3) and 6 of Directive 2009/24/EC, stay as they are.
+
+5.4 Paragraphs 5.1 and 5.2 stand on their own. If one of them is invalid, the other one and the rest of this Licence stay in force.

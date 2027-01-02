@@ -1,5 +1,5 @@
-// Copyright (c) 2026-2027 Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
-// SPDX-License-Identifier: MIT - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor/blob/main/old/assets/addons/LICENSE
+// Required Notice: Copyright (C) 2026-2027 Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 - https://polyformproject.org/licenses/noncommercial/1.0.0
 // ============================================================================
 // Sack Settlement - a 4th option on the capture scroll, for any mod on REX.
 //
