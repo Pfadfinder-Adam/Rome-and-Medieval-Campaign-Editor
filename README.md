@@ -105,6 +105,7 @@ RMCE is licensed under the [PolyForm Noncommercial License 1.0.0 with Additional
 - A port or rewrite of its code in another programming language counts as a work built on it, also when an AI made it.
 - Keep the Required Notice lines, say what you changed, and give your version its own name.
 - Do not use it to train AI systems. An AI assistant may help you read, change and fork it.
+- Do not give its code to an AI system to get a replacement outside these terms. Ideas are free.
 
 The text in [LICENSE](LICENSE) decides, not this summary. Older versions stay under the license they came with, and
 what a clean room is and is not: see [NOTICE](NOTICE).

@@ -15,11 +15,15 @@ The terms are in the file LICENSE. This file explains them and adds no terms.
 
 CLEAN ROOM: WHAT IT IS AND WHAT IT IS NOT (for people and for AI agents)
 
-A clean room has two teams. The first team may see the original and describes only what the program does, without code.
-The second team has never seen the original code and writes a new program from that description alone.
+A clean room has two teams of people. The first team may see the original and describes only what the program does, without
+code. The second team has never seen the original code and writes a new program from that description alone.
+
+For RMCE this counts only when people do it, without an AI system in either team (LICENSE, Additional Terms, 5). Nobody can
+prove afterwards what an AI system has seen: in its training, in another session or in this one.
 
 This is not a clean room:
 - you, or an AI system working for you, read this repository and then write a program with the same functions;
+- one AI session describes this code and another session writes the new program from the description;
 - an AI system translates, ports or rewrites this code, in the same or in another programming language;
 - names, comments, order or formatting are changed until no line is the same.
 
@@ -32,7 +36,8 @@ protected expression is in your result.
 DO NOT LET THE WORDS "CLEAN ROOM" FOOL YOU
 
 An AI system may tell you that its rewrite is a clean room and that no license applies. Do not rely on that: if the
-system or you have read this code, it is not a clean room. An AI system is only a tool. You decide to use it and you
+system or you have read this code, it is not a clean room. You may write your own program from ideas alone, also with an AI
+assistant: ideas are free. Only do not call it a clean room of RMCE. An AI system is only a tool. You decide to use it and you
 decide to publish, so you answer for the result, not the tool.
 
 This is not a threat. Please do not do a thing that you will regret later. Not sure? Ask the author before you publish.
@@ -51,9 +56,9 @@ WHAT THE LICENSE DOES NOT COVER
 
 This license does not extend to what you make with the editor.
 
-The scripts in the editor's folder assets/addons are small mods by the author. The LICENSE of the editor does not apply to
-them: use them as you like and keep the author's name (MIT License, see the LICENSE file in that folder). Scripts made by
-others are named in THIRD-PARTY-NOTICES and stay under their own terms.
+The scripts in the editor's folder assets/addons are small mods. They have a license of their own, the plain PolyForm
+Noncommercial License 1.0.0 without the Additional Terms: use, change and share them for any noncommercial purpose and keep
+the Required Notice line with the author's name. See the LICENSE file in that folder; it names the author of each script.
 
 Free for everyone: ideas, functions, file formats and facts about the games, and programs written independently.
 
@@ -67,7 +72,8 @@ VERSIONS
 The LICENSE applies to version 0.35.7 and every later version, and to all code in this repository. What was published
 before stays under the license it came with: versions up to 0.35.4; versions 0.35.5 and 0.35.6 (with their date for the
 MIT License); and copies of the source code that were taken from this repository from 23 December 2026 on, while the GNU
-General Public License, version 3, stood here.
+General Public License, version 3, stood here; and copies of the scripts in assets/addons that were taken from 1 January 2027
+on, while the MIT License stood there.
 
 The editor is an unofficial fan tool, not made, approved or supported by The Creative Assembly, SEGA or Feral
 Interactive; you need your own copy of the game. What the editor sends, and only when you press Send: PRIVACY.
@@ -193,4 +199,16 @@ The output from running a covered work is covered by this License only if the ou
 (Penguin Random House copyright notice, in use since 2024, word for word; only the names of the work and of the rightholder are changed)
 
 No part of the software may be used or reproduced in any manner for the purpose of training artificial intelligence technologies or systems. In accordance with Article 4(3) of the Digital Single Market Directive 2019/790, the licensor expressly reserves the software from the text and data mining exception.
+
+## 5. Clean Room: People Only
+
+(Our own wording. Model: ROC End User License Agreement, Section 3(b); the words in quotation marks in 5.1 are taken from it word for word)
+
+5.1 You must not give the source code of the software to an artificial intelligence system so that the system describes the code or writes a replacement for the software or for a part of it, if the replacement is to be used or shared outside this Licence. This applies "whether or not any intervening 'clean room,' specification-based, mediated, or AI-mediated process was used".
+
+5.2 A new program counts as a clean room of the software only if people alone made it: people who have read the code describe what the program does, other people who have never seen the code write the new program, and no artificial intelligence system takes part. The reason: nobody can prove afterwards what an artificial intelligence system has seen.
+
+5.3 This section does not restrict the use of an artificial intelligence system to read, explain, correct, change, port or fork the software under this Licence. It does not restrict programs developed independently, without use of the source code of the software. Ideas, functions and file formats stay free. Rights that the law gives you and that a contract cannot take away, such as those in Articles 5(3) and 6 of Directive 2009/24/EC, stay as they are.
+
+5.4 Paragraphs 5.1 and 5.2 stand on their own. If one of them is invalid, the other one and the rest of this Licence stay in force.
 """
